@@ -173,7 +173,7 @@
     ["tipo", "categoria", "fecha", "numFactura", "nif", "proveedor", "base21", "cuota21", "base10", "cuota10", "base4", "cuota4", "baseExenta", "porcRetencion", "total"].forEach(k => {
       if (d[k] !== null && d[k] !== undefined && d[k] !== "") { res[k] = d[k]; res.detectados.push(k); }
     });
-    if (d.notas) res.avisos.push(d.notas);
+    if (d.notas) res.notas = String(d.notas).slice(0, 300);
     return res;
   }
   function marcarDudas(dudas) {
@@ -194,9 +194,10 @@
         if (d && d.legible !== false) {
           const res = resultadoDeIA(d);
           aplicarLectura(res); marcarDudas(res.dudas);
+          if (res.notas && !$("#r-notas").value) poner("notas", res.notas);
           if (C.resumen.ia.usoMes) C.resumen.ia.usoMes.docs++;
           const dud = res.dudas.length ? " Revisa con atención los campos en naranja: la IA no está segura." : "";
-          avisoEn("r-lectura", "Documento leído con IA. Los campos en amarillo se han rellenado solos: revísalos antes de guardar." + dud + (res.avisos.length ? " " + res.avisos.join(" ") : ""), res.dudas.length || res.avisos.length ? "aviso" : "ok");
+          avisoEn("r-lectura", "Documento leído con IA. Los campos en amarillo se han rellenado solos: revísalos antes de guardar." + dud, res.dudas.length ? "aviso" : "ok");
           btn.classList.remove("oculto");
           return;
         }
