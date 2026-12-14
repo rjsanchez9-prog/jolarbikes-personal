@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Fichar · Probikes Morón</title>
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="cab">
+    <a href="index.html"><img src="assets/logo-oscuro.png" alt="Probikes Morón"></a>
+    <div class="titulo">Registro de jornada</div>
+  </header>
+
+  <main class="contenedor">
+    <section class="tarjeta" id="p-identificar">
+      <h1>Fichar</h1>
+      <p class="peq">Introduce tu email y tu PIN de 4 cifras. El PIN lo elegiste al firmar la documentación de alta. Si no lo recuerdas, pide a administración que te lo restablezca.</p>
+      <div class="campo"><label for="email">Email</label><input type="email" id="email" autocomplete="username" inputmode="email"></div>
+      <div class="campo"><label for="pin">PIN</label><input type="password" id="pin" class="codigo" inputmode="numeric" maxlength="4" autocomplete="current-password"></div>
+      <label class="check"><input type="checkbox" id="recordar" checked><span>Recordar mi email en este dispositivo</span></label>
+      <div id="id-error" class="aviso-caja error oculto"></div>
+      <button class="btn grande" id="btn-entrar">Entrar</button>
+    </section>
+
+    <section id="p-fichar" class="oculto">
+      <div class="tarjeta">
+        <div class="fila" style="justify-content:space-between">
+          <div><strong id="f-nombre"></strong><br><small id="f-fecha"></small></div>
+          <div class="derecha"><button class="btn secundario peq" id="btn-salir">Cambiar de usuario</button></div>
+        </div>
+        <div class="estado-jornada">
+          <div class="grande reloj" id="f-reloj">00:00</div>
+          <div class="sub" id="f-estado"></div>
+        </div>
+        <div class="botones-fichaje" id="f-botones"></div>
+        <div id="f-aviso" class="aviso-caja info oculto"></div>
+      </div>
+
+      <div class="tarjeta">
+        <h2>Hoy</h2>
+        <table class="tabla"><thead><tr><th>Hora</th><th>Registro</th><th>Origen</th></tr></thead><tbody id="f-hoy"></tbody></table>
+        <p class="peq" id="f-hoy-total"></p>
+      </div>
+
+      <div class="tarjeta">
+        <div class="fila" style="justify-content:space-between">
+          <h2 style="margin:0">Mi mes</h2>
+          <input type="month" id="f-mes" style="max-width:180px">
+        </div>
+        <div class="espacio"></div>
+        <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Día</th><th>Entrada</th><th>Salida</th><th>Pausas</th><th class="num">Trabajado</th><th></th></tr></thead><tbody id="f-mes-tabla"></tbody></table></div>
+        <p class="peq" id="f-mes-total"></p>
+        <p class="peq">Este registro se conserva cuatro años y está a tu disposición. Si detectas un error, comunícalo a administración en un plazo de 48 horas para que lo corrija y quede anotado.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie"><a href="privacidad.html">Información sobre protección de datos</a></footer>
+
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script src="jornada.js"></script>
+</body>
+</html>

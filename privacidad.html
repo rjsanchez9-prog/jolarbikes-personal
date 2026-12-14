@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Protección de datos · Portal del personal</title>
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="cab">
+    <a href="index.html"><img src="assets/logo-oscuro.png" alt="Probikes Morón"></a>
+    <div class="titulo">Protección de datos</div>
+  </header>
+  <main class="contenedor">
+    <div class="tarjeta">
+      <h1>Información sobre protección de datos del portal del personal</h1>
+      <p><strong>Responsable del tratamiento.</strong> <span id="e-razon">La empresa</span>, con CIF <span id="e-cif">[CIF]</span> y domicilio en <span id="e-direccion">[dirección]</span>. Contacto para protección de datos: <span id="e-email">[email]</span>.</p>
+      <p><strong>Finalidades.</strong> (1) Gestionar la firma electrónica de la documentación laboral y de prevención de riesgos y conservar el expediente de cada persona trabajadora. (2) Llevar el registro diario de la jornada de trabajo que exige el artículo 34.9 del Estatuto de los Trabajadores. (3) Enviar avisos sobre documentos pendientes y copias de lo firmado.</p>
+      <p><strong>Base jurídica.</strong> La ejecución del contrato de trabajo y el cumplimiento de obligaciones legales en materia laboral, de Seguridad Social, fiscal y de prevención de riesgos laborales. Cuando se solicita un consentimiento (por ejemplo, para el uso de la imagen), se recoge de forma separada y puede retirarse en cualquier momento sin que ello afecte a la relación laboral.</p>
+      <p><strong>Datos tratados.</strong> Datos identificativos y de contacto, puesto y centro de trabajo, fecha de alta, los datos que cada documento solicita (por ejemplo, la situación familiar que exige el Modelo 145 de Hacienda), la firma manuscrita capturada en pantalla, el registro de entradas, pausas y salidas, y las evidencias técnicas de cada firma: fecha y hora, email verificado, navegador, dirección IP y huella digital del documento.</p>
+      <p><strong>Destinatarios.</strong> La gestoría laboral y fiscal de la empresa, el servicio de prevención de riesgos laborales, la Administración tributaria, la Seguridad Social y la Inspección de Trabajo cuando lo exija la ley. La plataforma utiliza servicios de Google (Drive, Hojas de cálculo y Gmail) como encargado del tratamiento, con las garantías de su contrato de tratamiento de datos, y GitHub para alojar la web pública, que no almacena ningún dato personal.</p>
+      <p><strong>Conservación.</strong> Los documentos firmados se conservan durante la relación laboral y, una vez finalizada, bloqueados durante los plazos de prescripción legales (con carácter general, cuatro años; los de prevención de riesgos, el plazo que marque su normativa). El registro de jornada se conserva cuatro años.</p>
+      <p><strong>Derechos.</strong> Puede ejercer los derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo al email de contacto indicado arriba. También puede reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).</p>
+    </div>
+    <a class="btn secundario" href="index.html">Volver</a>
+  </main>
+  <footer class="pie"></footer>
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script>
+    (async function () {
+      if (Portal.modoDemo()) return;
+      try {
+        const r = await Portal.api("empresa", {});
+        const e = r.empresa || {};
+        const set = (id, v) => { if (v) document.getElementById(id).textContent = v; };
+        set("e-razon", e.razonSocial); set("e-cif", e.cif); set("e-direccion", e.direccion); set("e-email", e.emailDatos);
+      } catch (err) {}
+    })();
+  </script>
+</body>
+</html>

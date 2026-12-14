@@ -1,0 +1,357 @@
+/* Utilidades compartidas por todas las páginas del portal. Sin dependencias externas. */
+(function () {
+  "use strict";
+
+  const C = window.CONFIG || {};
+
+  // ---------- Llamadas al servidor ----------
+  async function api(action, data, opciones) {
+    if (!C.API_URL) {
+      throw new Error("La web está en modo demostración: falta API_URL en config.js.");
+    }
+    const cuerpo = Object.assign({ action: action, v: C.VERSION || "" }, data || {});
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), (opciones && opciones.timeoutMs) || 60000);
+    let resp;
+    try {
+      resp = await fetch(C.API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(cuerpo),
+        signal: ctrl.signal,
+        redirect: "follow"
+      });
+    } catch (e) {
+      clearTimeout(t);
+      throw new Error("No hay conexión con el servidor. Comprueba tu conexión e inténtalo de nuevo.");
+    }
+    clearTimeout(t);
+    let json;
+    try { json = await resp.json(); } catch (e) { throw new Error("Respuesta no válida del servidor."); }
+    if (!json || json.ok !== true) {
+      throw new Error((json && json.error) || "Error desconocido del servidor.");
+    }
+    return json;
+  }
+
+  // ---------- Pequeños ayudantes de interfaz ----------
+  function $(sel, raiz) { return (raiz || document).querySelector(sel); }
+  function $$(sel, raiz) { return Array.from((raiz || document).querySelectorAll(sel)); }
+
+  function el(tag, attrs, hijos) {
+    const n = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(k => {
+        if (k === "class") n.className = attrs[k];
+        else if (k === "html") n.innerHTML = attrs[k];
+        else if (k === "text") n.textContent = attrs[k];
+        else if (k.indexOf("on") === 0 && typeof attrs[k] === "function") n.addEventListener(k.slice(2), attrs[k]);
+        else if (attrs[k] !== null && attrs[k] !== undefined) n.setAttribute(k, attrs[k]);
+      });
+    }
+    (hijos || []).forEach(h => {
+      if (h === null || h === undefined) return;
+      n.appendChild(typeof h === "string" ? document.createTextNode(h) : h);
+    });
+    return n;
+  }
+
+  function esc(s) {
+    return String(s === null || s === undefined ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  let toastTimer = null;
+  function toast(msg, ms) {
+    let t = $("#toast");
+    if (!t) { t = el("div", { id: "toast" }); document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add("visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("visible"), ms || 3500);
+  }
+
+  function ocupado(btn, si, texto) {
+    if (!btn) return;
+    if (si) {
+      btn.dataset.textoOriginal = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="cargando"></span> ' + esc(texto || "Un momento");
+    } else {
+      btn.disabled = false;
+      if (btn.dataset.textoOriginal) btn.innerHTML = btn.dataset.textoOriginal;
+    }
+  }
+
+  function fechaLarga(d) {
+    d = d instanceof Date ? d : new Date(d);
+    return d.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+  }
+  function fechaCorta(d) {
+    d = d instanceof Date ? d : new Date(d);
+    return d.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+  }
+  function horaCorta(d) {
+    d = d instanceof Date ? d : new Date(d);
+    return d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  }
+  function minutosATexto(min) {
+    min = Math.round(min || 0);
+    const h = Math.floor(min / 60), m = min % 60;
+    return h + " h " + (m < 10 ? "0" : "") + m + " min";
+  }
+
+  // ---------- Evidencias del dispositivo ----------
+  async function evidencias() {
+    const ev = {
+      agente: navigator.userAgent,
+      idioma: navigator.language,
+      zonaHoraria: (Intl.DateTimeFormat().resolvedOptions().timeZone || ""),
+      pantalla: (screen && screen.width ? screen.width + "x" + screen.height : ""),
+      horaLocal: new Date().toISOString(),
+      web: location.origin + location.pathname,
+      version: C.VERSION || ""
+    };
+    if (C.EVIDENCIA_IP) {
+      try {
+        const r = await fetch("https://api.ipify.org?format=json", { cache: "no-store" });
+        const j = await r.json();
+        ev.ip = j.ip || "";
+      } catch (e) { ev.ip = ""; }
+    }
+    return ev;
+  }
+
+  // ---------- Panel de firma manuscrita ----------
+  function PanelFirma(contenedor) {
+    const canvas = el("canvas");
+    const linea = el("div", { class: "linea" });
+    const pista = el("div", { class: "pista", text: "Firma aquí con el dedo o el ratón" });
+    contenedor.classList.add("firma-caja");
+    contenedor.innerHTML = "";
+    contenedor.appendChild(canvas);
+    contenedor.appendChild(linea);
+    contenedor.appendChild(pista);
+    const ctx = canvas.getContext("2d");
+    let trazos = [], actual = null, dibujando = false;
+
+    function redimensionar() {
+      const r = contenedor.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(r.width * dpr);
+      canvas.height = Math.round(180 * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      repintar();
+    }
+    function repintar() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#111"; ctx.lineWidth = 2.2;
+      trazos.forEach(tr => {
+        if (tr.length < 2) { ctx.beginPath(); ctx.arc(tr[0].x, tr[0].y, 1.2, 0, Math.PI * 2); ctx.fillStyle = "#111"; ctx.fill(); return; }
+        ctx.beginPath(); ctx.moveTo(tr[0].x, tr[0].y);
+        for (let i = 1; i < tr.length; i++) ctx.lineTo(tr[i].x, tr[i].y);
+        ctx.stroke();
+      });
+      pista.style.display = trazos.length ? "none" : "";
+    }
+    function pos(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+    canvas.addEventListener("pointerdown", e => { e.preventDefault(); canvas.setPointerCapture(e.pointerId); dibujando = true; actual = [pos(e)]; trazos.push(actual); repintar(); });
+    canvas.addEventListener("pointermove", e => { if (!dibujando) return; e.preventDefault(); actual.push(pos(e)); repintar(); });
+    function fin(e) { if (!dibujando) return; dibujando = false; actual = null; }
+    canvas.addEventListener("pointerup", fin);
+    canvas.addEventListener("pointercancel", fin);
+    canvas.addEventListener("pointerleave", fin);
+    window.addEventListener("resize", redimensionar);
+    setTimeout(redimensionar, 0);
+
+    return {
+      limpiar() { trazos = []; repintar(); },
+      vacia() { return trazos.length === 0 || trazos.every(t => t.length < 3); },
+      imagen() {
+        // Exporta solo el recuadro con tinta, sobre fondo transparente, en PNG.
+        const dpr = window.devicePixelRatio || 1;
+        const salida = document.createElement("canvas");
+        salida.width = canvas.width; salida.height = canvas.height;
+        const c2 = salida.getContext("2d");
+        c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+        c2.lineCap = "round"; c2.lineJoin = "round"; c2.strokeStyle = "#111"; c2.lineWidth = 2.2;
+        trazos.forEach(tr => {
+          c2.beginPath(); c2.moveTo(tr[0].x, tr[0].y);
+          for (let i = 1; i < tr.length; i++) c2.lineTo(tr[i].x, tr[i].y);
+          c2.stroke();
+        });
+        return salida.toDataURL("image/png");
+      }
+    };
+  }
+
+  // ---------- Constructor de formularios a partir de un esquema ----------
+  // Esquema: lista de campos {id, tipo, etiqueta, ayuda, requerido, opciones, columnas, max, condicion}
+  // Tipos: seccion, info, texto, numero, fecha, email, telefono, select, radio, check, area, tabla
+  function Formulario(contenedor, campos, valoresIniciales) {
+    const nodos = {};
+    const tablas = {};
+    contenedor.innerHTML = "";
+    const valores = valoresIniciales || {};
+
+    function campoSimple(c) {
+      let input;
+      const id = "f_" + c.id;
+      if (c.tipo === "select") {
+        input = el("select", { id: id, name: c.id });
+        input.appendChild(el("option", { value: "", text: c.placeholder || "Selecciona" }));
+        (c.opciones || []).forEach(o => input.appendChild(el("option", { value: o.valor, text: o.texto })));
+      } else if (c.tipo === "area") {
+        input = el("textarea", { id: id, name: c.id, placeholder: c.placeholder || "" });
+      } else {
+        const tipos = { texto: "text", numero: "number", fecha: "date", email: "email", telefono: "tel", anio: "number", importe: "number" };
+        input = el("input", { id: id, name: c.id, type: tipos[c.tipo] || "text", placeholder: c.placeholder || "", autocomplete: "off" });
+        if (c.tipo === "anio") { input.min = "1900"; input.max = String(new Date().getFullYear()); input.step = "1"; }
+        if (c.tipo === "importe") { input.min = "0"; input.step = "0.01"; }
+        if (c.max) input.maxLength = c.max;
+      }
+      if (valores[c.id] !== undefined) input.value = valores[c.id];
+      return input;
+    }
+
+    campos.forEach(c => {
+      let bloque;
+      if (c.tipo === "seccion") {
+        bloque = el("h3", { text: c.etiqueta, style: "margin-top:18px" });
+      } else if (c.tipo === "info") {
+        bloque = el("div", { class: "aviso-caja info", html: c.html || esc(c.etiqueta) });
+      } else if (c.tipo === "check") {
+        const input = el("input", { type: "checkbox", id: "f_" + c.id, name: c.id });
+        if (valores[c.id]) input.checked = true;
+        bloque = el("label", { class: "check" }, [input, el("span", { html: esc(c.etiqueta) + (c.requerido ? "" : "") })]);
+        nodos[c.id] = input;
+      } else if (c.tipo === "radio") {
+        const grupo = el("div", { class: "radio-grupo" });
+        (c.opciones || []).forEach((o, i) => {
+          const input = el("input", { type: "radio", name: c.id, value: o.valor, id: "f_" + c.id + "_" + i });
+          if (valores[c.id] === o.valor) input.checked = true;
+          grupo.appendChild(el("label", { class: "check" }, [input, el("span", { html: esc(o.texto) })]));
+        });
+        bloque = el("div", { class: "campo" }, [el("label", { text: c.etiqueta + (c.requerido ? " *" : "") }), grupo, c.ayuda ? el("div", { class: "ayuda", text: c.ayuda }) : null]);
+        nodos[c.id] = grupo;
+      } else if (c.tipo === "tabla") {
+        const tabla = el("table", { class: "tabla" });
+        const thead = el("thead", {}, [el("tr", {}, (c.columnas || []).map(col => el("th", { text: col.etiqueta })).concat([el("th", { text: "" })]))]);
+        const tbody = el("tbody");
+        tabla.appendChild(thead); tabla.appendChild(tbody);
+        function filaNueva(v) {
+          v = v || {};
+          const tr = el("tr");
+          (c.columnas || []).forEach(col => {
+            let input;
+            if (col.tipo === "check") { input = el("input", { type: "checkbox" }); if (v[col.id]) input.checked = true; }
+            else if (col.tipo === "select") {
+              input = el("select"); input.appendChild(el("option", { value: "", text: "" }));
+              (col.opciones || []).forEach(o => input.appendChild(el("option", { value: o.valor, text: o.texto })));
+              if (v[col.id] !== undefined) input.value = v[col.id];
+            } else {
+              input = el("input", { type: col.tipo === "numero" || col.tipo === "anio" ? "number" : "text", placeholder: col.placeholder || "" });
+              if (v[col.id] !== undefined) input.value = v[col.id];
+            }
+            input.dataset.col = col.id;
+            tr.appendChild(el("td", {}, [input]));
+          });
+          tr.appendChild(el("td", {}, [el("button", { type: "button", class: "btn secundario peq", text: "Quitar", onclick: () => tr.remove() })]));
+          tbody.appendChild(tr);
+        }
+        (valores[c.id] || []).forEach(filaNueva);
+        const btnMas = el("button", { type: "button", class: "btn secundario peq", text: c.textoAnadir || "Añadir fila", onclick: () => { if (!c.max || tbody.children.length < c.max) filaNueva(); } });
+        bloque = el("div", { class: "campo" }, [el("label", { text: c.etiqueta + (c.requerido ? " *" : "") }), c.ayuda ? el("div", { class: "ayuda", text: c.ayuda }) : null, el("div", { class: "tabla-scroll" }, [tabla]), el("div", { class: "espacio" }), btnMas]);
+        tablas[c.id] = { tbody: tbody, columnas: c.columnas || [] };
+        nodos[c.id] = tbody;
+      } else {
+        const input = campoSimple(c);
+        bloque = el("div", { class: "campo" }, [el("label", { for: "f_" + c.id, text: c.etiqueta + (c.requerido ? " *" : "") }), input, c.ayuda ? el("div", { class: "ayuda", text: c.ayuda }) : null]);
+        nodos[c.id] = input;
+      }
+      if (c.condicion) bloque.dataset.condicion = JSON.stringify(c.condicion);
+      bloque.dataset.campo = c.id;
+      contenedor.appendChild(bloque);
+    });
+
+    function leer() {
+      const v = {};
+      campos.forEach(c => {
+        if (c.tipo === "seccion" || c.tipo === "info") return;
+        if (c.tipo === "check") v[c.id] = !!nodos[c.id].checked;
+        else if (c.tipo === "radio") { const m = nodos[c.id].querySelector("input:checked"); v[c.id] = m ? m.value : ""; }
+        else if (c.tipo === "tabla") {
+          const t = tablas[c.id];
+          v[c.id] = Array.from(t.tbody.children).map(tr => {
+            const fila = {};
+            t.columnas.forEach(col => {
+              const input = tr.querySelector('[data-col="' + col.id + '"]');
+              fila[col.id] = input.type === "checkbox" ? !!input.checked : input.value.trim();
+            });
+            return fila;
+          }).filter(f => Object.keys(f).some(k => f[k] !== "" && f[k] !== false));
+        }
+        else v[c.id] = (nodos[c.id].value || "").trim();
+      });
+      return v;
+    }
+
+    function visible(c, v) {
+      if (!c.condicion) return true;
+      const cond = c.condicion; // {campo, valor} o {campo, valores:[...]} o {campo, no:valor}
+      const actual = v[cond.campo];
+      if (cond.valores) return cond.valores.indexOf(actual) >= 0;
+      if (cond.no !== undefined) return actual !== cond.no;
+      return actual === cond.valor || (cond.valor === true && !!actual);
+    }
+
+    function aplicarCondiciones() {
+      const v = leer();
+      campos.forEach(c => {
+        const bloque = contenedor.querySelector('[data-campo="' + c.id + '"]');
+        if (bloque) bloque.classList.toggle("oculto", !visible(c, v));
+      });
+    }
+    contenedor.addEventListener("change", aplicarCondiciones);
+    contenedor.addEventListener("input", aplicarCondiciones);
+    aplicarCondiciones();
+
+    function validar() {
+      const v = leer();
+      const errores = [];
+      campos.forEach(c => {
+        if (!c.requerido || !visible(c, v)) return;
+        const bloque = contenedor.querySelector('[data-campo="' + c.id + '"]');
+        let falta = false;
+        if (c.tipo === "check") falta = !v[c.id];
+        else if (c.tipo === "tabla") falta = !(v[c.id] && v[c.id].length);
+        else falta = v[c.id] === "" || v[c.id] === undefined;
+        if (bloque) bloque.classList.toggle("invalido", falta);
+        if (falta) errores.push(c.etiqueta);
+      });
+      return errores;
+    }
+
+    return { leer: leer, validar: validar, visible: c => visible(c, leer()) };
+  }
+
+  // ---------- Almacenamiento local sencillo ----------
+  const almacen = {
+    get(k, def) { try { const v = localStorage.getItem("portal_" + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
+    set(k, v) { try { localStorage.setItem("portal_" + k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem("portal_" + k); } catch (e) {} }
+  };
+
+  function modoDemo() { return !C.API_URL; }
+
+  function pieVersion() {
+    const p = $(".pie");
+    if (p && C.VERSION) p.appendChild(el("div", { class: "peq", text: "Portal del personal v" + C.VERSION }));
+  }
+  document.addEventListener("DOMContentLoaded", pieVersion);
+
+  window.Portal = { api, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, almacen, modoDemo };
+})();

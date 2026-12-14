@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Firmar documentos · Probikes Morón</title>
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="cab">
+    <a href="index.html"><img src="assets/logo-oscuro.png" alt="Probikes Morón"></a>
+    <div class="titulo">Firma de documentos</div>
+  </header>
+
+  <main class="contenedor" id="app">
+    <!-- Paso 0: sin enlace -->
+    <section id="p-sin-enlace" class="tarjeta oculto">
+      <h1>Necesitas tu enlace personal</h1>
+      <p>Para firmar documentos tienes que abrir el enlace que administración te ha enviado por email. Si no lo encuentras, revisa la carpeta de correo no deseado o pide que te lo reenvíen.</p>
+      <a class="btn secundario" href="index.html">Volver al inicio</a>
+    </section>
+
+    <!-- Paso 1: identificación -->
+    <section id="p-inicio" class="tarjeta oculto">
+      <h1>Hola, <span id="nombre"></span></h1>
+      <p>Tienes <strong id="n-pendientes"></strong> documento(s) pendiente(s) de firma. Para comprobar que eres tú, te enviaremos un código de verificación a <strong id="email-oculto"></strong>.</p>
+      <div id="lista-pendientes" class="aviso-caja info"></div>
+      <button class="btn grande" id="btn-pedir">Enviarme el código</button>
+      <div class="espacio"></div>
+      <p class="peq">El enlace caduca el <span id="caduca"></span>. Si no eres esta persona, cierra esta página.</p>
+    </section>
+
+    <!-- Paso 2: código -->
+    <section id="p-codigo" class="tarjeta oculto">
+      <h1>Introduce el código</h1>
+      <p>Te hemos enviado un código de 6 cifras a <strong id="email-oculto-2"></strong>. Caduca en 10 minutos.</p>
+      <div class="campo">
+        <input type="text" id="codigo" class="codigo" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="······" autocomplete="one-time-code">
+      </div>
+      <button class="btn grande" id="btn-verificar">Continuar</button>
+      <div class="espacio"></div>
+      <button class="btn secundario" id="btn-reenviar">No me ha llegado, reenviar</button>
+    </section>
+
+    <!-- Paso 3: documento -->
+    <section id="p-documento" class="oculto">
+      <div class="progreso" id="progreso"></div>
+      <div class="tarjeta">
+        <small id="doc-contador"></small>
+        <h1 id="doc-titulo"></h1>
+        <p class="peq" id="doc-intro"></p>
+        <div id="doc-texto" class="doc-texto"></div>
+        <div id="doc-pdf" class="oculto">
+          <div class="espacio"></div>
+          <object id="doc-pdf-visor" class="doc-pdf" type="application/pdf"></object>
+          <p class="peq">Si no ves el documento, <a id="doc-pdf-descarga" href="#" download>descárgalo aquí</a> y vuelve a esta página para firmarlo.</p>
+        </div>
+      </div>
+
+      <div class="tarjeta" id="doc-campos-caja">
+        <h2>Datos a cumplimentar</h2>
+        <div id="doc-campos"></div>
+      </div>
+
+      <div class="tarjeta">
+        <h2>Firma</h2>
+        <label class="check"><input type="checkbox" id="chk-leido"><span>He leído y comprendido este documento en su totalidad.</span></label>
+        <label class="check" id="chk-acepto-caja"><input type="checkbox" id="chk-acepto"><span id="chk-acepto-texto">Acepto su contenido y firmo electrónicamente.</span></label>
+        <div class="espacio"></div>
+        <div id="firma-panel"></div>
+        <div class="fila compacta" style="margin-top:8px">
+          <button class="btn secundario peq" id="btn-firma-limpiar" type="button">Borrar firma</button>
+        </div>
+        <div class="aviso-caja info peq">Al firmar se registran la fecha y hora, tu email verificado, el navegador y la dirección IP desde la que firmas, y se calcula una huella digital del documento. Recibirás copia en PDF por email.</div>
+        <div id="doc-error" class="aviso-caja error oculto"></div>
+        <button class="btn grande" id="btn-firmar">Firmar y continuar</button>
+      </div>
+    </section>
+
+    <!-- Paso 4: PIN -->
+    <section id="p-pin" class="tarjeta oculto">
+      <h1>Elige tu PIN para fichar</h1>
+      <p>Con tu email y este PIN de 4 cifras registrarás cada día tu entrada, tus pausas y tu salida. No lo compartas con nadie.</p>
+      <div class="campo"><label for="pin1">PIN (4 cifras)</label><input type="password" id="pin1" inputmode="numeric" maxlength="4" class="codigo" autocomplete="new-password"></div>
+      <div class="campo"><label for="pin2">Repite el PIN</label><input type="password" id="pin2" inputmode="numeric" maxlength="4" class="codigo" autocomplete="new-password"></div>
+      <div id="pin-error" class="aviso-caja error oculto"></div>
+      <button class="btn grande" id="btn-pin">Guardar PIN</button>
+    </section>
+
+    <!-- Paso 5: fin -->
+    <section id="p-fin" class="tarjeta oculto">
+      <h1>Todo firmado</h1>
+      <div class="aviso-caja ok">Has firmado todos los documentos pendientes. En unos minutos recibirás un email con la copia en PDF de cada uno. Si algún documento requiere también la firma de la empresa, recibirás la versión definitiva cuando la empresa lo firme.</div>
+      <a class="btn grande" href="jornada.html">Ir a fichar</a>
+    </section>
+
+    <section id="p-error" class="tarjeta oculto">
+      <h1>No se puede continuar</h1>
+      <div class="aviso-caja error" id="error-texto"></div>
+      <a class="btn secundario" href="index.html">Volver al inicio</a>
+    </section>
+  </main>
+
+  <footer class="pie"><a href="privacidad.html">Información sobre protección de datos</a></footer>
+
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script src="firmar.js"></script>
+</body>
+</html>

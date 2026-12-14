@@ -1,0 +1,351 @@
+/* Panel de administración: trabajadores, enlaces de firma, firma de la empresa, jornada y alertas. */
+(function () {
+  "use strict";
+  const P = window.Portal;
+  const $ = P.$, el = P.el, esc = P.esc;
+  const A = { sesion: null, catalogo: [], empresa: {}, admins: [], resumen: null, firmaEmpresa: null, jornada: null };
+
+  const ESTADO_TEXTO = { OK: "Completo", PENDIENTE_EMPRESA: "Falta firma empresa", FALTA: "Falta", CADUCADO: "Caducado", VERSION_ANTIGUA: "Versión antigua", NO_APLICA: "No aplica" };
+  const ESTADO_CLASE = { OK: "ok", PENDIENTE_EMPRESA: "aviso", FALTA: "error", CADUCADO: "error", VERSION_ANTIGUA: "error", NO_APLICA: "neutro" };
+
+  function errorEn(id, msg) { const n = $("#" + id); if (!msg) { n.classList.add("oculto"); return; } n.textContent = msg; n.classList.remove("oculto"); }
+  function pestana(p) {
+    P.$$(".pestanas button").forEach(b => b.classList.toggle("activa", b.dataset.p === p));
+    P.$$(".tab").forEach(t => t.classList.toggle("oculto", t.id !== "t-" + p));
+    if (p === "jornada" && !A.jornada) cargarJornada();
+  }
+  function nombreCompleto(t) { return t.nombre + " " + t.apellidos; }
+  function trabajadorPorId(id) { return (A.resumen.trabajadores || []).find(t => t.id === id); }
+
+  // ---------- Sesión ----------
+  async function login() {
+    const clave = $("#clave").value;
+    if (!clave) return;
+    const btn = $("#btn-login");
+    P.ocupado(btn, true, "Entrando");
+    try {
+      const r = await P.api("adminLogin", { clave: clave });
+      A.sesion = r.sesion; A.catalogo = r.catalogo; A.empresa = r.empresa; A.admins = r.admins;
+      P.almacen.set("adminSesion", { sesion: r.sesion, hasta: Date.now() + 5.5 * 3600 * 1000 });
+      $("#clave").value = "";
+      await abrirPanel();
+    } catch (e) { errorEn("login-error", e.message); }
+    P.ocupado(btn, false);
+  }
+
+  async function reanudar() {
+    const s = P.almacen.get("adminSesion", null);
+    if (!s || s.hasta < Date.now()) return false;
+    try {
+      const r = await P.api("adminLogin", { sesion: s.sesion });
+      A.sesion = r.sesion; A.catalogo = r.catalogo; A.empresa = r.empresa; A.admins = r.admins;
+      await abrirPanel();
+      return true;
+    } catch (e) { P.almacen.del("adminSesion"); return false; }
+  }
+
+  function cerrar() { A.sesion = null; P.almacen.del("adminSesion"); $("#p-panel").classList.add("oculto"); $("#p-login").classList.remove("oculto"); }
+
+  async function abrirPanel() {
+    $("#p-login").classList.add("oculto"); $("#p-panel").classList.remove("oculto");
+    $("#a-empresa").textContent = A.empresa.nombreComercial || "";
+    const sel = $("#fe-email"); sel.innerHTML = ""; (A.admins || []).forEach(e => sel.appendChild(el("option", { value: e, text: e })));
+    pintarEmpresa();
+    await recargar();
+  }
+
+  async function recargar() {
+    try {
+      const r = await P.api("adminResumen", { sesion: A.sesion });
+      A.resumen = r;
+      $("#a-cuota").textContent = "· emails disponibles hoy: " + (r.cuotaEmail === undefined ? "?" : r.cuotaEmail);
+      pintarMatriz(); pintarTrabajadores(); pintarSelectores(); pintarEnlaces(); pintarPendientes(); pintarAlertas();
+    } catch (e) { P.toast(e.message, 6000); if (/sesi/i.test(e.message)) cerrar(); }
+  }
+
+  // ---------- Resumen ----------
+  function pintarMatriz() {
+    const t = $("#tabla-matriz"); t.innerHTML = "";
+    const docs = A.catalogo.filter(d => d.tipo !== "archivo" || d.id === "CONTRATO");
+    const thead = el("thead", {}, [el("tr", {}, [el("th", { text: "Trabajador" })].concat(docs.map(d => el("th", { text: d.corto || d.titulo, title: d.titulo })).concat([el("th", { text: "Pendientes" })])))]);
+    const tbody = el("tbody");
+    (A.resumen.trabajadores || []).filter(x => x.estado === "ACTIVO").forEach(tr => {
+      let pendientes = 0;
+      const celdas = docs.map(d => {
+        const e = (tr.docs && tr.docs[d.id]) || { estado: d.obligatorio ? "FALTA" : "NO_APLICA" };
+        if (["FALTA", "CADUCADO", "VERSION_ANTIGUA", "PENDIENTE_EMPRESA"].indexOf(e.estado) >= 0) pendientes++;
+        const titulo = ESTADO_TEXTO[e.estado] + (e.fecha ? " · " + P.fechaCorta(e.fecha) : "");
+        return el("td", { class: "centro", title: titulo }, [el("span", { class: "semaforo " + ESTADO_CLASE[e.estado] })]);
+      });
+      tbody.appendChild(el("tr", {}, [el("td", { html: "<strong>" + esc(nombreCompleto(tr)) + "</strong><br><small>" + esc(tr.puesto || "") + "</small>" })].concat(celdas).concat([el("td", {}, [el("span", { class: "chip " + (pendientes ? "error" : "ok"), text: pendientes ? pendientes + " pendiente(s)" : "Al día" })])])));
+    });
+    if (!tbody.children.length) tbody.appendChild(el("tr", {}, [el("td", { colspan: docs.length + 2, class: "peq", text: "Todavía no hay trabajadores activos. Añádelos en la pestaña Trabajadores." })]));
+    t.appendChild(thead); t.appendChild(tbody);
+  }
+
+  // ---------- Trabajadores ----------
+  function pintarTrabajadores() {
+    const tb = $("#tabla-trab tbody"); tb.innerHTML = "";
+    (A.resumen.trabajadores || []).forEach(t => tb.appendChild(el("tr", {}, [
+      el("td", { html: "<strong>" + esc(nombreCompleto(t)) + "</strong>" }),
+      el("td", { text: t.dni }), el("td", { text: t.email }), el("td", { text: t.puesto || "" }), el("td", { text: t.centro || "" }),
+      el("td", { text: t.fechaAlta ? P.fechaCorta(t.fechaAlta) : "" }),
+      el("td", {}, [el("span", { class: "chip " + (t.estado === "ACTIVO" ? "ok" : "neutro"), text: t.estado })]),
+      el("td", {}, [el("span", { class: "chip " + (t.tienePin ? "ok" : "aviso"), text: t.tienePin ? "Sí" : "No" })]),
+      el("td", {}, [el("button", { class: "btn secundario peq", text: "Editar", onclick: () => editarTrabajador(t) }), " ", el("button", { class: "btn secundario peq", text: "Firmas", onclick: () => verFirmas(t) })])
+    ])));
+  }
+  function editarTrabajador(t) {
+    t = t || {};
+    $("#form-trab-titulo").textContent = t.id ? "Editar trabajador" : "Nuevo trabajador";
+    $("#tr-id").value = t.id || ""; $("#tr-nombre").value = t.nombre || ""; $("#tr-apellidos").value = t.apellidos || "";
+    $("#tr-dni").value = t.dni || ""; $("#tr-email").value = t.email || ""; $("#tr-movil").value = t.movil || "";
+    $("#tr-puesto").value = t.puesto || ""; $("#tr-centro").value = t.centro || ""; $("#tr-alta").value = (t.fechaAlta || "").slice(0, 10);
+    $("#tr-estado").value = t.estado || "ACTIVO"; $("#tr-baja").value = (t.fechaBaja || "").slice(0, 10);
+    $("#btn-reset-pin").classList.toggle("oculto", !t.id);
+    errorEn("tr-error", "");
+    $("#form-trab-caja").classList.remove("oculto"); $("#firmas-trab-caja").classList.add("oculto");
+    $("#form-trab-caja").scrollIntoView({ behavior: "smooth" });
+  }
+  async function guardarTrabajador() {
+    const t = { id: $("#tr-id").value, nombre: $("#tr-nombre").value.trim(), apellidos: $("#tr-apellidos").value.trim(), dni: $("#tr-dni").value.trim().toUpperCase(), email: $("#tr-email").value.trim().toLowerCase(), movil: $("#tr-movil").value.trim(), puesto: $("#tr-puesto").value.trim(), centro: $("#tr-centro").value.trim(), fechaAlta: $("#tr-alta").value, estado: $("#tr-estado").value, fechaBaja: $("#tr-baja").value };
+    if (!t.nombre || !t.apellidos || !t.dni || !t.email || !t.puesto) { errorEn("tr-error", "Faltan campos obligatorios."); return; }
+    const btn = $("#btn-guardar-trab");
+    P.ocupado(btn, true, "Guardando");
+    try {
+      await P.api("adminTrabajador", { sesion: A.sesion, trabajador: t });
+      P.toast("Trabajador guardado.");
+      $("#form-trab-caja").classList.add("oculto");
+      await recargar();
+    } catch (e) { errorEn("tr-error", e.message); }
+    P.ocupado(btn, false);
+  }
+  async function restablecerPin() {
+    const id = $("#tr-id").value; if (!id) return;
+    if (!confirm("Se borrará el PIN actual. El trabajador elegirá uno nuevo la próxima vez que abra un enlace de firma. ¿Continuar?")) return;
+    try { await P.api("adminRestablecerPin", { sesion: A.sesion, trabajadorId: id }); P.toast("PIN restablecido."); await recargar(); } catch (e) { errorEn("tr-error", e.message); }
+  }
+  async function verFirmas(t) {
+    $("#firmas-trab-nombre").textContent = nombreCompleto(t);
+    const tb = $("#tabla-firmas tbody"); tb.innerHTML = "<tr><td colspan='6' class='peq'>Cargando...</td></tr>";
+    $("#firmas-trab-caja").classList.remove("oculto"); $("#form-trab-caja").classList.add("oculto");
+    try {
+      const r = await P.api("adminFirmas", { sesion: A.sesion, trabajadorId: t.id });
+      tb.innerHTML = "";
+      (r.firmas || []).forEach(f => tb.appendChild(el("tr", {}, [
+        el("td", { text: P.fechaCorta(f.fecha) + " " + P.horaCorta(f.fecha) }), el("td", { text: f.titulo }), el("td", { text: f.version }),
+        el("td", {}, [el("span", { class: "chip " + (f.estado === "COMPLETO" ? "ok" : "aviso"), text: f.estado === "COMPLETO" ? "Completo" : "Falta firma empresa" })]),
+        el("td", { html: "<code style='font-size:0.75rem'>" + esc((f.hashFinal || f.hash || "").slice(0, 16)) + "…</code>" }),
+        el("td", {}, [f.url ? el("a", { href: f.url, target: "_blank", rel: "noopener", text: "Abrir PDF" }) : null])
+      ])));
+      if (!tb.children.length) tb.innerHTML = "<tr><td colspan='6' class='peq'>Sin documentos firmados.</td></tr>";
+    } catch (e) { tb.innerHTML = "<tr><td colspan='6'>" + esc(e.message) + "</td></tr>"; }
+  }
+
+  // ---------- Enlaces ----------
+  function pintarSelectores() {
+    ["#en-trab", "#jm-trab"].forEach(sel => {
+      const s = $(sel); s.innerHTML = "";
+      (A.resumen.trabajadores || []).filter(t => t.estado === "ACTIVO").forEach(t => s.appendChild(el("option", { value: t.id, text: nombreCompleto(t) })));
+    });
+    const jo = $("#jo-trab"); const actual = jo.value; jo.innerHTML = ""; jo.appendChild(el("option", { value: "", text: "Todos los trabajadores" }));
+    (A.resumen.trabajadores || []).forEach(t => jo.appendChild(el("option", { value: t.id, text: nombreCompleto(t) })));
+    jo.value = actual;
+    const docs = $("#en-docs"); docs.innerHTML = "";
+    A.catalogo.forEach(d => {
+      const input = el("input", { type: "checkbox", value: d.id, id: "en-doc-" + d.id });
+      docs.appendChild(el("label", { class: "check" }, [input, el("span", { html: esc(d.titulo) + " <small>v" + esc(d.version) + (d.obligatorio ? " · obligatorio" : "") + (d.firmaEmpresa ? " · firma empresa" : "") + "</small>" })]));
+    });
+    docs.addEventListener("change", actualizarDatosEnlace);
+    actualizarDatosEnlace();
+  }
+  function docsMarcados() { return P.$$("#en-docs input:checked").map(i => i.value); }
+  function actualizarDatosEnlace() {
+    const m = docsMarcados();
+    $("#en-datos-epis").classList.toggle("oculto", m.indexOf("EPIS") < 0);
+    $("#en-datos-contrato").classList.toggle("oculto", m.indexOf("CONTRATO") < 0);
+    $("#en-datos-archivo").classList.toggle("oculto", m.indexOf("ARCHIVO") < 0);
+  }
+  function marcarDocs(ids) { P.$$("#en-docs input").forEach(i => { i.checked = ids.indexOf(i.value) >= 0; }); actualizarDatosEnlace(); }
+  function marcarPendientes() {
+    const t = trabajadorPorId($("#en-trab").value); if (!t) return;
+    marcarDocs(A.catalogo.filter(d => { const e = t.docs && t.docs[d.id]; return d.obligatorio && (!e || ["FALTA", "CADUCADO", "VERSION_ANTIGUA"].indexOf(e.estado) >= 0); }).map(d => d.id));
+  }
+  function leerArchivo(input, maxMb) {
+    return new Promise((res, rej) => {
+      const f = input.files && input.files[0];
+      if (!f) return res(null);
+      if (f.size > maxMb * 1024 * 1024) return rej(new Error("El archivo supera " + maxMb + " MB."));
+      const r = new FileReader();
+      r.onload = () => res({ nombre: f.name, base64: String(r.result).split(",")[1] });
+      r.onerror = () => rej(new Error("No se pudo leer el archivo."));
+      r.readAsDataURL(f);
+    });
+  }
+  async function crearEnlace() {
+    errorEn("en-error", ""); $("#en-ok").classList.add("oculto");
+    const docs = docsMarcados();
+    const trabajadorId = $("#en-trab").value;
+    if (!trabajadorId) { errorEn("en-error", "Selecciona un trabajador."); return; }
+    if (!docs.length) { errorEn("en-error", "Marca al menos un documento."); return; }
+    const datos = {}, archivos = {};
+    try {
+      if (docs.indexOf("EPIS") >= 0) {
+        const items = $("#en-epis").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const p = l.split(","); return { equipo: p[0].trim(), unidades: (p[1] || "1").trim() }; });
+        if (!items.length) throw new Error("Indica los equipos de protección entregados.");
+        datos.EPIS = { items: items };
+      }
+      if (docs.indexOf("CONTRATO") >= 0) { const a = await leerArchivo($("#en-contrato"), 4); if (!a) throw new Error("Adjunta el PDF del contrato."); archivos.CONTRATO = a; }
+      if (docs.indexOf("ARCHIVO") >= 0) {
+        const a = await leerArchivo($("#en-archivo"), 4); if (!a) throw new Error("Adjunta el PDF del documento externo.");
+        const titulo = $("#en-archivo-titulo").value.trim(); if (!titulo) throw new Error("Pon un título al documento externo.");
+        archivos.ARCHIVO = a; datos.ARCHIVO = { titulo: titulo };
+      }
+    } catch (e) { errorEn("en-error", e.message); return; }
+    const btn = $("#btn-crear-enlace");
+    P.ocupado(btn, true, "Creando");
+    try {
+      const r = await P.api("adminCrearEnlace", { sesion: A.sesion, trabajadorId: trabajadorId, docs: docs, datos: datos, archivos: archivos, diasValidez: Number($("#en-dias").value), enviar: $("#en-enviar").checked }, { timeoutMs: 120000 });
+      const ok = $("#en-ok");
+      ok.innerHTML = (r.enviado ? "Enlace creado y enviado por email. " : "Enlace creado (no enviado). ") + "Si necesitas pasarlo por otro medio: <a href='" + esc(r.url) + "' target='_blank' rel='noopener'>" + esc(r.url) + "</a>";
+      ok.classList.remove("oculto");
+      $("#en-contrato").value = ""; $("#en-archivo").value = "";
+      await recargar();
+    } catch (e) { errorEn("en-error", e.message); }
+    P.ocupado(btn, false);
+  }
+  function pintarEnlaces() {
+    const tb = $("#tabla-enlaces tbody"); tb.innerHTML = "";
+    (A.resumen.enlaces || []).forEach(en => tb.appendChild(el("tr", {}, [
+      el("td", { text: en.nombre }), el("td", { text: (en.docs || []).join(", ") }),
+      el("td", { text: P.fechaCorta(en.creado) }), el("td", { text: P.fechaCorta(en.caduca) }),
+      el("td", {}, [el("span", { class: "chip " + (en.estado === "ACTIVO" ? "ok" : en.estado === "COMPLETADO" ? "neutro" : "error"), text: en.estado })]),
+      el("td", {}, en.estado === "ACTIVO" ? [
+        el("button", { class: "btn secundario peq", text: "Reenviar", onclick: async e => { P.ocupado(e.currentTarget, true, "Enviando"); try { await P.api("adminReenviarEnlace", { sesion: A.sesion, token: en.token }); P.toast("Reenviado."); } catch (err) { P.toast(err.message, 6000); } await recargar(); } }), " ",
+        el("button", { class: "btn secundario peq", text: "Copiar", onclick: () => { navigator.clipboard && navigator.clipboard.writeText(en.url); P.toast("Enlace copiado."); } }), " ",
+        el("button", { class: "btn secundario peq", text: "Anular", onclick: async () => { if (!confirm("¿Anular este enlace?")) return; try { await P.api("adminAnularEnlace", { sesion: A.sesion, token: en.token }); await recargar(); } catch (err) { P.toast(err.message, 6000); } } })
+      ] : [])
+    ])));
+    if (!tb.children.length) tb.innerHTML = "<tr><td colspan='6' class='peq'>No hay enlaces.</td></tr>";
+  }
+
+  // ---------- Firma de la empresa ----------
+  function pintarPendientes() {
+    const pend = A.resumen.pendientesEmpresa || [];
+    const chip = $("#n-empresa"); chip.textContent = pend.length; chip.classList.toggle("oculto", !pend.length);
+    const tb = $("#tabla-pend tbody"); tb.innerHTML = "";
+    pend.forEach(p => tb.appendChild(el("tr", {}, [
+      el("td", {}, [el("input", { type: "checkbox", value: p.firmaId, class: "pend-chk" })]),
+      el("td", { text: p.nombre }), el("td", { text: p.titulo }), el("td", { text: P.fechaCorta(p.fecha) + " " + P.horaCorta(p.fecha) })
+    ])));
+    if (!pend.length) tb.innerHTML = "<tr><td colspan='4' class='peq'>No hay documentos pendientes de la firma de la empresa.</td></tr>";
+    if (!A.firmaEmpresa) A.firmaEmpresa = P.PanelFirma($("#fe-firma"));
+  }
+  async function pedirCodigoEmpresa(btn) {
+    const email = $("#fe-email").value;
+    P.ocupado(btn, true, "Enviando");
+    try { await P.api("adminPedirCodigoEmpresa", { sesion: A.sesion, email: email }); P.toast("Código enviado a " + email + "."); } catch (e) { errorEn("fe-error", e.message); }
+    P.ocupado(btn, false);
+  }
+  async function firmarEmpresa() {
+    errorEn("fe-error", "");
+    const ids = P.$$(".pend-chk:checked").map(i => i.value);
+    const codigo = $("#fe-codigo").value.replace(/\D/g, "");
+    if (!ids.length) { errorEn("fe-error", "Selecciona al menos un documento."); return; }
+    if (codigo.length !== 6) { errorEn("fe-error", "Introduce el código de 6 cifras que has recibido."); return; }
+    if (A.firmaEmpresa.vacia()) { errorEn("fe-error", "Dibuja la firma."); return; }
+    const btn = $("#btn-fe-firmar");
+    P.ocupado(btn, true, "Firmando " + ids.length + " documento(s)");
+    try {
+      const ev = await P.evidencias();
+      const r = await P.api("adminFirmarEmpresa", { sesion: A.sesion, email: $("#fe-email").value, codigo: codigo, firma: A.firmaEmpresa.imagen(), firmaIds: ids, evidencias: ev }, { timeoutMs: 300000 });
+      P.toast("Firmados " + r.firmadas + " documento(s).");
+      $("#fe-codigo").value = ""; A.firmaEmpresa.limpiar();
+      await recargar();
+    } catch (e) { errorEn("fe-error", e.message); }
+    P.ocupado(btn, false);
+  }
+
+  // ---------- Jornada ----------
+  async function cargarJornada() {
+    const mes = $("#jo-mes").value, trabajadorId = $("#jo-trab").value;
+    const tb = $("#tabla-jornada tbody"); tb.innerHTML = "<tr><td colspan='7' class='peq'>Cargando...</td></tr>";
+    try {
+      const r = await P.api("adminJornada", { sesion: A.sesion, mes: mes, trabajadorId: trabajadorId });
+      A.jornada = r; tb.innerHTML = "";
+      let total = 0;
+      (r.resumen || []).forEach(res => (res.dias || []).forEach(d => {
+        total += d.trabajadoMin;
+        tb.appendChild(el("tr", {}, [
+          el("td", { text: res.nombre }), el("td", { text: P.fechaCorta(d.fecha) }),
+          el("td", { text: d.entrada ? P.horaCorta(d.entrada) : "" }), el("td", { text: d.salida ? P.horaCorta(d.salida) : "" }),
+          el("td", { text: d.pausaMin ? P.minutosATexto(d.pausaMin) : "" }), el("td", { class: "num", text: P.minutosATexto(d.trabajadoMin) }),
+          el("td", {}, [d.incidencia ? el("span", { class: "chip aviso", text: d.incidencia }) : null, d.corregido ? el("span", { class: "chip neutro", text: "corregido" }) : null])
+        ]));
+      }));
+      if (!tb.children.length) tb.innerHTML = "<tr><td colspan='7' class='peq'>Sin registros en este mes.</td></tr>";
+      $("#jo-totales").textContent = "Total: " + P.minutosATexto(total) + ". " + (r.resumen || []).map(x => x.nombre + ": " + P.minutosATexto(x.totalMin)).join(" · ");
+    } catch (e) { tb.innerHTML = "<tr><td colspan='7'>" + esc(e.message) + "</td></tr>"; }
+  }
+  function descargarCsv() {
+    if (!A.jornada) return;
+    const filas = [["Trabajador", "DNI", "Fecha", "Entrada", "Salida", "Pausas (min)", "Trabajado (min)", "Incidencia", "Corregido"]];
+    (A.jornada.resumen || []).forEach(res => (res.dias || []).forEach(d => filas.push([res.nombre, res.dni || "", d.fecha.slice(0, 10), d.entrada ? P.horaCorta(d.entrada) : "", d.salida ? P.horaCorta(d.salida) : "", Math.round(d.pausaMin || 0), Math.round(d.trabajadoMin || 0), d.incidencia || "", d.corregido ? "sí" : ""])));
+    const csv = "﻿" + filas.map(f => f.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(";")).join("\r\n");
+    const a = el("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })), download: "jornada-" + $("#jo-mes").value + ".csv" });
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  async function guardarManual() {
+    errorEn("jm-error", "");
+    const d = { trabajadorId: $("#jm-trab").value, fecha: $("#jm-fecha").value, hora: $("#jm-hora").value, tipo: $("#jm-tipo").value, nota: $("#jm-nota").value.trim() };
+    if (!d.trabajadorId || !d.fecha || !d.hora || !d.nota) { errorEn("jm-error", "Rellena trabajador, fecha, hora y motivo."); return; }
+    const btn = $("#btn-jm-guardar");
+    P.ocupado(btn, true, "Guardando");
+    try { await P.api("adminFicharManual", Object.assign({ sesion: A.sesion }, d)); P.toast("Corrección guardada."); $("#jm-nota").value = ""; A.jornada = null; await cargarJornada(); } catch (e) { errorEn("jm-error", e.message); }
+    P.ocupado(btn, false);
+  }
+
+  // ---------- Alertas y empresa ----------
+  function pintarAlertas() {
+    const tb = $("#tabla-alertas tbody"); tb.innerHTML = "";
+    (A.resumen.alertas || []).forEach(a => tb.appendChild(el("tr", {}, [el("td", { text: P.fechaCorta(a.fecha) + " " + P.horaCorta(a.fecha) }), el("td", { text: a.tipo }), el("td", { text: a.trabajador || "" }), el("td", { text: a.detalle })])));
+    if (!tb.children.length) tb.innerHTML = "<tr><td colspan='4' class='peq'>Sin alertas registradas.</td></tr>";
+  }
+  async function revisarAlertas(btn) {
+    P.ocupado(btn, true, "Revisando");
+    try { const r = await P.api("adminAlertas", { sesion: A.sesion }, { timeoutMs: 120000 }); const n = $("#alertas-informe"); n.innerHTML = esc(r.informe).replace(/\n/g, "<br>"); n.classList.remove("oculto"); await recargar(); } catch (e) { P.toast(e.message, 6000); }
+    P.ocupado(btn, false);
+  }
+  function pintarEmpresa() {
+    const e = A.empresa || {};
+    $("#empresa-datos").innerHTML = ["nombreComercial", "razonSocial", "cif", "direccion", "emailDatos", "firmanteNombre", "firmanteDni", "firmanteCargo", "servicioPrevencion", "gestoria"].map(k => "<strong>" + k + ":</strong> " + esc(e[k] || "")).join("<br>");
+  }
+
+  // ---------- Arranque ----------
+  document.addEventListener("DOMContentLoaded", async () => {
+    $("#btn-login").addEventListener("click", login);
+    $("#clave").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+    $("#btn-cerrar").addEventListener("click", cerrar);
+    $("#btn-recargar").addEventListener("click", recargar);
+    $("#pestanas").addEventListener("click", e => { const b = e.target.closest("button"); if (b) pestana(b.dataset.p); });
+    $("#btn-nuevo-trab").addEventListener("click", () => editarTrabajador(null));
+    $("#btn-guardar-trab").addEventListener("click", guardarTrabajador);
+    $("#btn-cancelar-trab").addEventListener("click", () => $("#form-trab-caja").classList.add("oculto"));
+    $("#btn-reset-pin").addEventListener("click", restablecerPin);
+    $("#btn-docs-pendientes").addEventListener("click", marcarPendientes);
+    $("#btn-docs-alta").addEventListener("click", () => marcarDocs(A.catalogo.filter(d => d.paqueteAlta).map(d => d.id)));
+    $("#btn-docs-ninguno").addEventListener("click", () => marcarDocs([]));
+    $("#btn-crear-enlace").addEventListener("click", crearEnlace);
+    $("#pend-todos").addEventListener("change", e => P.$$(".pend-chk").forEach(c => { c.checked = e.target.checked; }));
+    $("#btn-fe-codigo").addEventListener("click", e => pedirCodigoEmpresa(e.currentTarget));
+    $("#btn-fe-limpiar").addEventListener("click", () => A.firmaEmpresa && A.firmaEmpresa.limpiar());
+    $("#btn-fe-firmar").addEventListener("click", firmarEmpresa);
+    const d = new Date(); $("#jo-mes").value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); $("#jm-fecha").value = d.toISOString().slice(0, 10);
+    $("#btn-jo-cargar").addEventListener("click", cargarJornada);
+    $("#btn-jo-csv").addEventListener("click", descargarCsv);
+    $("#btn-jm-guardar").addEventListener("click", guardarManual);
+    $("#btn-alertas").addEventListener("click", e => revisarAlertas(e.currentTarget));
+    if (P.modoDemo()) { errorEn("login-error", "La web no está conectada al servidor todavía (falta API_URL en config.js)."); return; }
+    await reanudar();
+  });
+})();
