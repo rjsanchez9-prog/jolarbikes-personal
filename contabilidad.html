@@ -72,6 +72,8 @@
                 <input type="file" id="r-archivo" accept="application/pdf,image/*">
                 <div class="ayuda">En el móvil puedes hacer la foto directamente. Se guarda en Drive junto a la factura.</div>
               </div>
+              <div id="r-lectura" class="aviso-caja info oculto" style="margin-top:8px"></div>
+              <div class="fila compacta" style="margin-top:6px"><button class="btn secundario peq oculto" id="r-releer" type="button">Leer el documento otra vez</button></div>
               <div id="r-preview" class="preview oculto"></div>
             </div>
             <div style="flex:2 1 420px">
@@ -223,6 +225,7 @@
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="config.js"></script>
   <script src="common.js"></script>
+  <script src="extraccion.js"></script>
   <script src="contabilidad.js"></script>
 </body>
 </html>

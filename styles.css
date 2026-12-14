@@ -255,3 +255,6 @@ textarea { min-height: 90px; resize: vertical; }
 .tabla .acc button { margin: 1px 2px; }
 .neg { color: var(--error); }
 .pos { color: var(--ok); }
+
+/* Campos rellenados por la lectura automática */
+input.auto, select.auto { background: #FFF8DC; border-color: #E5C100; }

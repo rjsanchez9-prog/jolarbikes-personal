@@ -132,7 +132,7 @@
     }
   }
   function limpiarR() {
-    C.editando = null; C.bandejaId = null; C.archivo = null;
+    C.editando = null; C.bandejaId = null; C.archivo = null; C.ultimoDoc = null; lecturaEnCurso++; P.$$("#t-recibidas .auto").forEach(n => n.classList.remove("auto")); $("#r-lectura").classList.add("oculto"); $("#r-releer").classList.add("oculto");
     ["fecha", "num", "nif", "proveedor", "notas"].forEach(id => $("#r-" + id).value = "");
     camposR().forEach(id => $("#r-" + id).value = "");
     $("#r-fecha").value = hoyIso(); $("#r-estado").value = "PENDIENTE"; $("#r-deducible").value = "SI"; $("#r-archivo").value = "";
@@ -145,6 +145,43 @@
     if (!$("#r-nif").value) $("#r-nif").value = t.nif || ""; if (!$("#r-proveedor").value) $("#r-proveedor").value = t.nombre || "";
     if (t.categoriaDefecto) $("#r-categoria").value = t.categoriaDefecto; if (t.tipoDefecto) $("#r-tipo").value = t.tipoDefecto; if (t.retencionDefecto) $("#r-porcRetencion").value = t.retencionDefecto;
   }
+  // ---------- Lectura automática del documento ----------
+  let lecturaEnCurso = 0;
+  function marcarAuto(id) { const n = $("#r-" + id); if (n) { n.classList.add("auto"); n.addEventListener("input", () => n.classList.remove("auto"), { once: true }); } }
+  function poner(id, v) { const n = $("#r-" + id); if (!n || v === undefined || v === null || v === "") return; n.value = v; marcarAuto(id); }
+  function aplicarLectura(res) {
+    P.$$("#t-recibidas .auto").forEach(n => n.classList.remove("auto"));
+    // El tipo primero: decide si hay cuota y retención por defecto.
+    if (res.tipo) { $("#r-tipo").value = res.tipo; recalcularR("tipo"); marcarAuto("tipo"); }
+    poner("fecha", res.fecha); poner("num", res.numFactura); poner("nif", res.nif); poner("proveedor", res.proveedor);
+    if (res.categoria) { $("#r-categoria").value = res.categoria; marcarAuto("categoria"); }
+    ["base21", "cuota21", "base10", "cuota10", "base4", "cuota4", "baseExenta", "porcRetencion"].forEach(k => poner(k, res[k]));
+    if (res.total) { $("#r-total").value = res.total; marcarAuto("total"); }
+    const sinDesglose = res.total && !["base21", "base10", "base4", "baseExenta"].some(k => res[k]);
+    recalcularR(sinDesglose ? "total" : undefined);
+    if (sinDesglose) ["base21", "cuota21"].forEach(marcarAuto);
+    // Si el proveedor ya era conocido, se respetan sus ajustes (categoría, tipo, retención).
+    const antes = { ret: $("#r-porcRetencion").value };
+    autocompletarTercero();
+    if (res.tipo && res.tipo !== "NACIONAL") { $("#r-tipo").value = res.tipo; if (antes.ret) $("#r-porcRetencion").value = antes.ret; recalcularR(); }
+  }
+  async function leerDocumento(dataUrl, tipoMime) {
+    const turno = ++lecturaEnCurso, btn = $("#r-releer");
+    btn.classList.add("oculto");
+    avisoEn("r-lectura", "Leyendo el documento...", "info");
+    try {
+      const res = await window.Extraccion.leer({ dataUrl: dataUrl, tipo: tipoMime, nifPropio: (C.empresa && C.empresa.cif) || "", onProgreso: t => { if (turno === lecturaEnCurso) avisoEn("r-lectura", t + "...", "info"); } });
+      if (turno !== lecturaEnCurso) return;
+      aplicarLectura(res);
+      const n = res.detectados.length;
+      const avisos = res.avisos.length ? " " + res.avisos.join(" ") : "";
+      avisoEn("r-lectura", (n ? "Documento leído (" + (res.metodo === "pdf" ? "texto del PDF" : "reconocimiento de la imagen") + "). Los campos en amarillo se han rellenado solos: revísalos antes de guardar." : "No se ha podido reconocer ningún dato en el documento. Rellénalo a mano.") + avisos, n && !res.avisos.length ? "ok" : "aviso");
+    } catch (e) {
+      if (turno === lecturaEnCurso) avisoEn("r-lectura", "No se pudo leer el documento automáticamente (" + e.message + "). Rellénalo a mano.", "aviso");
+    }
+    if (turno === lecturaEnCurso) btn.classList.remove("oculto");
+  }
+
   async function guardarR() {
     const btn = $("#r-guardar"); errorEn("r-error", "");
     const f = { id: C.editando, fecha: $("#r-fecha").value, numFactura: $("#r-num").value, nif: $("#r-nif").value, proveedor: $("#r-proveedor").value, tipo: $("#r-tipo").value, categoria: $("#r-categoria").value, estado: $("#r-estado").value, deducible: $("#r-deducible").value, notas: $("#r-notas").value, bandejaId: C.bandejaId };
@@ -364,7 +401,7 @@
   async function registrarDesdeBandeja(b) {
     limpiarR(); C.bandejaId = b.id; pestana("recibidas"); $("#r-form-titulo").textContent = "Registrar factura del documento: " + (b.nombre || "");
     if (b.remitente) { const m = String(b.remitente).match(/^"?([^"<]+)"?\s*</); if (m) $("#r-proveedor").value = m[1].trim(); autocompletarTercero(); }
-    try { const a = await api("contaArchivo", { archivoId: b.archivoId }); pintarPreview($("#r-preview"), a.tipo, "data:" + a.tipo + ";base64," + a.base64); } catch (e) { P.toast("No se pudo previsualizar: " + e.message, "error"); }
+    try { const a = await api("contaArchivo", { archivoId: b.archivoId }); const du = "data:" + a.tipo + ";base64," + a.base64; pintarPreview($("#r-preview"), a.tipo, du); C.ultimoDoc = { dataUrl: du, tipo: a.tipo }; leerDocumento(du, a.tipo); } catch (e) { P.toast("No se pudo previsualizar: " + e.message, "error"); }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   async function subirABandeja(files) {
@@ -444,10 +481,11 @@
     $("#q-banco").addEventListener("click", () => { pestana("banco"); $("#b-import").click(); });
     $("#q-emitidas").addEventListener("click", () => { pestana("emitidas"); $("#e-import").click(); });
     // Recibidas
-    $("#r-archivo").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; try { C.archivo = await leerArchivo(f); pintarPreview($("#r-preview"), C.archivo.tipo, C.archivo.dataUrl); } catch (err) { P.toast(err.message, "error"); } });
+    $("#r-archivo").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; try { C.archivo = await leerArchivo(f); pintarPreview($("#r-preview"), C.archivo.tipo, C.archivo.dataUrl); if (!C.editando) leerDocumento(C.archivo.dataUrl, C.archivo.tipo); } catch (err) { P.toast(err.message, "error"); } });
     camposR().forEach(id => $("#r-" + id).addEventListener("input", () => recalcularR(id)));
     $("#r-tipo").addEventListener("change", () => recalcularR("tipo"));
     $("#r-nif").addEventListener("change", autocompletarTercero); $("#r-proveedor").addEventListener("change", autocompletarTercero);
+    $("#r-releer").addEventListener("click", () => { const d = C.archivo ? { dataUrl: C.archivo.dataUrl, tipo: C.archivo.tipo } : C.ultimoDoc; if (d) leerDocumento(d.dataUrl, d.tipo); });
     $("#r-guardar").addEventListener("click", guardarR); $("#r-limpiar").addEventListener("click", limpiarR);
     $("#r-buscar").addEventListener("input", () => { clearTimeout(C._t); C._t = setTimeout(cargarRecibidas, 400); }); $("#r-filtro").addEventListener("change", cargarRecibidas);
     // Emitidas
