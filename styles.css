@@ -258,3 +258,4 @@ textarea { min-height: 90px; resize: vertical; }
 
 /* Campos rellenados por la lectura automática */
 input.auto, select.auto { background: #FFF8DC; border-color: #E5C100; }
+input.dudoso, select.dudoso { background: #FFE9D6; border-color: #E07B00; }

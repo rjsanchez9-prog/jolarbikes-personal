@@ -77,6 +77,7 @@
     kpi(eur(r.recibidas.total), "Compras y gastos", r.recibidas.n + " facturas · IVA " + eur(r.recibidas.iva));
     kpi(eur(r.emitidas.iva - r.recibidas.iva), "IVA estimado a pagar", "ventas menos compras (orientativo)");
     kpi(String(r.recibidas.pendientesPago), "Facturas pendientes de pago", "");
+    if (r.ia) { const u = r.ia.usoMes || {}; kpi(r.ia.disponible ? String(u.docs || 0) : "Sin activar", "Lectura con IA este mes", r.ia.disponible ? (u.costeUSD !== null && u.costeUSD !== undefined ? "coste aproximado " + u.costeUSD.toFixed(2) + " USD" : "documentos leídos") : "usa el lector local del navegador"); }
     kpi(String(r.banco.sinCasar), "Movimientos sin conciliar", r.banco.ultimaFecha ? "último movimiento " + P.fechaCorta(r.banco.ultimaFecha) : "sin extracto importado");
     kpi(String(r.bandeja), "Documentos en bandeja", "pendientes de registrar");
     const pl = $("#plazos"); pl.innerHTML = "";
@@ -132,7 +133,7 @@
     }
   }
   function limpiarR() {
-    C.editando = null; C.bandejaId = null; C.archivo = null; C.ultimoDoc = null; lecturaEnCurso++; P.$$("#t-recibidas .auto").forEach(n => n.classList.remove("auto")); $("#r-lectura").classList.add("oculto"); $("#r-releer").classList.add("oculto");
+    C.editando = null; C.bandejaId = null; C.archivo = null; C.ultimoDoc = null; lecturaEnCurso++; P.$$("#t-recibidas .auto, #t-recibidas .dudoso").forEach(n => n.classList.remove("auto", "dudoso")); $("#r-lectura").classList.add("oculto"); $("#r-releer").classList.add("oculto");
     ["fecha", "num", "nif", "proveedor", "notas"].forEach(id => $("#r-" + id).value = "");
     camposR().forEach(id => $("#r-" + id).value = "");
     $("#r-fecha").value = hoyIso(); $("#r-estado").value = "PENDIENTE"; $("#r-deducible").value = "SI"; $("#r-archivo").value = "";
@@ -165,17 +166,54 @@
     autocompletarTercero();
     if (res.tipo && res.tipo !== "NACIONAL") { $("#r-tipo").value = res.tipo; if (antes.ret) $("#r-porcRetencion").value = antes.ret; recalcularR(); }
   }
+  // IA (servidor) -> mismo formato que el lector local
+  const CAMPOS_DUDA = { fecha: ["fecha"], numFactura: ["num"], proveedor: ["proveedor"], nif: ["nif"], tipo: ["tipo"], categoria: ["categoria"], iva: ["base21", "cuota21", "base10", "cuota10", "base4", "cuota4", "baseExenta"], retencion: ["porcRetencion"], total: ["total"] };
+  function resultadoDeIA(d) {
+    const res = { metodo: "ia", detectados: [], avisos: [], dudas: d.dudas || [] };
+    ["tipo", "categoria", "fecha", "numFactura", "nif", "proveedor", "base21", "cuota21", "base10", "cuota10", "base4", "cuota4", "baseExenta", "porcRetencion", "total"].forEach(k => {
+      if (d[k] !== null && d[k] !== undefined && d[k] !== "") { res[k] = d[k]; res.detectados.push(k); }
+    });
+    if (d.notas) res.avisos.push(d.notas);
+    return res;
+  }
+  function marcarDudas(dudas) {
+    (dudas || []).forEach(k => (CAMPOS_DUDA[k] || []).forEach(id => { const n = $("#r-" + id); if (n && n.value !== "") { n.classList.remove("auto"); n.classList.add("dudoso"); n.addEventListener("input", () => n.classList.remove("dudoso"), { once: true }); } }));
+  }
   async function leerDocumento(dataUrl, tipoMime) {
     const turno = ++lecturaEnCurso, btn = $("#r-releer");
     btn.classList.add("oculto");
-    avisoEn("r-lectura", "Leyendo el documento...", "info");
+    P.$$("#t-recibidas .dudoso").forEach(n => n.classList.remove("dudoso"));
+    const usarIA = !!(C.resumen && C.resumen.ia && C.resumen.ia.disponible) && /^(application\/pdf|image\/jpeg|image\/png)$/.test(tipoMime);
+    let motivoIA = "";
+    if (usarIA) {
+      avisoEn("r-lectura", "Leyendo el documento con IA...", "info");
+      try {
+        const r = await api("contaLeerIA", { archivo: { tipo: tipoMime, base64: dataUrl.split(",")[1] } });
+        if (turno !== lecturaEnCurso) return;
+        const d = r.datos;
+        if (d && d.legible !== false) {
+          const res = resultadoDeIA(d);
+          aplicarLectura(res); marcarDudas(res.dudas);
+          if (C.resumen.ia.usoMes) C.resumen.ia.usoMes.docs++;
+          const dud = res.dudas.length ? " Revisa con atención los campos en naranja: la IA no está segura." : "";
+          avisoEn("r-lectura", "Documento leído con IA. Los campos en amarillo se han rellenado solos: revísalos antes de guardar." + dud + (res.avisos.length ? " " + res.avisos.join(" ") : ""), res.dudas.length || res.avisos.length ? "aviso" : "ok");
+          btn.classList.remove("oculto");
+          return;
+        }
+        motivoIA = "La IA no ha podido leer el documento.";
+      } catch (e) {
+        if (turno !== lecturaEnCurso) return;
+        motivoIA = "La IA no está disponible (" + e.message + ").";
+      }
+    }
+    avisoEn("r-lectura", (motivoIA ? motivoIA + " Se usa el lector local. " : "") + "Leyendo el documento...", "info");
     try {
       const res = await window.Extraccion.leer({ dataUrl: dataUrl, tipo: tipoMime, nifPropio: (C.empresa && C.empresa.cif) || "", onProgreso: t => { if (turno === lecturaEnCurso) avisoEn("r-lectura", t + "...", "info"); } });
       if (turno !== lecturaEnCurso) return;
       aplicarLectura(res);
       const n = res.detectados.length;
       const avisos = res.avisos.length ? " " + res.avisos.join(" ") : "";
-      avisoEn("r-lectura", (n ? "Documento leído (" + (res.metodo === "pdf" ? "texto del PDF" : "reconocimiento de la imagen") + "). Los campos en amarillo se han rellenado solos: revísalos antes de guardar." : "No se ha podido reconocer ningún dato en el documento. Rellénalo a mano.") + avisos, n && !res.avisos.length ? "ok" : "aviso");
+      avisoEn("r-lectura", (motivoIA ? motivoIA + " " : "") + (n ? "Documento leído (" + (res.metodo === "pdf" ? "texto del PDF" : "reconocimiento de la imagen") + "). Los campos en amarillo se han rellenado solos: revísalos antes de guardar." : "No se ha podido reconocer ningún dato en el documento. Rellénalo a mano.") + avisos, n && !res.avisos.length && !motivoIA ? "ok" : "aviso");
     } catch (e) {
       if (turno === lecturaEnCurso) avisoEn("r-lectura", "No se pudo leer el documento automáticamente (" + e.message + "). Rellénalo a mano.", "aviso");
     }
