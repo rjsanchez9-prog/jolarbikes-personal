@@ -507,7 +507,6 @@
 
   // ---------- Arranque ----------
   function arrancar() {
-    $("#version").textContent = window.CONFIG.VERSION || "";
     $("#quien").value = P.almacen.get("contaQuien", "") || "";
     $("#btn-login").addEventListener("click", login);
     $("#clave").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
