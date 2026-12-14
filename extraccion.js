@@ -100,10 +100,11 @@
 
     // Número de factura
     var numero = "";
-    var conEtiqueta = /(?:n[úu]mero\s+de\s+factura|n[ºo°]\.?\s*(?:de\s*)?factura|factura\s*(?:simplificada\s*)?(?:n[ºo°]\.?|num(?:ero)?\.?|number|#)?|invoice\s*(?:no\.?|number|#|nr\.?)?|fra\.?\s*(?:n[ºo°]\.?)?|ticket\s*(?:n[ºo°]\.?)?|albar[aá]n\s*(?:n[ºo°]\.?)?|rechnung(?:s)?[\s-]*(?:nr\.?|nummer)?)\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\/\-._]{1,24})/gi;
+    var conEtiqueta = /(?:n[úu]mero\s+de\s+factura|n[ºo°]\.?\s*(?:de\s*)?factura|factura\s*(?:simplificada\s*)?(?:n[ºo°]?\.?|num(?:ero)?\.?|number|#)?|invoice\s*(?:no\.?|number|#|nr\.?)?|fra\.?\s*(?:n[ºo°]\.?)?|ticket\s*(?:n[ºo°]\.?)?|albar[aá]n\s*(?:n[ºo°]\.?)?|rechnung(?:s)?[\s-]*(?:nr\.?|nummer)?)\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\/\-._]{1,24})/gi;
     var sinEtiqueta = /(?:n[ºo°]\.?|num(?:ero)?\.?|n[úu]mero)\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\/\-._]{1,24})/gi;
     function buscarNumero(rx) {
       for (var i3 = 0; i3 < lineas.length; i3++) {
+        if (/total|importe|vencim/i.test(lineas[i3].texto)) continue;
         var rr = new RegExp(rx.source, "gi"), mm2;
         while ((mm2 = rr.exec(lineas[i3].texto))) {
           var tok = mm2[1].replace(/[.\-_\/]+$/, "");
