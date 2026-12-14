@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Contabilidad · Probikes Morón</title>
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="cab">
+    <a href="index.html"><img src="assets/logo-oscuro.png" alt="Probikes Morón"></a>
+    <div class="titulo">Contabilidad</div>
+  </header>
+
+  <main class="contenedor ancho">
+    <section id="p-login" class="tarjeta" style="max-width:460px;margin:30px auto">
+      <h1>Acceso a contabilidad</h1>
+      <p class="peq">Usa la misma clave que en administración. La sesión dura seis horas.</p>
+      <div class="campo"><label for="clave">Clave</label><input type="password" id="clave" autocomplete="current-password"></div>
+      <div class="campo"><label for="quien">Tu nombre (queda registrado en cada apunte)</label><input type="text" id="quien" placeholder="Lorena"></div>
+      <div id="login-error" class="aviso-caja error oculto"></div>
+      <button class="btn grande" id="btn-login">Entrar</button>
+    </section>
+
+    <section id="p-panel" class="oculto">
+      <div class="fila" style="justify-content:space-between;margin-bottom:8px">
+        <div><strong id="c-empresa"></strong> <span class="peq">· registra <span id="c-quien"></span></span></div>
+        <div class="fila compacta derecha">
+          <label class="peq" for="c-trimestre">Trimestre</label><select id="c-trimestre"></select>
+          <a class="btn secundario peq" href="admin.html">Personal</a>
+          <button class="btn secundario peq" id="btn-recargar">Actualizar</button>
+          <button class="btn secundario peq" id="btn-cerrar">Salir</button>
+        </div>
+      </div>
+      <nav class="pestanas" id="pestanas">
+        <button data-p="panel" class="activa">Panel</button>
+        <button data-p="recibidas">Facturas recibidas</button>
+        <button data-p="emitidas">Facturas emitidas</button>
+        <button data-p="banco">Banco <span id="n-banco" class="chip aviso oculto"></span></button>
+        <button data-p="bandeja">Bandeja <span id="n-bandeja" class="chip aviso oculto"></span></button>
+        <button data-p="impuestos">Impuestos y gestoría</button>
+        <button data-p="terceros">Proveedores y clientes</button>
+      </nav>
+
+      <!-- Panel -->
+      <div id="t-panel" class="tab">
+        <div class="kpis" id="kpis"></div>
+        <div class="tarjeta" style="margin-top:14px">
+          <h2>Próximos plazos</h2>
+          <div id="plazos"></div>
+        </div>
+        <div class="tarjeta" style="margin-top:14px">
+          <h2>Acciones rápidas</h2>
+          <div class="fila compacta">
+            <button class="btn" id="q-recibida">Registrar factura recibida</button>
+            <button class="btn secundario" id="q-foto">Subir foto o PDF a la bandeja</button>
+            <button class="btn secundario" id="q-banco">Importar extracto del banco</button>
+            <button class="btn secundario" id="q-emitidas">Importar ventas de Servibikes</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recibidas -->
+      <div id="t-recibidas" class="tab oculto">
+        <div class="tarjeta" id="r-form-caja">
+          <h2 id="r-form-titulo">Nueva factura recibida</h2>
+          <div class="fila">
+            <div style="flex:1 1 300px">
+              <div class="campo"><label>Documento (PDF o foto)</label>
+                <input type="file" id="r-archivo" accept="application/pdf,image/*">
+                <div class="ayuda">En el móvil puedes hacer la foto directamente. Se guarda en Drive junto a la factura.</div>
+              </div>
+              <div id="r-preview" class="preview oculto"></div>
+            </div>
+            <div style="flex:2 1 420px">
+              <div class="fila">
+                <div class="campo"><label>Fecha de la factura *</label><input type="date" id="r-fecha"></div>
+                <div class="campo"><label>Nº de factura</label><input type="text" id="r-num"></div>
+              </div>
+              <div class="fila">
+                <div class="campo"><label>NIF del proveedor</label><input type="text" id="r-nif" list="dl-terceros" autocomplete="off"></div>
+                <div class="campo" style="flex:2 1 260px"><label>Proveedor *</label><input type="text" id="r-proveedor" list="dl-nombres" autocomplete="off"></div>
+              </div>
+              <div class="fila">
+                <div class="campo"><label>Tipo de operación</label><select id="r-tipo"></select></div>
+                <div class="campo"><label>Categoría de gasto</label><select id="r-categoria"></select></div>
+              </div>
+              <div class="fila">
+                <div class="campo"><label>Base 21 %</label><input type="number" step="0.01" id="r-base21" class="imp"></div>
+                <div class="campo"><label>Cuota 21 %</label><input type="number" step="0.01" id="r-cuota21" class="imp"></div>
+                <div class="campo"><label>Base 10 %</label><input type="number" step="0.01" id="r-base10" class="imp"></div>
+                <div class="campo"><label>Cuota 10 %</label><input type="number" step="0.01" id="r-cuota10" class="imp"></div>
+              </div>
+              <div class="fila">
+                <div class="campo"><label>Base 4 %</label><input type="number" step="0.01" id="r-base4" class="imp"></div>
+                <div class="campo"><label>Cuota 4 %</label><input type="number" step="0.01" id="r-cuota4" class="imp"></div>
+                <div class="campo"><label>Base exenta / sin IVA</label><input type="number" step="0.01" id="r-baseExenta" class="imp"></div>
+                <div class="campo"><label>% retención IRPF</label><input type="number" step="0.01" id="r-porcRetencion" class="imp"></div>
+              </div>
+              <div class="fila">
+                <div class="campo"><label>Total factura *</label><input type="number" step="0.01" id="r-total" class="imp" style="font-weight:700"></div>
+                <div class="campo"><label>Estado</label><select id="r-estado"><option value="PENDIENTE">Pendiente de pago</option><option value="PAGADA">Pagada</option></select></div>
+                <div class="campo"><label>Deducible</label><select id="r-deducible"><option value="SI">Sí</option><option value="NO">No</option></select></div>
+              </div>
+              <div class="campo"><label>Notas</label><input type="text" id="r-notas"></div>
+              <div id="r-calculo" class="peq"></div>
+              <div id="r-error" class="aviso-caja error oculto"></div>
+              <div class="fila compacta"><button class="btn" id="r-guardar">Guardar factura</button><button class="btn secundario" id="r-limpiar">Limpiar</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="tarjeta sin-relleno" style="margin-top:14px">
+          <div class="fila compacta" style="padding:12px 14px"><strong>Facturas recibidas del trimestre</strong><input type="search" id="r-buscar" placeholder="Buscar proveedor, número..."><select id="r-filtro"><option value="">Todas</option><option value="PENDIENTE">Pendientes de pago</option><option value="PAGADA">Pagadas</option></select></div>
+          <div class="tabla-scroll"><table class="tabla" id="r-tabla"></table></div>
+        </div>
+      </div>
+
+      <!-- Emitidas -->
+      <div id="t-emitidas" class="tab oculto">
+        <div class="tarjeta">
+          <h2>Importar ventas de Servibikes</h2>
+          <p class="peq">Exporta las facturas o tickets desde Servibikes (Excel o CSV) y súbelos aquí. La primera vez tendrás que indicar qué columna es cada dato; después se recuerda. Las facturas ya importadas no se duplican.</p>
+          <div class="fila compacta"><input type="file" id="e-import" accept=".xlsx,.xls,.csv"><label class="peq">IVA por defecto si el archivo no trae desglose <select id="e-iva"><option value="21">21 %</option><option value="10">10 %</option><option value="0">0 %</option></select></label></div>
+          <div id="e-mapeo" class="oculto"></div>
+        </div>
+        <div class="tarjeta" style="margin-top:14px">
+          <h2>Añadir factura emitida a mano</h2>
+          <div class="fila">
+            <div class="campo"><label>Fecha *</label><input type="date" id="e-fecha"></div>
+            <div class="campo"><label>Nº factura</label><input type="text" id="e-num"></div>
+            <div class="campo"><label>NIF cliente</label><input type="text" id="e-nif"></div>
+            <div class="campo" style="flex:2 1 220px"><label>Cliente</label><input type="text" id="e-cliente"></div>
+          </div>
+          <div class="fila">
+            <div class="campo"><label>Tipo</label><select id="e-tipo"></select></div>
+            <div class="campo"><label>Base 21 %</label><input type="number" step="0.01" id="e-base21" class="imp"></div>
+            <div class="campo"><label>Base 10 %</label><input type="number" step="0.01" id="e-base10" class="imp"></div>
+            <div class="campo"><label>Base exenta</label><input type="number" step="0.01" id="e-baseExenta" class="imp"></div>
+            <div class="campo"><label>Total *</label><input type="number" step="0.01" id="e-total" class="imp" style="font-weight:700"></div>
+            <div class="campo"><label>Forma de pago</label><select id="e-forma"></select></div>
+          </div>
+          <div id="e-error" class="aviso-caja error oculto"></div>
+          <button class="btn" id="e-guardar">Guardar factura emitida</button>
+        </div>
+        <div class="tarjeta sin-relleno" style="margin-top:14px">
+          <div class="fila compacta" style="padding:12px 14px"><strong>Facturas emitidas del trimestre</strong><input type="search" id="e-buscar" placeholder="Buscar cliente, número..."></div>
+          <div class="tabla-scroll"><table class="tabla" id="e-tabla"></table></div>
+        </div>
+      </div>
+
+      <!-- Banco -->
+      <div id="t-banco" class="tab oculto">
+        <div class="tarjeta">
+          <h2>Importar extracto bancario</h2>
+          <p class="peq">Descarga los movimientos del BBVA en Excel o CSV y súbelos aquí. Los movimientos repetidos se ignoran. Después, cada movimiento se casa con su factura o se clasifica (nómina, impuestos, TPV...).</p>
+          <input type="file" id="b-import" accept=".xlsx,.xls,.csv">
+          <div id="b-mapeo" class="oculto"></div>
+        </div>
+        <div class="tarjeta sin-relleno" style="margin-top:14px">
+          <div class="fila compacta" style="padding:12px 14px"><strong>Movimientos del trimestre</strong><select id="b-filtro"><option value="SIN_CASAR">Sin conciliar</option><option value="">Todos</option><option value="CASADO">Casados con factura</option><option value="SIN_FACTURA">Sin factura (clasificados)</option></select><input type="search" id="b-buscar" placeholder="Buscar concepto..."></div>
+          <div class="tabla-scroll"><table class="tabla" id="b-tabla"></table></div>
+        </div>
+        <div id="b-casar" class="tarjeta oculto" style="margin-top:14px"></div>
+      </div>
+
+      <!-- Bandeja -->
+      <div id="t-bandeja" class="tab oculto">
+        <div class="tarjeta">
+          <h2>Bandeja de documentos pendientes</h2>
+          <p class="peq">Aquí llegan los adjuntos de los correos con la etiqueta <strong id="bd-etiqueta"></strong> de Gmail y las fotos que subas desde el móvil. Desde cada uno puedes registrar la factura con el documento ya adjunto.</p>
+          <div class="fila compacta">
+            <input type="file" id="bd-archivo" accept="application/pdf,image/*" multiple>
+            <button class="btn secundario" id="bd-correo">Revisar el correo ahora</button>
+          </div>
+          <div id="bd-info" class="aviso-caja info oculto"></div>
+        </div>
+        <div class="tarjeta sin-relleno" style="margin-top:14px"><div class="tabla-scroll"><table class="tabla" id="bd-tabla"></table></div></div>
+      </div>
+
+      <!-- Impuestos -->
+      <div id="t-impuestos" class="tab oculto">
+        <div class="tarjeta">
+          <div class="fila" style="justify-content:space-between">
+            <h2 style="margin:0">Impuestos del trimestre <span id="i-trim"></span></h2>
+            <div class="fila compacta"><label class="peq"><input type="checkbox" id="i-enviar" checked> Enviar por email a la gestoría y administración</label><button class="btn" id="i-paquete">Generar paquete para la gestoría</button></div>
+          </div>
+          <div id="i-paquete-res" class="aviso-caja ok oculto"></div>
+          <div id="i-aviso" class="aviso-caja aviso oculto"></div>
+          <div id="i-contenido"></div>
+        </div>
+      </div>
+
+      <!-- Terceros -->
+      <div id="t-terceros" class="tab oculto">
+        <div class="tarjeta">
+          <h2>Proveedores y clientes</h2>
+          <p class="peq">Se crean solos al registrar facturas. El alias ayuda a casar los movimientos del banco: escribe las palabras que aparecen en el concepto bancario (por ejemplo "shimano iberia, shimano").</p>
+          <div class="fila">
+            <div class="campo"><label>NIF</label><input type="text" id="tc-nif"></div>
+            <div class="campo" style="flex:2 1 220px"><label>Nombre</label><input type="text" id="tc-nombre"></div>
+            <div class="campo"><label>Tipo</label><select id="tc-tipo"><option>PROVEEDOR</option><option>CLIENTE</option><option>AMBOS</option></select></div>
+            <div class="campo"><label>País</label><input type="text" id="tc-pais" value="ES" style="max-width:80px"></div>
+          </div>
+          <div class="fila">
+            <div class="campo" style="flex:2 1 260px"><label>Alias para el banco (separados por comas)</label><input type="text" id="tc-alias"></div>
+            <div class="campo"><label>Categoría por defecto</label><select id="tc-categoria"><option value=""></option></select></div>
+            <div class="campo"><label>Tipo de operación por defecto</label><select id="tc-tipodef"><option value=""></option></select></div>
+            <div class="campo"><label>% retención por defecto</label><input type="number" step="0.01" id="tc-ret"></div>
+          </div>
+          <button class="btn" id="tc-guardar">Guardar</button>
+        </div>
+        <div class="tarjeta sin-relleno" style="margin-top:14px"><div class="tabla-scroll"><table class="tabla" id="tc-tabla"></table></div></div>
+      </div>
+    </section>
+    <datalist id="dl-terceros"></datalist>
+    <datalist id="dl-nombres"></datalist>
+  </main>
+
+  <footer class="pie"><span>Portal del personal v<span id="version"></span></span></footer>
+
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script src="contabilidad.js"></script>
+</body>
+</html>

@@ -237,3 +237,21 @@ textarea { min-height: 90px; resize: vertical; }
   .cab, .btn, .pie, .pestanas { display: none !important; }
   .tarjeta { box-shadow: none; }
 }
+
+/* ---------- Contabilidad ---------- */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.kpi { background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 4px 14px rgba(20,6,9,0.06); }
+.kpi .v { font-size: 1.5rem; font-weight: 800; color: var(--tinta); }
+.kpi .l { font-size: 0.78rem; color: var(--gris); text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi .s { font-size: 0.82rem; color: var(--gris); margin-top: 2px; }
+.preview { margin-top: 8px; border: 1px solid var(--gris-claro); border-radius: 10px; overflow: hidden; background: #FAF8F7; }
+.preview img { width: 100%; display: block; }
+.preview iframe, .preview object { width: 100%; height: 420px; border: 0; }
+.mapeo table { width: 100%; font-size: 0.85rem; border-collapse: collapse; }
+.mapeo th, .mapeo td { padding: 6px 8px; border-bottom: 1px solid var(--gris-claro); text-align: left; }
+.mapeo select { padding: 6px 8px; min-height: 0; }
+.sug { border: 1px solid var(--gris-claro); border-radius: 10px; padding: 10px 12px; margin: 6px 0; display: flex; gap: 10px; align-items: center; }
+.sug.alta { border-color: var(--ok); background: var(--ok-fondo); }
+.tabla .acc button { margin: 1px 2px; }
+.neg { color: var(--error); }
+.pos { color: var(--ok); }
