@@ -122,6 +122,14 @@
           <button class="btn" id="btn-crear-enlace">Crear enlace</button>
         </div>
         <div class="tarjeta">
+          <h2>Enlace para crear el PIN de fichaje</h2>
+          <p class="peq">Para un trabajador que tiene que fichar pero no tiene documentos que firmar. Recibe un email, se identifica con un código y elige su PIN de 4 cifras. Usa el trabajador y la validez elegidos arriba.</p>
+          <label class="check"><input type="checkbox" id="pin-restablecer"><span>Si ya tiene PIN (porque lo ha olvidado), borrarlo para que elija uno nuevo</span></label>
+          <div id="pin-error" class="aviso-caja error oculto"></div>
+          <div id="pin-ok" class="aviso-caja ok oculto"></div>
+          <button class="btn secundario" id="btn-enlace-pin">Enviar enlace para crear el PIN</button>
+        </div>
+        <div class="tarjeta">
           <h2>Enlaces activos</h2>
           <div class="tabla-scroll"><table class="tabla" id="tabla-enlaces"><thead><tr><th>Trabajador</th><th>Documentos</th><th>Creado</th><th>Caduca</th><th>Estado</th><th></th></tr></thead><tbody></tbody></table></div>
         </div>
@@ -202,6 +210,6 @@
 
   <script src="config.js"></script>
   <script src="common.js"></script>
-  <script src="admin.js"></script>
+  <script src="admin.js?v=2"></script>
 </body>
 </html>

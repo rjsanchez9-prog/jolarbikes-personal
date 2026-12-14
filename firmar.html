@@ -25,7 +25,7 @@
     <!-- Paso 1: identificación -->
     <section id="p-inicio" class="tarjeta oculto">
       <h1>Hola, <span id="nombre"></span></h1>
-      <p>Tienes <strong id="n-pendientes"></strong> documento(s) pendiente(s) de firma. Para comprobar que eres tú, te enviaremos un código de verificación a <strong id="email-oculto"></strong>.</p>
+      <p id="inicio-texto">Tienes <strong id="n-pendientes"></strong> documento(s) pendiente(s) de firma. Para comprobar que eres tú, te enviaremos un código de verificación a <strong id="email-oculto"></strong>.</p>
       <div id="lista-pendientes" class="aviso-caja info"></div>
       <button class="btn grande" id="btn-pedir">Enviarme el código</button>
       <div class="espacio"></div>
@@ -91,8 +91,8 @@
 
     <!-- Paso 5: fin -->
     <section id="p-fin" class="tarjeta oculto">
-      <h1>Todo firmado</h1>
-      <div class="aviso-caja ok">Has firmado todos los documentos pendientes. En unos minutos recibirás un email con la copia en PDF de cada uno. Si algún documento requiere también la firma de la empresa, recibirás la versión definitiva cuando la empresa lo firme.</div>
+      <h1 id="fin-titulo">Todo firmado</h1>
+      <div class="aviso-caja ok" id="fin-texto">Has firmado todos los documentos pendientes. En unos minutos recibirás un email con la copia en PDF de cada uno. Si algún documento requiere también la firma de la empresa, recibirás la versión definitiva cuando la empresa lo firme.</div>
       <a class="btn grande" href="jornada.html">Ir a fichar</a>
     </section>
 
@@ -107,6 +107,6 @@
 
   <script src="config.js"></script>
   <script src="common.js"></script>
-  <script src="firmar.js"></script>
+  <script src="firmar.js?v=2"></script>
 </body>
 </html>

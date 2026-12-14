@@ -25,7 +25,12 @@
       $("#email-oculto-2").textContent = r.emailOculto;
       $("#caduca").textContent = P.fechaLarga(r.caduca);
       $("#lista-pendientes").innerHTML = "<strong>Documentos:</strong><br>" + r.pendientes.map(d => "· " + P.esc(d.titulo)).join("<br>");
-      if (!r.pendientes.length) { $("#lista-pendientes").innerHTML = "No tienes documentos pendientes con este enlace."; $("#btn-pedir").disabled = true; }
+      if (r.soloPin) {
+        estado.soloPin = true;
+        $("#inicio-texto").innerHTML = "Este enlace sirve para crear tu <strong>PIN de fichaje</strong>. Para comprobar que eres tú, te enviaremos un código de verificación a <strong>" + P.esc(r.emailOculto) + "</strong>.";
+        $("#lista-pendientes").innerHTML = r.pinPendiente ? "Después de escribir el código elegirás tu PIN de 4 cifras. Con tu email y ese PIN registrarás tu jornada." : "Ya tienes un PIN creado. Si lo has olvidado, pide a administración que te envíe un enlace nuevo.";
+        if (!r.pinPendiente) $("#btn-pedir").disabled = true;
+      } else if (!r.pendientes.length) { $("#lista-pendientes").innerHTML = "No tienes documentos pendientes con este enlace."; $("#btn-pedir").disabled = true; }
       mostrar("p-inicio");
     } catch (e) { error(e.message); }
   }
@@ -158,6 +163,7 @@
       await P.api("fijarPin", { sesion: estado.sesion, pin: a });
       estado.pinPendiente = false;
       P.almacen.set("email", estado.trabajador.email);
+      if (estado.soloPin) { $("#fin-titulo").textContent = "PIN guardado"; $("#fin-texto").textContent = "Ya puedes fichar. Entra en la página de jornada con tu email y tu PIN para registrar tu entrada, tus pausas y tu salida."; }
       mostrar("p-fin");
     } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
     P.ocupado(btn, false);

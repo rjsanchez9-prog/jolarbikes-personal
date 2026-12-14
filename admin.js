@@ -120,9 +120,24 @@
     } catch (e) { errorEn("tr-error", e.message); }
     P.ocupado(btn, false);
   }
+  async function enviarEnlacePin() {
+    errorEn("pin-error", ""); $("#pin-ok").classList.add("oculto");
+    const trabajadorId = $("#en-trab").value;
+    if (!trabajadorId) { errorEn("pin-error", "Elige un trabajador arriba."); return; }
+    const btn = $("#btn-enlace-pin");
+    P.ocupado(btn, true, "Enviando");
+    try {
+      const r = await P.api("adminEnlacePin", { sesion: A.sesion, trabajadorId: trabajadorId, diasValidez: Number($("#en-dias").value), restablecer: $("#pin-restablecer").checked });
+      const ok = $("#pin-ok");
+      ok.innerHTML = "Enlace enviado por email. Si necesitas pasarlo por otro medio: <a href='" + esc(r.url) + "' target='_blank' rel='noopener'>" + esc(r.url) + "</a>";
+      ok.classList.remove("oculto"); $("#pin-restablecer").checked = false;
+      await recargar();
+    } catch (e) { errorEn("pin-error", e.message); }
+    P.ocupado(btn, false);
+  }
   async function restablecerPin() {
     const id = $("#tr-id").value; if (!id) return;
-    if (!confirm("Se borrará el PIN actual. El trabajador elegirá uno nuevo la próxima vez que abra un enlace de firma. ¿Continuar?")) return;
+    if (!confirm("Se borrará el PIN actual. Después envíale un enlace para crear el PIN (pestaña Enlaces) o uno de firma: al abrirlo elegirá uno nuevo. ¿Continuar?")) return;
     try { await P.api("adminRestablecerPin", { sesion: A.sesion, trabajadorId: id }); P.toast("PIN restablecido."); await recargar(); } catch (e) { errorEn("tr-error", e.message); }
   }
   async function verFirmas(t) {
@@ -217,7 +232,7 @@
   function pintarEnlaces() {
     const tb = $("#tabla-enlaces tbody"); tb.innerHTML = "";
     (A.resumen.enlaces || []).forEach(en => tb.appendChild(el("tr", {}, [
-      el("td", { text: en.nombre }), el("td", { text: (en.docs || []).join(", ") }),
+      el("td", { text: en.nombre }), el("td", { text: en.soloPin ? "Crear PIN de fichaje" : (en.docs || []).join(", ") }),
       el("td", { text: P.fechaCorta(en.creado) }), el("td", { text: P.fechaCorta(en.caduca) }),
       el("td", {}, [el("span", { class: "chip " + (en.estado === "ACTIVO" ? "ok" : en.estado === "COMPLETADO" ? "neutro" : "error"), text: en.estado })]),
       el("td", {}, en.estado === "ACTIVO" ? [
@@ -332,6 +347,7 @@
     $("#btn-guardar-trab").addEventListener("click", guardarTrabajador);
     $("#btn-cancelar-trab").addEventListener("click", () => $("#form-trab-caja").classList.add("oculto"));
     $("#btn-reset-pin").addEventListener("click", restablecerPin);
+    $("#btn-enlace-pin").addEventListener("click", enviarEnlacePin);
     $("#btn-docs-pendientes").addEventListener("click", marcarPendientes);
     $("#btn-docs-alta").addEventListener("click", () => marcarDocs(A.catalogo.filter(d => d.paqueteAlta).map(d => d.id)));
     $("#btn-docs-ninguno").addEventListener("click", () => marcarDocs([]));
