@@ -81,7 +81,7 @@
       el("td", { html: "<strong>" + esc(nombreCompleto(t)) + "</strong>" }),
       el("td", { text: t.dni }), el("td", { text: t.email }), el("td", { text: t.puesto || "" }), el("td", { text: t.centro || "" }),
       el("td", { text: t.fechaAlta ? P.fechaCorta(t.fechaAlta) : "" }),
-      el("td", {}, [el("span", { class: "chip " + (t.estado === "ACTIVO" ? "ok" : "neutro"), text: t.estado })]),
+      el("td", {}, [el("span", { class: "chip " + (t.estado === "ACTIVO" ? "ok" : "neutro"), text: t.suprimido ? "SUPRIMIDO" : t.archivado ? "BAJA (archivado)" : t.estado })]),
       el("td", {}, [el("span", { class: "chip " + (t.bloqueoMin ? "error" : t.tienePin ? "ok" : "aviso"), text: t.bloqueoMin ? "Bloqueado" : t.tienePin ? "Sí" : "No" })]),
       el("td", {}, [el("button", { class: "btn secundario peq", text: "Editar", onclick: () => editarTrabajador(t) }), " ", el("button", { class: "btn secundario peq", text: "Firmas", onclick: () => verFirmas(t) })])
     ])));
@@ -96,6 +96,14 @@
     A.editando = t;
     const bp = $("#btn-pin-trab"); bp.classList.toggle("oculto", !t.id || t.estado === "BAJA");
     bp.textContent = t.tienePin ? "Enviar enlace para cambiar el PIN" : "Enviar enlace para crear el PIN";
+    const ar = $("#tr-archivo"), bs = $("#btn-suprimir-trab");
+    const puedeSuprimir = !!(t.archivado && !t.suprimido && t.suprimirDesde && new Date(t.suprimirDesde) <= new Date());
+    ar.classList.toggle("oculto", !t.archivado && !t.suprimido);
+    ar.textContent = t.suprimido ? "Expediente suprimido: los datos personales se han borrado y la ficha ya no se puede editar."
+      : t.archivado ? "Expediente archivado el " + P.fechaCorta(t.archivado) + ". Se conserva bloqueado hasta el " + P.fechaCorta(t.suprimirDesde) + (puedeSuprimir ? "; el plazo ya se ha cumplido y se puede suprimir." : "; hasta entonces no se puede suprimir.") + " Si vuelve a trabajar, cambia el estado a Activo."
+      : "";
+    bs.classList.toggle("oculto", !puedeSuprimir);
+    $("#btn-guardar-trab").disabled = !!t.suprimido;
     const bd = $("#btn-desbloquear-trab"); bd.classList.toggle("oculto", !t.id || t.estado === "BAJA" || !t.bloqueoMin);
     bd.textContent = t.bloqueoMin ? "Desbloquear el fichaje (bloqueado " + t.bloqueoMin + " min más)" : "Desbloquear el fichaje";
     errorEn("tr-error", "");
@@ -108,8 +116,10 @@
     const btn = $("#btn-guardar-trab");
     P.ocupado(btn, true, "Guardando");
     try {
-      await P.api("adminTrabajador", { sesion: A.sesion, trabajador: t });
-      P.toast("Trabajador guardado.");
+      const r = await P.api("adminTrabajador", { sesion: A.sesion, trabajador: t });
+      if (r.archivado) P.toast("Guardado. Expediente archivado y bloqueado hasta el " + P.fechaCorta(r.archivado.suprimirDesde) + (r.archivado.enlacesAnulados ? "; enlaces pendientes anulados" : "") + ".", 8000);
+      else if (r.reactivado) P.toast("Guardado. Expediente reactivado: necesitará un PIN nuevo para fichar.", 8000);
+      else P.toast("Trabajador guardado.");
       $("#form-trab-caja").classList.add("oculto");
       await recargar();
     } catch (e) { errorEn("tr-error", e.message); }
@@ -126,6 +136,19 @@
     try {
       const r = await P.api("adminEnlacePin", { sesion: A.sesion, trabajadorId: t.id, restablecer: restablecer });
       P.toast("Enlace enviado a " + (r.email || t.email) + ".", 6000);
+      await recargar();
+    } catch (e) { errorEn("tr-error", e.message); }
+    P.ocupado(btn, false);
+  }
+  async function suprimirTrabajador(btn) {
+    const t = A.editando; if (!t || !t.id) return;
+    const dni = prompt("Vas a suprimir el expediente de " + nombreCompleto(t) + ". La carpeta irá a la papelera de Drive (30 días para recuperarla) y sus datos personales se borrarán de la hoja. Esto no se puede deshacer desde el portal.\n\nAntes, comprueba que no hay ninguna reclamación, inspección ni procedimiento abierto con esta persona.\n\nPara confirmar, escribe su DNI:");
+    if (dni === null) return;
+    P.ocupado(btn, true, "Suprimiendo");
+    try {
+      await P.api("adminSuprimirExpediente", { sesion: A.sesion, trabajadorId: t.id, dni: dni });
+      P.toast("Expediente suprimido.", 6000);
+      $("#form-trab-caja").classList.add("oculto");
       await recargar();
     } catch (e) { errorEn("tr-error", e.message); }
     P.ocupado(btn, false);
@@ -350,6 +373,7 @@
     $("#btn-cancelar-trab").addEventListener("click", () => $("#form-trab-caja").classList.add("oculto"));
     $("#btn-pin-trab").addEventListener("click", e => enlacePinTrabajador(e.currentTarget));
     $("#btn-desbloquear-trab").addEventListener("click", e => desbloquearTrabajador(e.currentTarget));
+    $("#btn-suprimir-trab").addEventListener("click", e => suprimirTrabajador(e.currentTarget));
     $("#btn-docs-pendientes").addEventListener("click", marcarPendientes);
     $("#btn-docs-alta").addEventListener("click", () => marcarDocs(A.catalogo.filter(d => d.paqueteAlta).map(d => d.id)));
     $("#btn-docs-ninguno").addEventListener("click", () => marcarDocs([]));
