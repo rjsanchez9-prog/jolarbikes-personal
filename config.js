@@ -13,5 +13,5 @@ window.CONFIG = {
   EVIDENCIA_IP: true,
 
   // Versión de la web (se muestra en el pie y en las evidencias).
-  VERSION: "1.4.0"
+  VERSION: "1.6.0"
 };

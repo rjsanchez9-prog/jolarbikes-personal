@@ -1,9 +1,10 @@
-/* Fichaje del trabajador: email + PIN, entrada, pausa, reanudar, salida; resumen del día y del mes. */
+/* Fichaje del trabajador: email + PIN una sola vez, después una sesión corta (15 min sin uso);
+   entrada, pausa, reanudar, salida; resumen del día y del mes. El PIN no se guarda en la página. */
 (function () {
   "use strict";
   const P = window.Portal;
   const $ = P.$;
-  const estado = { email: "", pin: "", nombre: "", hoy: [], mes: null, reloj: null };
+  const estado = { email: "", sesion: "", nombre: "", hoy: [], mes: null, reloj: null };
 
   const TIPOS = { ENTRADA: "Entrada", PAUSA: "Inicio de pausa", REANUDAR: "Fin de pausa", SALIDA: "Salida" };
 
@@ -18,13 +19,21 @@
     P.ocupado(btn, true, "Comprobando");
     try {
       const r = await P.api("miJornada", { email: email, pin: pin, mes: mesActual() });
-      estado.email = email; estado.pin = pin; estado.nombre = r.nombre;
+      estado.email = email; estado.sesion = r.sesion || ""; estado.nombre = r.nombre;
       if ($("#recordar").checked) P.almacen.set("email", email); else P.almacen.del("email");
       $("#pin").value = "";
       pintar(r);
       mostrar("p-fichar");
     } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
     P.ocupado(btn, false);
+  }
+
+  function cerrarSesion(aviso) {
+    estado.sesion = ""; clearInterval(estado.reloj);
+    P.$$("#p-fichar .btn").forEach(b => P.ocupado(b, false));
+    const err = $("#id-error");
+    if (aviso) { err.textContent = aviso; err.classList.remove("oculto"); } else err.classList.add("oculto");
+    mostrar("p-identificar"); $("#pin").focus();
   }
 
   function mesActual() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
@@ -107,7 +116,7 @@
   async function fichar(tipo, btn) {
     P.ocupado(btn, true, "Registrando");
     try {
-      const r = await P.api("fichar", { email: estado.email, pin: estado.pin, tipo: tipo, mes: mesActual(), dispositivo: navigator.userAgent });
+      const r = await P.api("fichar", { sesion: estado.sesion, tipo: tipo, mes: mesActual(), dispositivo: navigator.userAgent });
       P.toast(TIPOS[tipo] + " registrada a las " + P.horaCorta(r.hora) + ".");
       pintar(r);
     } catch (e) { P.toast(e.message, 6000); P.ocupado(btn, false); }
@@ -117,7 +126,7 @@
     const mes = $("#f-mes").value;
     if (!mes) return;
     try {
-      const r = await P.api("miJornada", { email: estado.email, pin: estado.pin, mes: mes });
+      const r = await P.api("miJornada", { sesion: estado.sesion, mes: mes });
       estado.mes = r.mes; pintarMes();
     } catch (e) { P.toast(e.message, 6000); }
   }
@@ -142,7 +151,7 @@
     err.classList.add("oculto");
     P.ocupado(btn, true, "Enviando");
     try {
-      await P.api("solicitarCorreccion", { email: estado.email, pin: estado.pin, fecha: fecha, texto: texto });
+      await P.api("solicitarCorreccion", { sesion: estado.sesion, fecha: fecha, texto: texto });
       $("#c-texto").value = "";
       P.toast("Solicitud enviada. Recibirás un acuse por email.", 6000);
     } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
@@ -158,7 +167,8 @@
     $("#f-mes").value = mesActual();
     $("#btn-entrar").addEventListener("click", entrar);
     $("#pin").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
-    $("#btn-salir").addEventListener("click", () => { estado.pin = ""; clearInterval(estado.reloj); mostrar("p-identificar"); });
+    $("#btn-salir").addEventListener("click", () => { if (estado.sesion) P.api("jornadaSalir", { sesion: estado.sesion }).catch(() => {}); cerrarSesion(""); });
+    P.alCaducar = () => cerrarSesion("Por seguridad, la sesión se cierra tras 15 minutos sin uso. Vuelve a escribir tu PIN.");
     $("#f-mes").addEventListener("change", cambiarMes);
     if (P.modoDemo()) { $("#id-error").textContent = "La web no está conectada al servidor todavía."; $("#id-error").classList.remove("oculto"); }
   });
