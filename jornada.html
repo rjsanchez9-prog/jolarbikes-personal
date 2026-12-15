@@ -6,23 +6,26 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Fichar · Probikes Morón</title>
   <link rel="icon" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <header class="cab">
     <a href="index.html"><img src="assets/logo-oscuro.png?v=2" alt="Probikes Morón"></a>
-    <div class="titulo">Registro de jornada</div>
+    <div class="titulo">Fichar</div>
   </header>
 
   <main class="contenedor">
     <section class="tarjeta" id="p-identificar">
       <h1>Fichar</h1>
-      <p class="peq">Introduce tu email y tu PIN de 4 cifras. El PIN lo elegiste al firmar la documentación de alta. Si no lo recuerdas, pide a administración que te lo restablezca.</p>
+      <p class="peq">Introduce tu email y tu PIN de 4 cifras. Si todavía no tienes PIN o no lo recuerdas, pulsa "He olvidado mi PIN" y te enviaremos un enlace a tu email para elegir uno.</p>
       <div class="campo"><label for="email">Email</label><input type="email" id="email" autocomplete="username" inputmode="email"></div>
       <div class="campo"><label for="pin">PIN</label><input type="password" id="pin" class="codigo" inputmode="numeric" maxlength="4" autocomplete="current-password"></div>
       <label class="check"><input type="checkbox" id="recordar" checked><span>Recordar mi email en este dispositivo</span></label>
-      <div id="id-error" class="aviso-caja error oculto"></div>
+      <div id="id-error" class="aviso-caja error oculto" role="alert"></div>
       <button class="btn grande" id="btn-entrar">Entrar</button>
+      <div class="espacio"></div>
+      <button class="btn secundario peq" id="btn-olvide" type="button">He olvidado mi PIN</button>
+      <div id="olvide-ok" class="aviso-caja info oculto" role="status"></div>
     </section>
 
     <section id="p-fichar" class="oculto">
@@ -53,7 +56,18 @@
         <div class="espacio"></div>
         <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Día</th><th>Entrada</th><th>Salida</th><th>Pausas</th><th class="num">Trabajado</th><th></th></tr></thead><tbody id="f-mes-tabla"></tbody></table></div>
         <p class="peq" id="f-mes-total"></p>
-        <p class="peq">Este registro se conserva cuatro años y está a tu disposición. Si detectas un error, comunícalo a administración en un plazo de 48 horas para que lo corrija y quede anotado.</p>
+        <p class="peq">Este registro se conserva cuatro años y está a tu disposición. Si detectas un error, pide la corrección en un plazo de 48 horas: quedará anotada con su motivo y el registro original se conserva.</p>
+      </div>
+
+      <div class="tarjeta">
+        <h2>Solicitar una corrección</h2>
+        <p class="peq">Si olvidaste fichar o registraste algo por error, explícalo aquí. Administración recibe tu solicitud por email y tú recibes un acuse.</p>
+        <div class="fila">
+          <div class="campo"><label for="c-fecha">Día</label><input type="date" id="c-fecha"></div>
+        </div>
+        <div class="campo"><label for="c-texto">Qué hay que corregir</label><textarea id="c-texto" maxlength="500" placeholder="Por ejemplo: entré a las 9:00 y no lo registré."></textarea></div>
+        <div id="c-error" class="aviso-caja error oculto" role="alert"></div>
+        <button class="btn secundario" id="btn-corregir">Enviar solicitud</button>
       </div>
     </section>
   </main>
@@ -61,7 +75,7 @@
   <footer class="pie"><a href="privacidad.html">Información sobre protección de datos</a></footer>
 
   <script src="config.js"></script>
-  <script src="common.js"></script>
-  <script src="jornada.js"></script>
+  <script src="common.js?v=2"></script>
+  <script src="jornada.js?v=2"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Administración · Portal del personal</title>
   <link rel="icon" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <header class="cab">
@@ -17,24 +17,35 @@
   <main class="contenedor ancho">
     <section id="p-login" class="tarjeta" style="max-width:460px;margin:30px auto">
       <h1>Acceso de administración</h1>
-      <p class="peq">Introduce la clave de administración. La sesión dura seis horas.</p>
-      <div class="campo"><label for="clave">Clave</label><input type="password" id="clave" autocomplete="current-password"></div>
-      <div id="login-error" class="aviso-caja error oculto"></div>
-      <button class="btn grande" id="btn-login">Entrar</button>
+      <p class="peq">Escribe tu email de administración y te enviaremos un código de acceso. La sesión dura seis horas.</p>
+      <div class="campo"><label for="login-email">Email</label><input type="email" id="login-email" autocomplete="username" inputmode="email"></div>
+      <button class="btn grande" id="btn-codigo">Enviarme el código</button>
+      <div id="login-paso2" class="oculto">
+        <div class="espacio"></div>
+        <div class="campo"><label for="login-codigo">Código recibido por email</label><input type="text" id="login-codigo" class="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+        <button class="btn grande" id="btn-login">Entrar</button>
+      </div>
+      <div id="login-error" class="aviso-caja error oculto" role="alert"></div>
+      <details class="peq" style="margin-top:16px">
+        <summary>Usar la clave de emergencia</summary>
+        <p class="peq">Solo si el correo no funciona. Cada uso se avisa por email a administración.</p>
+        <div class="campo"><label for="clave">Clave de emergencia</label><input type="password" id="clave" autocomplete="current-password"></div>
+        <button class="btn secundario" id="btn-clave">Entrar con la clave</button>
+      </details>
     </section>
 
     <section id="p-panel" class="oculto">
       <div class="fila" style="justify-content:space-between;margin-bottom:8px">
-        <div><strong id="a-empresa"></strong> <span class="peq" id="a-cuota"></span></div>
+        <div><strong id="a-empresa"></strong> <span class="peq" id="a-quien"></span> <span class="peq" id="a-cuota"></span></div>
         <div class="derecha"><a class="btn secundario peq" href="contabilidad.html">Contabilidad</a> <button class="btn secundario peq" id="btn-recargar">Actualizar</button> <button class="btn secundario peq" id="btn-cerrar">Salir</button></div>
       </div>
-      <nav class="pestanas" id="pestanas">
-        <button data-p="resumen" class="activa">Resumen</button>
-        <button data-p="trabajadores">Trabajadores</button>
-        <button data-p="enlaces">Enlaces de firma</button>
-        <button data-p="empresa">Firma de la empresa <span id="n-empresa" class="chip aviso oculto"></span></button>
-        <button data-p="jornada">Jornada</button>
-        <button data-p="alertas">Alertas</button>
+      <nav class="pestanas" id="pestanas" role="tablist" aria-label="Secciones de administración">
+        <button data-p="resumen" role="tab" aria-selected="true" class="activa">Resumen</button>
+        <button data-p="trabajadores" role="tab" aria-selected="false">Trabajadores</button>
+        <button data-p="enlaces" role="tab" aria-selected="false">Enlaces de firma</button>
+        <button data-p="empresa" role="tab" aria-selected="false">Firma de la empresa <span id="n-empresa" class="chip aviso oculto"></span></button>
+        <button data-p="jornada" role="tab" aria-selected="false">Jornada</button>
+        <button data-p="alertas" role="tab" aria-selected="false">Alertas</button>
       </nav>
 
       <!-- Resumen -->
@@ -56,28 +67,28 @@
           <h2 id="form-trab-titulo">Nuevo trabajador</h2>
           <input type="hidden" id="tr-id">
           <div class="fila">
-            <div class="campo"><label>Nombre *</label><input type="text" id="tr-nombre"></div>
-            <div class="campo"><label>Apellidos *</label><input type="text" id="tr-apellidos"></div>
+            <div class="campo"><label for="tr-nombre">Nombre *</label><input type="text" id="tr-nombre"></div>
+            <div class="campo"><label for="tr-apellidos">Apellidos *</label><input type="text" id="tr-apellidos"></div>
           </div>
           <div class="fila">
-            <div class="campo"><label>DNI / NIE *</label><input type="text" id="tr-dni"></div>
-            <div class="campo"><label>Email *</label><input type="email" id="tr-email"></div>
-            <div class="campo"><label>Móvil</label><input type="tel" id="tr-movil"></div>
+            <div class="campo"><label for="tr-dni">DNI / NIE *</label><input type="text" id="tr-dni"></div>
+            <div class="campo"><label for="tr-email">Email *</label><input type="email" id="tr-email"></div>
+            <div class="campo"><label for="tr-movil">Móvil</label><input type="tel" id="tr-movil"></div>
           </div>
           <div class="fila">
-            <div class="campo"><label>Puesto de trabajo *</label><input type="text" id="tr-puesto" placeholder="Mecánico, dependiente, administración..."></div>
-            <div class="campo"><label>Centro de trabajo</label><input type="text" id="tr-centro" placeholder="Tienda Morón"></div>
-            <div class="campo"><label>Fecha de alta</label><input type="date" id="tr-alta"></div>
+            <div class="campo"><label for="tr-puesto">Puesto de trabajo *</label><input type="text" id="tr-puesto" placeholder="Mecánico, dependiente, administración..."></div>
+            <div class="campo"><label for="tr-centro">Centro de trabajo</label><input type="text" id="tr-centro" placeholder="Tienda Morón"></div>
+            <div class="campo"><label for="tr-alta">Fecha de alta</label><input type="date" id="tr-alta"></div>
           </div>
           <div class="fila">
-            <div class="campo"><label>Estado</label><select id="tr-estado"><option value="ACTIVO">Activo</option><option value="BAJA">Baja</option></select></div>
-            <div class="campo"><label>Fecha de baja</label><input type="date" id="tr-baja"></div>
+            <div class="campo"><label for="tr-estado">Estado</label><select id="tr-estado"><option value="ACTIVO">Activo</option><option value="BAJA">Baja</option></select></div>
+            <div class="campo"><label for="tr-baja">Fecha de baja</label><input type="date" id="tr-baja"></div>
           </div>
           <div id="tr-error" class="aviso-caja error oculto"></div>
           <div class="fila compacta">
             <button class="btn" id="btn-guardar-trab">Guardar</button>
             <button class="btn secundario" id="btn-cancelar-trab">Cancelar</button>
-            <button class="btn aviso oculto" id="btn-reset-pin">Restablecer PIN</button>
+            <button class="btn secundario oculto" id="btn-pin-trab">Enviar enlace para crear el PIN</button>
           </div>
         </div>
         <div class="tarjeta oculto" id="firmas-trab-caja">
@@ -92,8 +103,8 @@
           <h2>Crear enlace de firma</h2>
           <p class="peq">El trabajador recibe por email un enlace personal. Al abrirlo se le pide un código de verificación y firma los documentos seleccionados uno a uno.</p>
           <div class="fila">
-            <div class="campo"><label>Trabajador *</label><select id="en-trab"></select></div>
-            <div class="campo"><label>Validez del enlace</label><select id="en-dias"><option value="7">7 días</option><option value="14" selected>14 días</option><option value="30">30 días</option></select></div>
+            <div class="campo"><label for="en-trab">Trabajador *</label><select id="en-trab"></select></div>
+            <div class="campo"><label for="en-dias">Validez del enlace</label><select id="en-dias"><option value="7">7 días</option><option value="14" selected>14 días</option><option value="30">30 días</option></select></div>
           </div>
           <label>Documentos</label>
           <div class="fila compacta" style="margin:4px 0 8px">
@@ -103,16 +114,16 @@
           </div>
           <div id="en-docs"></div>
           <div id="en-datos-epis" class="campo oculto">
-            <label>Equipos de protección entregados (uno por línea: equipo, unidades)</label>
+            <label for="en-epis">Equipos de protección entregados (uno por línea: equipo, unidades)</label>
             <textarea id="en-epis" placeholder="Guantes de mecánico, 2&#10;Gafas de protección, 1"></textarea>
           </div>
           <div id="en-datos-contrato" class="campo oculto">
-            <label>Archivo del contrato (PDF, máximo 4 MB)</label>
+            <label for="en-contrato">Archivo del contrato (PDF, máximo 4 MB)</label>
             <input type="file" id="en-contrato" accept="application/pdf">
             <div class="ayuda">El trabajador verá el PDF y firmará una diligencia que lo identifica por su nombre y su huella SHA-256. Después la empresa lo firma desde la pestaña Firma de la empresa.</div>
           </div>
           <div id="en-datos-archivo" class="campo oculto">
-            <label>Otro documento externo a firmar (PDF, máximo 4 MB)</label>
+            <label for="en-archivo-titulo">Otro documento externo a firmar (PDF, máximo 4 MB)</label>
             <input type="text" id="en-archivo-titulo" placeholder="Título del documento (por ejemplo: Anexo al contrato)" style="margin-bottom:8px">
             <input type="file" id="en-archivo" accept="application/pdf">
           </div>
@@ -120,14 +131,6 @@
           <div id="en-error" class="aviso-caja error oculto"></div>
           <div id="en-ok" class="aviso-caja ok oculto"></div>
           <button class="btn" id="btn-crear-enlace">Crear enlace</button>
-        </div>
-        <div class="tarjeta">
-          <h2>Enlace para crear el PIN de fichaje</h2>
-          <p class="peq">Para un trabajador que tiene que fichar pero no tiene documentos que firmar. Recibe un email, se identifica con un código y elige su PIN de 4 cifras. Usa el trabajador y la validez elegidos arriba.</p>
-          <label class="check"><input type="checkbox" id="pin-restablecer"><span>Si ya tiene PIN (porque lo ha olvidado), borrarlo para que elija uno nuevo</span></label>
-          <div id="pin-error" class="aviso-caja error oculto"></div>
-          <div id="pin-ok" class="aviso-caja ok oculto"></div>
-          <button class="btn secundario" id="btn-enlace-pin">Enviar enlace para crear el PIN</button>
         </div>
         <div class="tarjeta">
           <h2>Enlaces activos</h2>
@@ -143,9 +146,9 @@
           <div class="tabla-scroll"><table class="tabla" id="tabla-pend"><thead><tr><th><input type="checkbox" id="pend-todos"></th><th>Trabajador</th><th>Documento</th><th>Firmado por el trabajador</th></tr></thead><tbody></tbody></table></div>
           <div class="espacio"></div>
           <div class="fila">
-            <div class="campo"><label>Firmo como</label><select id="fe-email"></select></div>
+            <div class="campo"><label for="fe-email">Firma</label><select id="fe-email"></select></div>
             <div class="campo" style="align-self:flex-end"><button class="btn secundario" id="btn-fe-codigo">Enviarme el código</button></div>
-            <div class="campo"><label>Código recibido</label><input type="text" id="fe-codigo" class="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+            <div class="campo"><label for="fe-codigo">Código recibido</label><input type="text" id="fe-codigo" class="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
           </div>
           <label>Firma de la persona que firma por la empresa</label>
           <div id="fe-firma"></div>
@@ -175,12 +178,12 @@
           <h2>Añadir un registro manual (corrección)</h2>
           <p class="peq">Los registros originales nunca se borran. La corrección queda anotada con su motivo y aparece como tal en el informe.</p>
           <div class="fila">
-            <div class="campo"><label>Trabajador</label><select id="jm-trab"></select></div>
-            <div class="campo"><label>Fecha</label><input type="date" id="jm-fecha"></div>
-            <div class="campo"><label>Hora</label><input type="time" id="jm-hora"></div>
-            <div class="campo"><label>Tipo</label><select id="jm-tipo"><option value="ENTRADA">Entrada</option><option value="PAUSA">Inicio de pausa</option><option value="REANUDAR">Fin de pausa</option><option value="SALIDA">Salida</option></select></div>
+            <div class="campo"><label for="jm-trab">Trabajador</label><select id="jm-trab"></select></div>
+            <div class="campo"><label for="jm-fecha">Fecha</label><input type="date" id="jm-fecha"></div>
+            <div class="campo"><label for="jm-hora">Hora</label><input type="time" id="jm-hora"></div>
+            <div class="campo"><label for="jm-tipo">Tipo</label><select id="jm-tipo"><option value="ENTRADA">Entrada</option><option value="PAUSA">Inicio de pausa</option><option value="REANUDAR">Fin de pausa</option><option value="SALIDA">Salida</option></select></div>
           </div>
-          <div class="campo"><label>Motivo *</label><input type="text" id="jm-nota" placeholder="Olvidó fichar la salida; confirmado por el encargado"></div>
+          <div class="campo"><label for="jm-nota">Motivo *</label><input type="text" id="jm-nota" placeholder="Olvidó fichar la salida; confirmado por el encargado"></div>
           <div id="jm-error" class="aviso-caja error oculto"></div>
           <button class="btn" id="btn-jm-guardar">Guardar corrección</button>
         </div>
@@ -209,7 +212,7 @@
   <footer class="pie"></footer>
 
   <script src="config.js"></script>
-  <script src="common.js"></script>
-  <script src="admin.js?v=2"></script>
+  <script src="common.js?v=2"></script>
+  <script src="admin.js?v=3"></script>
 </body>
 </html>

@@ -107,7 +107,7 @@
   async function fichar(tipo, btn) {
     P.ocupado(btn, true, "Registrando");
     try {
-      const r = await P.api("fichar", { email: estado.email, pin: estado.pin, tipo: tipo, mes: mesActual() });
+      const r = await P.api("fichar", { email: estado.email, pin: estado.pin, tipo: tipo, mes: mesActual(), dispositivo: navigator.userAgent });
       P.toast(TIPOS[tipo] + " registrada a las " + P.horaCorta(r.hora) + ".");
       pintar(r);
     } catch (e) { P.toast(e.message, 6000); P.ocupado(btn, false); }
@@ -122,7 +122,38 @@
     } catch (e) { P.toast(e.message, 6000); }
   }
 
+  async function olvide(btn) {
+    const email = $("#email").value.trim().toLowerCase();
+    const err = $("#id-error");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "Escribe primero tu email."; err.classList.remove("oculto"); $("#email").focus(); return; }
+    err.classList.add("oculto");
+    P.ocupado(btn, true, "Enviando");
+    try {
+      const r = await P.api("olvidePin", { email: email });
+      const ok = $("#olvide-ok"); ok.textContent = r.mensaje; ok.classList.remove("oculto");
+    } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
+    P.ocupado(btn, false);
+  }
+
+  async function corregir(btn) {
+    const fecha = $("#c-fecha").value, texto = $("#c-texto").value.trim();
+    const err = $("#c-error");
+    if (!fecha || texto.length < 5) { err.textContent = "Indica el día y explica qué hay que corregir."; err.classList.remove("oculto"); return; }
+    err.classList.add("oculto");
+    P.ocupado(btn, true, "Enviando");
+    try {
+      await P.api("solicitarCorreccion", { email: estado.email, pin: estado.pin, fecha: fecha, texto: texto });
+      $("#c-texto").value = "";
+      P.toast("Solicitud enviada. Recibirás un acuse por email.", 6000);
+    } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
+    P.ocupado(btn, false);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    $("#btn-olvide").addEventListener("click", e => olvide(e.currentTarget));
+    $("#btn-corregir").addEventListener("click", e => corregir(e.currentTarget));
+    $("#c-fecha").value = new Date().toISOString().slice(0, 10);
+    $("#c-fecha").max = new Date().toISOString().slice(0, 10);
     $("#email").value = P.almacen.get("email", "") || "";
     $("#f-mes").value = mesActual();
     $("#btn-entrar").addEventListener("click", entrar);

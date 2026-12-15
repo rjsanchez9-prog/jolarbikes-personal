@@ -29,7 +29,9 @@
     let json;
     try { json = await resp.json(); } catch (e) { throw new Error("Respuesta no válida del servidor."); }
     if (!json || json.ok !== true) {
-      throw new Error((json && json.error) || "Error desconocido del servidor.");
+      const msg = (json && json.error) || "Error desconocido del servidor.";
+      if (/sesi[oó]n (ha caducado|no v[aá]lida)/i.test(msg) && data && data.sesion && window.Portal && typeof window.Portal.alCaducar === "function") window.Portal.alCaducar(msg);
+      throw new Error(msg);
     }
     return json;
   }
@@ -64,7 +66,7 @@
   let toastTimer = null;
   function toast(msg, ms) {
     let t = $("#toast");
-    if (!t) { t = el("div", { id: "toast" }); document.body.appendChild(t); }
+    if (!t) { t = el("div", { id: "toast", role: "status", "aria-live": "polite" }); document.body.appendChild(t); }
     t.textContent = msg;
     t.classList.add("visible");
     clearTimeout(toastTimer);
@@ -338,6 +340,45 @@
     return { leer: leer, validar: validar, visible: c => visible(c, leer()) };
   }
 
+  // ---------- Acceso de administración (email + código; clave solo de emergencia) ----------
+  function loginAdmin(alEntrar) {
+    const err = msg => { const n = $("#login-error"); if (!msg) { n.classList.add("oculto"); return; } n.textContent = msg; n.classList.remove("oculto"); };
+    const email = () => $("#login-email").value.trim().toLowerCase();
+    $("#login-email").value = almacen.get("adminEmail", "") || "";
+    async function pedir(btn) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email())) { err("Escribe tu email."); return; }
+      err(""); ocupado(btn, true, "Enviando");
+      try {
+        const r = await api("adminPedirAcceso", { email: email() });
+        almacen.set("adminEmail", email());
+        toast(r.mensaje || "Código enviado.", 6000);
+        $("#login-paso2").classList.remove("oculto"); $("#login-codigo").focus();
+      } catch (e) { err(e.message); }
+      ocupado(btn, false);
+    }
+    async function entrar(datos, btn) {
+      err(""); ocupado(btn, true, "Entrando");
+      try {
+        const r = await api("adminLogin", datos);
+        almacen.set("adminSesion", { sesion: r.sesion, hasta: Date.now() + 5.5 * 3600 * 1000 });
+        $("#login-codigo").value = ""; $("#clave").value = ""; $("#login-paso2").classList.add("oculto");
+        ocupado(btn, false);
+        await alEntrar(r);
+        return;
+      } catch (e) { err(e.message); }
+      ocupado(btn, false);
+    }
+    $("#btn-codigo").addEventListener("click", e => pedir(e.currentTarget));
+    $("#login-email").addEventListener("keydown", e => { if (e.key === "Enter") pedir($("#btn-codigo")); });
+    const conCodigo = () => { const c = $("#login-codigo").value.replace(/\D/g, ""); if (c.length !== 6) { err("El código tiene 6 cifras."); return; } entrar({ email: email(), codigo: c }, $("#btn-login")); };
+    $("#btn-login").addEventListener("click", conCodigo);
+    $("#login-codigo").addEventListener("keydown", e => { if (e.key === "Enter") conCodigo(); });
+    const conClave = () => { if ($("#clave").value) entrar({ clave: $("#clave").value }, $("#btn-clave")); };
+    $("#btn-clave").addEventListener("click", conClave);
+    $("#clave").addEventListener("keydown", e => { if (e.key === "Enter") conClave(); });
+    return { error: err };
+  }
+
   // ---------- Almacenamiento local sencillo ----------
   const almacen = {
     get(k, def) { try { const v = localStorage.getItem("portal_" + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
@@ -353,5 +394,5 @@
   }
   document.addEventListener("DOMContentLoaded", pieVersion);
 
-  window.Portal = { api, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, almacen, modoDemo };
+  window.Portal = { api, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, almacen, modoDemo, loginAdmin, alCaducar: null };
 })();

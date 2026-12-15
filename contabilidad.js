@@ -20,33 +20,20 @@
   async function api(accion, datos) { return P.api(accion, Object.assign({ sesion: C.sesion, por: C.quien }, datos || {}), { timeoutMs: 180000 }); }
 
   // ---------- Sesión ----------
-  async function login() {
-    const clave = $("#clave").value, quien = $("#quien").value.trim();
-    if (!clave) return;
-    if (!quien) { errorEn("login-error", "Escribe tu nombre."); return; }
-    const btn = $("#btn-login"); P.ocupado(btn, true, "Entrando");
-    try {
-      const r = await P.api("adminLogin", { clave: clave });
-      C.sesion = r.sesion; C.empresa = r.empresa; C.quien = quien;
-      P.almacen.set("adminSesion", { sesion: r.sesion, hasta: Date.now() + 5.5 * 3600 * 1000 });
-      P.almacen.set("contaQuien", quien);
-      $("#clave").value = "";
-      await abrir();
-    } catch (e) { errorEn("login-error", e.message); }
-    P.ocupado(btn, false);
+  async function entrarConRespuesta(r) {
+    C.sesion = r.sesion; C.empresa = r.empresa; C.quien = r.email || "administración";
+    await abrir();
   }
   async function reanudar() {
     const s = P.almacen.get("adminSesion", null);
     if (!s || s.hasta < Date.now()) return false;
     try {
       const r = await P.api("adminLogin", { sesion: s.sesion });
-      C.sesion = r.sesion; C.empresa = r.empresa; C.quien = P.almacen.get("contaQuien", "") || "";
-      if (!C.quien) { C.quien = prompt("¿Quién registra? (tu nombre)") || "Administración"; P.almacen.set("contaQuien", C.quien); }
-      await abrir();
+      await entrarConRespuesta(r);
       return true;
     } catch (e) { P.almacen.del("adminSesion"); return false; }
   }
-  function cerrar() { C.sesion = null; P.almacen.del("adminSesion"); $("#p-panel").classList.add("oculto"); $("#p-login").classList.remove("oculto"); }
+  function cerrar() { if (C.sesion) P.api("adminSalir", { sesion: C.sesion }).catch(() => {}); C.sesion = null; P.almacen.del("adminSesion"); $("#p-panel").classList.add("oculto"); $("#p-login").classList.remove("oculto"); }
 
   async function abrir() {
     $("#p-login").classList.add("oculto"); $("#p-panel").classList.remove("oculto");
@@ -507,9 +494,8 @@
 
   // ---------- Arranque ----------
   function arrancar() {
-    $("#quien").value = P.almacen.get("contaQuien", "") || "";
-    $("#btn-login").addEventListener("click", login);
-    $("#clave").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+    const acceso = P.loginAdmin(entrarConRespuesta);
+    P.alCaducar = () => { cerrar(); acceso.error("La sesión ha caducado. Vuelve a entrar."); };
     $("#btn-cerrar").addEventListener("click", cerrar);
     $("#btn-recargar").addEventListener("click", recargar);
     $("#c-trimestre").addEventListener("change", e => { C.trimestre = e.target.value; recargar(); });
@@ -540,7 +526,7 @@
     $("#i-paquete").addEventListener("click", generarPaquete);
     $("#tc-guardar").addEventListener("click", guardarTercero);
     limpiarR();
-    if (P.modoDemo()) { errorEn("login-error", "La web no está conectada al servidor todavía."); return; }
+    if (P.modoDemo()) { acceso.error("La web no está conectada al servidor todavía."); return; }
     reanudar();
   }
   document.addEventListener("DOMContentLoaded", arrancar);

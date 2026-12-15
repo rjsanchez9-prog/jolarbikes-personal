@@ -10,7 +10,7 @@
 
   function errorEn(id, msg) { const n = $("#" + id); if (!msg) { n.classList.add("oculto"); return; } n.textContent = msg; n.classList.remove("oculto"); }
   function pestana(p) {
-    P.$$(".pestanas button").forEach(b => b.classList.toggle("activa", b.dataset.p === p));
+    P.$$(".pestanas button").forEach(b => { b.classList.toggle("activa", b.dataset.p === p); b.setAttribute("aria-selected", b.dataset.p === p ? "true" : "false"); });
     P.$$(".tab").forEach(t => t.classList.toggle("oculto", t.id !== "t-" + p));
     if (p === "jornada" && !A.jornada) cargarJornada();
   }
@@ -18,19 +18,9 @@
   function trabajadorPorId(id) { return (A.resumen.trabajadores || []).find(t => t.id === id); }
 
   // ---------- Sesión ----------
-  async function login() {
-    const clave = $("#clave").value;
-    if (!clave) return;
-    const btn = $("#btn-login");
-    P.ocupado(btn, true, "Entrando");
-    try {
-      const r = await P.api("adminLogin", { clave: clave });
-      A.sesion = r.sesion; A.catalogo = r.catalogo; A.empresa = r.empresa; A.admins = r.admins;
-      P.almacen.set("adminSesion", { sesion: r.sesion, hasta: Date.now() + 5.5 * 3600 * 1000 });
-      $("#clave").value = "";
-      await abrirPanel();
-    } catch (e) { errorEn("login-error", e.message); }
-    P.ocupado(btn, false);
+  async function entrarConRespuesta(r) {
+    A.sesion = r.sesion; A.catalogo = r.catalogo; A.empresa = r.empresa; A.admins = r.admins; A.email = r.email || "";
+    await abrirPanel();
   }
 
   async function reanudar() {
@@ -38,18 +28,19 @@
     if (!s || s.hasta < Date.now()) return false;
     try {
       const r = await P.api("adminLogin", { sesion: s.sesion });
-      A.sesion = r.sesion; A.catalogo = r.catalogo; A.empresa = r.empresa; A.admins = r.admins;
-      await abrirPanel();
+      await entrarConRespuesta(r);
       return true;
     } catch (e) { P.almacen.del("adminSesion"); return false; }
   }
 
-  function cerrar() { A.sesion = null; P.almacen.del("adminSesion"); $("#p-panel").classList.add("oculto"); $("#p-login").classList.remove("oculto"); }
+  function cerrar() { if (A.sesion) P.api("adminSalir", { sesion: A.sesion }).catch(() => {}); A.sesion = null; P.almacen.del("adminSesion"); $("#p-panel").classList.add("oculto"); $("#p-login").classList.remove("oculto"); }
 
   async function abrirPanel() {
     $("#p-login").classList.add("oculto"); $("#p-panel").classList.remove("oculto");
     $("#a-empresa").textContent = A.empresa.nombreComercial || "";
-    const sel = $("#fe-email"); sel.innerHTML = ""; (A.admins || []).forEach(e => sel.appendChild(el("option", { value: e, text: e })));
+    const sel = $("#fe-email"); sel.innerHTML = "";
+    if (A.empresa.firmanteEmail) sel.appendChild(el("option", { value: A.empresa.firmanteEmail, text: (A.empresa.firmanteNombre || "") + " · " + A.empresa.firmanteEmail }));
+    $("#a-quien").textContent = A.email ? "· " + A.email : "";
     pintarEmpresa();
     await recargar();
   }
@@ -102,7 +93,9 @@
     $("#tr-dni").value = t.dni || ""; $("#tr-email").value = t.email || ""; $("#tr-movil").value = t.movil || "";
     $("#tr-puesto").value = t.puesto || ""; $("#tr-centro").value = t.centro || ""; $("#tr-alta").value = (t.fechaAlta || "").slice(0, 10);
     $("#tr-estado").value = t.estado || "ACTIVO"; $("#tr-baja").value = (t.fechaBaja || "").slice(0, 10);
-    $("#btn-reset-pin").classList.toggle("oculto", !t.id);
+    A.editando = t;
+    const bp = $("#btn-pin-trab"); bp.classList.toggle("oculto", !t.id || t.estado === "BAJA");
+    bp.textContent = t.tienePin ? "Enviar enlace para cambiar el PIN" : "Enviar enlace para crear el PIN";
     errorEn("tr-error", "");
     $("#form-trab-caja").classList.remove("oculto"); $("#firmas-trab-caja").classList.add("oculto");
     $("#form-trab-caja").scrollIntoView({ behavior: "smooth" });
@@ -120,25 +113,20 @@
     } catch (e) { errorEn("tr-error", e.message); }
     P.ocupado(btn, false);
   }
-  async function enviarEnlacePin() {
-    errorEn("pin-error", ""); $("#pin-ok").classList.add("oculto");
-    const trabajadorId = $("#en-trab").value;
-    if (!trabajadorId) { errorEn("pin-error", "Elige un trabajador arriba."); return; }
-    const btn = $("#btn-enlace-pin");
+  async function enlacePinTrabajador(btn) {
+    const t = A.editando; if (!t || !t.id) return;
+    let restablecer = false;
+    if (t.tienePin) {
+      if (!confirm(t.nombre + " ya tiene PIN. Se borrará el actual y recibirá un enlace para elegir otro. (Si solo lo ha olvidado, también puede pedirlo él desde la página de fichar.) ¿Continuar?")) return;
+      restablecer = true;
+    }
     P.ocupado(btn, true, "Enviando");
     try {
-      const r = await P.api("adminEnlacePin", { sesion: A.sesion, trabajadorId: trabajadorId, diasValidez: Number($("#en-dias").value), restablecer: $("#pin-restablecer").checked });
-      const ok = $("#pin-ok");
-      ok.innerHTML = "Enlace enviado por email. Si necesitas pasarlo por otro medio: <a href='" + esc(r.url) + "' target='_blank' rel='noopener'>" + esc(r.url) + "</a>";
-      ok.classList.remove("oculto"); $("#pin-restablecer").checked = false;
+      const r = await P.api("adminEnlacePin", { sesion: A.sesion, trabajadorId: t.id, restablecer: restablecer });
+      P.toast("Enlace enviado a " + (r.email || t.email) + ".", 6000);
       await recargar();
-    } catch (e) { errorEn("pin-error", e.message); }
+    } catch (e) { errorEn("tr-error", e.message); }
     P.ocupado(btn, false);
-  }
-  async function restablecerPin() {
-    const id = $("#tr-id").value; if (!id) return;
-    if (!confirm("Se borrará el PIN actual. Después envíale un enlace para crear el PIN (pestaña Enlaces) o uno de firma: al abrirlo elegirá uno nuevo. ¿Continuar?")) return;
-    try { await P.api("adminRestablecerPin", { sesion: A.sesion, trabajadorId: id }); P.toast("PIN restablecido."); await recargar(); } catch (e) { errorEn("tr-error", e.message); }
   }
   async function verFirmas(t) {
     $("#firmas-trab-nombre").textContent = nombreCompleto(t);
@@ -333,21 +321,20 @@
   }
   function pintarEmpresa() {
     const e = A.empresa || {};
-    $("#empresa-datos").innerHTML = ["nombreComercial", "razonSocial", "cif", "direccion", "emailDatos", "firmanteNombre", "firmanteDni", "firmanteCargo", "servicioPrevencion", "gestoria"].map(k => "<strong>" + k + ":</strong> " + esc(e[k] || "")).join("<br>");
+    $("#empresa-datos").innerHTML = ["nombreComercial", "razonSocial", "cif", "direccion", "emailDatos", "firmanteNombre", "firmanteDni", "firmanteCargo", "firmanteEmail", "servicioPrevencion", "gestoria"].map(k => "<strong>" + k + ":</strong> " + esc(e[k] || "")).join("<br>");
   }
 
   // ---------- Arranque ----------
   document.addEventListener("DOMContentLoaded", async () => {
-    $("#btn-login").addEventListener("click", login);
-    $("#clave").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+    const acceso = P.loginAdmin(entrarConRespuesta);
+    P.alCaducar = () => { cerrar(); acceso.error("La sesión ha caducado. Vuelve a entrar."); };
     $("#btn-cerrar").addEventListener("click", cerrar);
     $("#btn-recargar").addEventListener("click", recargar);
     $("#pestanas").addEventListener("click", e => { const b = e.target.closest("button"); if (b) pestana(b.dataset.p); });
     $("#btn-nuevo-trab").addEventListener("click", () => editarTrabajador(null));
     $("#btn-guardar-trab").addEventListener("click", guardarTrabajador);
     $("#btn-cancelar-trab").addEventListener("click", () => $("#form-trab-caja").classList.add("oculto"));
-    $("#btn-reset-pin").addEventListener("click", restablecerPin);
-    $("#btn-enlace-pin").addEventListener("click", enviarEnlacePin);
+    $("#btn-pin-trab").addEventListener("click", e => enlacePinTrabajador(e.currentTarget));
     $("#btn-docs-pendientes").addEventListener("click", marcarPendientes);
     $("#btn-docs-alta").addEventListener("click", () => marcarDocs(A.catalogo.filter(d => d.paqueteAlta).map(d => d.id)));
     $("#btn-docs-ninguno").addEventListener("click", () => marcarDocs([]));
@@ -361,7 +348,7 @@
     $("#btn-jo-csv").addEventListener("click", descargarCsv);
     $("#btn-jm-guardar").addEventListener("click", guardarManual);
     $("#btn-alertas").addEventListener("click", e => revisarAlertas(e.currentTarget));
-    if (P.modoDemo()) { errorEn("login-error", "La web no está conectada al servidor todavía (falta API_URL en config.js)."); return; }
+    if (P.modoDemo()) { acceso.error("La web no está conectada al servidor todavía (falta API_URL en config.js)."); return; }
     await reanudar();
   });
 })();

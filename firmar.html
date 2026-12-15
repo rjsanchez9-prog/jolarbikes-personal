@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Firmar documentos · Probikes Morón</title>
   <link rel="icon" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <header class="cab">
@@ -73,8 +73,8 @@
         <div class="fila compacta" style="margin-top:8px">
           <button class="btn secundario peq" id="btn-firma-limpiar" type="button">Borrar firma</button>
         </div>
-        <div class="aviso-caja info peq">Al firmar se registran la fecha y hora, tu email verificado, el navegador y la dirección IP desde la que firmas, y se calcula una huella digital del documento. Recibirás copia en PDF por email.</div>
-        <div id="doc-error" class="aviso-caja error oculto"></div>
+        <div class="aviso-caja info peq">Al firmar se registran la fecha y hora, tu email verificado, el navegador y la dirección IP desde la que firmas (tu navegador la consulta en el servicio ipify), y se calcula una huella digital del documento. Recibirás copia en PDF por email.</div>
+        <div id="doc-error" class="aviso-caja error oculto" role="alert"></div>
         <button class="btn grande" id="btn-firmar">Firmar y continuar</button>
       </div>
     </section>
@@ -106,7 +106,7 @@
   <footer class="pie"><a href="privacidad.html">Información sobre protección de datos</a></footer>
 
   <script src="config.js"></script>
-  <script src="common.js"></script>
-  <script src="firmar.js?v=2"></script>
+  <script src="common.js?v=2"></script>
+  <script src="firmar.js?v=3"></script>
 </body>
 </html>

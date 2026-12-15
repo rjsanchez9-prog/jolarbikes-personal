@@ -123,6 +123,7 @@ input[type="password"], input[type="month"], input[type="time"], select, textare
   color: var(--tinta);
   min-height: 46px;
 }
+a:focus-visible, button:focus-visible, .btn:focus-visible, summary:focus-visible { outline: 3px solid var(--naranja); outline-offset: 2px; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--naranja); outline-offset: 1px; border-color: var(--naranja); }
 textarea { min-height: 90px; resize: vertical; }
 .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; margin: 10px 0; cursor: pointer; }
@@ -141,7 +142,7 @@ textarea { min-height: 90px; resize: vertical; }
 /* Chips de estado */
 .chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
 .chip.ok { background: var(--ok-fondo); color: var(--ok); }
-.chip.aviso { background: var(--aviso-fondo); color: var(--aviso); }
+.chip.aviso { background: var(--aviso-fondo); color: #7A4E00; }
 .chip.error { background: var(--error-fondo); color: var(--error); }
 .chip.neutro { background: var(--gris-claro); color: var(--gris); }
 

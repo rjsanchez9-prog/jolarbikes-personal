@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Contabilidad · Probikes Morón</title>
   <link rel="icon" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <header class="cab">
@@ -17,11 +17,21 @@
   <main class="contenedor ancho">
     <section id="p-login" class="tarjeta" style="max-width:460px;margin:30px auto">
       <h1>Acceso a contabilidad</h1>
-      <p class="peq">Usa la misma clave que en administración. La sesión dura seis horas.</p>
-      <div class="campo"><label for="clave">Clave</label><input type="password" id="clave" autocomplete="current-password"></div>
-      <div class="campo"><label for="quien">Tu nombre (queda registrado en cada apunte)</label><input type="text" id="quien" placeholder="Lorena"></div>
-      <div id="login-error" class="aviso-caja error oculto"></div>
-      <button class="btn grande" id="btn-login">Entrar</button>
+      <p class="peq">Escribe tu email de administración y te enviaremos un código de acceso. La sesión dura seis horas.</p>
+      <div class="campo"><label for="login-email">Email</label><input type="email" id="login-email" autocomplete="username" inputmode="email"></div>
+      <button class="btn grande" id="btn-codigo">Enviarme el código</button>
+      <div id="login-paso2" class="oculto">
+        <div class="espacio"></div>
+        <div class="campo"><label for="login-codigo">Código recibido por email</label><input type="text" id="login-codigo" class="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+        <button class="btn grande" id="btn-login">Entrar</button>
+      </div>
+      <div id="login-error" class="aviso-caja error oculto" role="alert"></div>
+      <details class="peq" style="margin-top:16px">
+        <summary>Usar la clave de emergencia</summary>
+        <p class="peq">Solo si el correo no funciona. Cada uso se avisa por email a administración.</p>
+        <div class="campo"><label for="clave">Clave de emergencia</label><input type="password" id="clave" autocomplete="current-password"></div>
+        <button class="btn secundario" id="btn-clave">Entrar con la clave</button>
+      </details>
     </section>
 
     <section id="p-panel" class="oculto">
@@ -68,7 +78,7 @@
           <h2 id="r-form-titulo">Nueva factura recibida</h2>
           <div class="fila">
             <div style="flex:1 1 300px">
-              <div class="campo"><label>Documento (PDF o foto)</label>
+              <div class="campo"><label for="r-archivo">Documento (PDF o foto)</label>
                 <input type="file" id="r-archivo" accept="application/pdf,image/*">
                 <div class="ayuda">En el móvil puedes hacer la foto directamente. Se guarda en Drive junto a la factura.</div>
               </div>
@@ -78,35 +88,35 @@
             </div>
             <div style="flex:2 1 420px">
               <div class="fila">
-                <div class="campo"><label>Fecha de la factura *</label><input type="date" id="r-fecha"></div>
-                <div class="campo"><label>Nº de factura</label><input type="text" id="r-num"></div>
+                <div class="campo"><label for="r-fecha">Fecha de la factura *</label><input type="date" id="r-fecha"></div>
+                <div class="campo"><label for="r-num">Nº de factura</label><input type="text" id="r-num"></div>
               </div>
               <div class="fila">
-                <div class="campo"><label>NIF del proveedor</label><input type="text" id="r-nif" list="dl-terceros" autocomplete="off"></div>
-                <div class="campo" style="flex:2 1 260px"><label>Proveedor *</label><input type="text" id="r-proveedor" list="dl-nombres" autocomplete="off"></div>
+                <div class="campo"><label for="r-nif">NIF del proveedor</label><input type="text" id="r-nif" list="dl-terceros" autocomplete="off"></div>
+                <div class="campo" style="flex:2 1 260px"><label for="r-proveedor">Proveedor *</label><input type="text" id="r-proveedor" list="dl-nombres" autocomplete="off"></div>
               </div>
               <div class="fila">
-                <div class="campo"><label>Tipo de operación</label><select id="r-tipo"></select></div>
-                <div class="campo"><label>Categoría de gasto</label><select id="r-categoria"></select></div>
+                <div class="campo"><label for="r-tipo">Tipo de operación</label><select id="r-tipo"></select></div>
+                <div class="campo"><label for="r-categoria">Categoría de gasto</label><select id="r-categoria"></select></div>
               </div>
               <div class="fila">
-                <div class="campo"><label>Base 21 %</label><input type="number" step="0.01" id="r-base21" class="imp"></div>
-                <div class="campo"><label>Cuota 21 %</label><input type="number" step="0.01" id="r-cuota21" class="imp"></div>
-                <div class="campo"><label>Base 10 %</label><input type="number" step="0.01" id="r-base10" class="imp"></div>
-                <div class="campo"><label>Cuota 10 %</label><input type="number" step="0.01" id="r-cuota10" class="imp"></div>
+                <div class="campo"><label for="r-base21">Base 21 %</label><input type="number" step="0.01" id="r-base21" class="imp"></div>
+                <div class="campo"><label for="r-cuota21">Cuota 21 %</label><input type="number" step="0.01" id="r-cuota21" class="imp"></div>
+                <div class="campo"><label for="r-base10">Base 10 %</label><input type="number" step="0.01" id="r-base10" class="imp"></div>
+                <div class="campo"><label for="r-cuota10">Cuota 10 %</label><input type="number" step="0.01" id="r-cuota10" class="imp"></div>
               </div>
               <div class="fila">
-                <div class="campo"><label>Base 4 %</label><input type="number" step="0.01" id="r-base4" class="imp"></div>
-                <div class="campo"><label>Cuota 4 %</label><input type="number" step="0.01" id="r-cuota4" class="imp"></div>
+                <div class="campo"><label for="r-base4">Base 4 %</label><input type="number" step="0.01" id="r-base4" class="imp"></div>
+                <div class="campo"><label for="r-cuota4">Cuota 4 %</label><input type="number" step="0.01" id="r-cuota4" class="imp"></div>
                 <div class="campo"><label>Base exenta / sin IVA</label><input type="number" step="0.01" id="r-baseExenta" class="imp"></div>
                 <div class="campo"><label>% retención IRPF</label><input type="number" step="0.01" id="r-porcRetencion" class="imp"></div>
               </div>
               <div class="fila">
-                <div class="campo"><label>Total factura *</label><input type="number" step="0.01" id="r-total" class="imp" style="font-weight:700"></div>
-                <div class="campo"><label>Estado</label><select id="r-estado"><option value="PENDIENTE">Pendiente de pago</option><option value="PAGADA">Pagada</option></select></div>
-                <div class="campo"><label>Deducible</label><select id="r-deducible"><option value="SI">Sí</option><option value="NO">No</option></select></div>
+                <div class="campo"><label for="r-total">Total factura *</label><input type="number" step="0.01" id="r-total" class="imp" style="font-weight:700"></div>
+                <div class="campo"><label for="r-estado">Estado</label><select id="r-estado"><option value="PENDIENTE">Pendiente de pago</option><option value="PAGADA">Pagada</option></select></div>
+                <div class="campo"><label for="r-deducible">Deducible</label><select id="r-deducible"><option value="SI">Sí</option><option value="NO">No</option></select></div>
               </div>
-              <div class="campo"><label>Notas</label><input type="text" id="r-notas"></div>
+              <div class="campo"><label for="r-notas">Notas</label><input type="text" id="r-notas"></div>
               <div id="r-calculo" class="peq"></div>
               <div id="r-error" class="aviso-caja error oculto"></div>
               <div class="fila compacta"><button class="btn" id="r-guardar">Guardar factura</button><button class="btn secundario" id="r-limpiar">Limpiar</button></div>
@@ -130,18 +140,18 @@
         <div class="tarjeta" style="margin-top:14px">
           <h2>Añadir factura emitida a mano</h2>
           <div class="fila">
-            <div class="campo"><label>Fecha *</label><input type="date" id="e-fecha"></div>
-            <div class="campo"><label>Nº factura</label><input type="text" id="e-num"></div>
-            <div class="campo"><label>NIF cliente</label><input type="text" id="e-nif"></div>
-            <div class="campo" style="flex:2 1 220px"><label>Cliente</label><input type="text" id="e-cliente"></div>
+            <div class="campo"><label for="e-fecha">Fecha *</label><input type="date" id="e-fecha"></div>
+            <div class="campo"><label for="e-num">Nº factura</label><input type="text" id="e-num"></div>
+            <div class="campo"><label for="e-nif">NIF cliente</label><input type="text" id="e-nif"></div>
+            <div class="campo" style="flex:2 1 220px"><label for="e-cliente">Cliente</label><input type="text" id="e-cliente"></div>
           </div>
           <div class="fila">
-            <div class="campo"><label>Tipo</label><select id="e-tipo"></select></div>
-            <div class="campo"><label>Base 21 %</label><input type="number" step="0.01" id="e-base21" class="imp"></div>
-            <div class="campo"><label>Base 10 %</label><input type="number" step="0.01" id="e-base10" class="imp"></div>
+            <div class="campo"><label for="e-tipo">Tipo</label><select id="e-tipo"></select></div>
+            <div class="campo"><label for="e-base21">Base 21 %</label><input type="number" step="0.01" id="e-base21" class="imp"></div>
+            <div class="campo"><label for="e-base10">Base 10 %</label><input type="number" step="0.01" id="e-base10" class="imp"></div>
             <div class="campo"><label>Base exenta</label><input type="number" step="0.01" id="e-baseExenta" class="imp"></div>
-            <div class="campo"><label>Total *</label><input type="number" step="0.01" id="e-total" class="imp" style="font-weight:700"></div>
-            <div class="campo"><label>Forma de pago</label><select id="e-forma"></select></div>
+            <div class="campo"><label for="e-total">Total *</label><input type="number" step="0.01" id="e-total" class="imp" style="font-weight:700"></div>
+            <div class="campo"><label for="e-forma">Forma de pago</label><select id="e-forma"></select></div>
           </div>
           <div id="e-error" class="aviso-caja error oculto"></div>
           <button class="btn" id="e-guardar">Guardar factura emitida</button>
@@ -200,16 +210,16 @@
           <h2>Proveedores y clientes</h2>
           <p class="peq">Se crean solos al registrar facturas. El alias ayuda a casar los movimientos del banco: escribe las palabras que aparecen en el concepto bancario (por ejemplo "shimano iberia, shimano").</p>
           <div class="fila">
-            <div class="campo"><label>NIF</label><input type="text" id="tc-nif"></div>
-            <div class="campo" style="flex:2 1 220px"><label>Nombre</label><input type="text" id="tc-nombre"></div>
-            <div class="campo"><label>Tipo</label><select id="tc-tipo"><option>PROVEEDOR</option><option>CLIENTE</option><option>AMBOS</option></select></div>
-            <div class="campo"><label>País</label><input type="text" id="tc-pais" value="ES" style="max-width:80px"></div>
+            <div class="campo"><label for="tc-nif">NIF</label><input type="text" id="tc-nif"></div>
+            <div class="campo" style="flex:2 1 220px"><label for="tc-nombre">Nombre</label><input type="text" id="tc-nombre"></div>
+            <div class="campo"><label for="tc-tipo">Tipo</label><select id="tc-tipo"><option>PROVEEDOR</option><option>CLIENTE</option><option>AMBOS</option></select></div>
+            <div class="campo"><label for="tc-pais">País</label><input type="text" id="tc-pais" value="ES" style="max-width:80px"></div>
           </div>
           <div class="fila">
-            <div class="campo" style="flex:2 1 260px"><label>Alias para el banco (separados por comas)</label><input type="text" id="tc-alias"></div>
-            <div class="campo"><label>Categoría por defecto</label><select id="tc-categoria"><option value=""></option></select></div>
-            <div class="campo"><label>Tipo de operación por defecto</label><select id="tc-tipodef"><option value=""></option></select></div>
-            <div class="campo"><label>% retención por defecto</label><input type="number" step="0.01" id="tc-ret"></div>
+            <div class="campo" style="flex:2 1 260px"><label for="tc-alias">Alias para el banco (separados por comas)</label><input type="text" id="tc-alias"></div>
+            <div class="campo"><label for="tc-categoria">Categoría por defecto</label><select id="tc-categoria"><option value=""></option></select></div>
+            <div class="campo"><label for="tc-tipodef">Tipo de operación por defecto</label><select id="tc-tipodef"><option value=""></option></select></div>
+            <div class="campo"><label for="tc-ret">% retención por defecto</label><input type="number" step="0.01" id="tc-ret"></div>
           </div>
           <button class="btn" id="tc-guardar">Guardar</button>
         </div>
@@ -226,8 +236,8 @@
 
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="config.js"></script>
-  <script src="common.js"></script>
+  <script src="common.js?v=2"></script>
   <script src="extraccion.js?v=4"></script>
-  <script src="contabilidad.js?v=6"></script>
+  <script src="contabilidad.js?v=7"></script>
 </body>
 </html>

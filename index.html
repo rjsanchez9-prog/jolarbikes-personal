@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Portal del personal · Probikes Morón</title>
   <link rel="icon" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <header class="cab">
@@ -30,27 +30,23 @@
         <h2>Firmar documentos</h2>
         <p>Si te hemos enviado un enlace por email, ábrelo desde tu correo. Aquí puedes comprobar que el enlace sigue activo.</p>
       </a>
-      <a class="acceso" href="admin.html">
-        <h2>Administración</h2>
-        <p>Acceso con clave para la gestión del personal, los enlaces de firma y el registro de jornada.</p>
-      </a>
     </div>
 
     <div class="espacio"></div>
     <div class="tarjeta">
       <h3>Cómo funciona</h3>
-      <p class="peq">Cuando te incorporas, o cuando hay un documento nuevo, administración te envía un enlace personal a tu email. Al abrirlo recibes un código de verificación, lees cada documento, rellenas lo que te pida y firmas en la pantalla. Recibes copia en PDF de todo lo que firmas y la empresa lo guarda en tu expediente. Para fichar usas tu email y el PIN que eliges al firmar la documentación de alta.</p>
+      <p class="peq">Cuando te incorporas, o cuando hay un documento nuevo, administración te envía un enlace personal a tu email. Al abrirlo recibes un código de verificación, lees cada documento, rellenas lo que te pida y firmas en la pantalla. Recibes copia en PDF de todo lo que firmas y la empresa lo guarda en tu expediente. Para fichar usas tu email y un PIN de 4 cifras que eliges tú; si no lo tienes o lo olvidas, lo pides desde la página de fichar.</p>
       <p class="peq" id="aviso-demo" style="display:none">Esta copia de la web está en modo demostración: aún no está conectada al servidor.</p>
     </div>
   </main>
 
   <footer class="pie">
     <div id="pie-empresa">Probikes Morón · Portal interno para el personal</div>
-    <div><a href="privacidad.html">Información sobre protección de datos</a></div>
+    <div><a href="privacidad.html">Información sobre protección de datos</a> · <a href="admin.html">Administración</a></div>
   </footer>
 
   <script src="config.js"></script>
-  <script src="common.js"></script>
+  <script src="common.js?v=2"></script>
   <script>
     if (Portal.modoDemo()) document.getElementById("aviso-demo").style.display = "";
   </script>

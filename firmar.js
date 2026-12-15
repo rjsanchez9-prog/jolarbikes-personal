@@ -27,7 +27,7 @@
       $("#lista-pendientes").innerHTML = "<strong>Documentos:</strong><br>" + r.pendientes.map(d => "· " + P.esc(d.titulo)).join("<br>");
       if (r.soloPin) {
         estado.soloPin = true;
-        $("#inicio-texto").innerHTML = "Este enlace sirve para crear tu <strong>PIN de fichaje</strong>. Para comprobar que eres tú, te enviaremos un código de verificación a <strong>" + P.esc(r.emailOculto) + "</strong>.";
+        $("#inicio-texto").innerHTML = "Este enlace sirve para " + (r.cambioPin ? "elegir un <strong>PIN nuevo</strong> para fichar" : "crear tu <strong>PIN de fichaje</strong>") + ". Para comprobar que eres tú, te enviaremos un código de verificación a <strong>" + P.esc(r.emailOculto) + "</strong>.";
         $("#lista-pendientes").innerHTML = r.pinPendiente ? "Después de escribir el código elegirás tu PIN de 4 cifras. Con tu email y ese PIN registrarás tu jornada." : "Ya tienes un PIN creado. Si lo has olvidado, pide a administración que te envíe un enlace nuevo.";
         if (!r.pinPendiente) $("#btn-pedir").disabled = true;
       } else if (!r.pendientes.length) { $("#lista-pendientes").innerHTML = "No tienes documentos pendientes con este enlace."; $("#btn-pedir").disabled = true; }
@@ -101,7 +101,10 @@
 
     const campos = doc.campos || [];
     const caja = $("#doc-campos-caja");
-    if (campos.length) { caja.classList.remove("oculto"); estado.formulario = P.Formulario($("#doc-campos"), campos, {}); }
+    // Datos que ya conocemos (Modelo 145): se precargan y la persona solo los revisa.
+    const tr = estado.trabajador || {}, conocidos = { nif: tr.dni, nombre: tr.nombre, apellidos: tr.apellidos }, iniciales = {};
+    campos.forEach(c => { if (conocidos[c.id] && c.tipo === "texto") iniciales[c.id] = conocidos[c.id]; });
+    if (campos.length) { caja.classList.remove("oculto"); estado.formulario = P.Formulario($("#doc-campos"), campos, iniciales); }
     else { caja.classList.add("oculto"); estado.formulario = null; }
 
     $("#chk-leido").checked = false;
