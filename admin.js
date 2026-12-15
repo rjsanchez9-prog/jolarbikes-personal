@@ -13,6 +13,7 @@
     P.$$(".pestanas button").forEach(b => { b.classList.toggle("activa", b.dataset.p === p); b.setAttribute("aria-selected", b.dataset.p === p ? "true" : "false"); });
     P.$$(".tab").forEach(t => t.classList.toggle("oculto", t.id !== "t-" + p));
     if (p === "jornada" && !A.jornada) cargarJornada();
+    if (p === "externos") pintarSelectoresEx();
   }
   function nombreCompleto(t) { return t.nombre + " " + t.apellidos; }
   function trabajadorPorId(id) { return (A.resumen.trabajadores || []).find(t => t.id === id); }
@@ -174,12 +175,121 @@
       tb.innerHTML = "";
       (r.firmas || []).forEach(f => tb.appendChild(el("tr", {}, [
         el("td", { text: P.fechaCorta(f.fecha) + " " + P.horaCorta(f.fecha) }), el("td", { text: f.titulo }), el("td", { text: f.version }),
-        el("td", {}, [el("span", { class: "chip " + (f.estado === "COMPLETO" ? "ok" : "aviso"), text: f.estado === "COMPLETO" ? "Completo" : "Falta firma empresa" })]),
+        el("td", {}, [el("span", { class: "chip " + (f.estado === "COMPLETO" ? "ok" : "aviso"), text: f.estado === "COMPLETO" ? (f.externo ? "Firmado fuera del portal" : "Completo") : "Falta firma empresa" })]),
         el("td", { html: "<code style='font-size:0.75rem'>" + esc((f.hashFinal || f.hash || "").slice(0, 16)) + "…</code>" }),
-        el("td", {}, [f.url ? el("a", { href: f.url, target: "_blank", rel: "noopener", text: "Abrir PDF" }) : null])
+        el("td", {}, [f.url ? el("a", { href: f.url, target: "_blank", rel: "noopener", text: f.externo ? "Abrir documento" : "Abrir PDF" }) : null])
       ])));
       if (!tb.children.length) tb.innerHTML = "<tr><td colspan='6' class='peq'>Sin documentos firmados.</td></tr>";
     } catch (e) { tb.innerHTML = "<tr><td colspan='6'>" + esc(e.message) + "</td></tr>"; }
+  }
+
+  // ---------- Documentación ya firmada ----------
+  const EX = { archivo: null, ia: null, url: null };
+  const DUDA_TEXTO = { trabajador: "el trabajador", documento: "el tipo de documento", fechaFirma: "la fecha de firma", firmas: "las firmas" };
+  function leerArchivoEx(file) {
+    return new Promise((ok, ko) => {
+      if (!/^(application\/pdf|image\/jpeg|image\/png)$/.test(file.type)) return ko(new Error("Solo se admiten PDF, JPG o PNG."));
+      if (/^image\//.test(file.type)) {
+        const img = new Image(); const url = URL.createObjectURL(file);
+        img.onload = () => {
+          const max = 2000, f = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement("canvas"); c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          const dataUrl = c.toDataURL("image/jpeg", 0.85); URL.revokeObjectURL(url);
+          ok({ nombre: file.name.replace(/\.[^.]+$/, "") + ".jpg", tipo: "image/jpeg", base64: dataUrl.split(",")[1] });
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); ko(new Error("No se pudo leer la imagen.")); };
+        img.src = url;
+      } else {
+        if (file.size > 9 * 1024 * 1024) return ko(new Error("El archivo supera 9 MB."));
+        const fr = new FileReader();
+        fr.onload = () => ok({ nombre: file.name, tipo: "application/pdf", base64: String(fr.result).split(",")[1] });
+        fr.onerror = () => ko(new Error("No se pudo leer el archivo.")); fr.readAsDataURL(file);
+      }
+    });
+  }
+  function vistaEx() {
+    const v = $("#ex-vista"); v.innerHTML = "";
+    if (EX.url) URL.revokeObjectURL(EX.url);
+    const bytes = Uint8Array.from(atob(EX.archivo.base64), c => c.charCodeAt(0));
+    EX.url = URL.createObjectURL(new Blob([bytes], { type: EX.archivo.tipo }));
+    v.appendChild(EX.archivo.tipo === "application/pdf" ? el("iframe", { src: EX.url, title: "Vista del documento" }) : el("img", { src: EX.url, alt: "Vista del documento" }));
+  }
+  function pintarSelectoresEx() {
+    const s = $("#ex-trab"); const actual = s.value; s.innerHTML = "";
+    s.appendChild(el("option", { value: "", text: "Elige el trabajador" }));
+    ((A.resumen && A.resumen.trabajadores) || []).filter(t => !t.suprimido).forEach(t => s.appendChild(el("option", { value: t.id, text: nombreCompleto(t) + " · " + t.dni + (t.estado === "BAJA" ? " (baja)" : "") })));
+    s.value = actual;
+    const d = $("#ex-doc"); if (d.children.length) return;
+    d.appendChild(el("option", { value: "", text: "Elige el tipo" }));
+    A.catalogo.forEach(c => d.appendChild(el("option", { value: c.id, text: c.id === "ARCHIVO" ? "Otro documento" : c.titulo })));
+  }
+  function abrirFichaEx(p, trabajadorId, coincidencia) {
+    pintarSelectoresEx();
+    p = p || {};
+    $("#ex-trab").value = trabajadorId || "";
+    $("#ex-doc").value = p.documento || "";
+    $("#ex-titulo").value = p.documento === "ARCHIVO" ? (p.tituloDocumento || "") : "";
+    $("#ex-fecha").value = /^\d{4}-\d{2}-\d{2}$/.test(p.fechaFirma || "") ? p.fechaFirma : "";
+    $("#ex-empresa").checked = p.firmadoEmpresa === true;
+    $("#ex-datos").value = (p.datosClave || []).join("\n");
+    $("#ex-leido-trab").textContent = EX.ia ? "Leído: " + ([p.trabajadorNombre, p.trabajadorDni].filter(Boolean).join(" · ") || "nada") + (coincidencia ? " (coincide por " + (coincidencia === "dni" ? "DNI" : "nombre") + ")" : " (sin coincidencia: elígelo)") : "";
+    $("#ex-leido-firmas").textContent = EX.ia ? "Leído: firma del trabajador " + (p.firmadoTrabajador ? "visible" : "no visible") + ", de la empresa " + (p.firmadoEmpresa ? "visible" : "no visible") + "." : "";
+    $("#ex-notas").textContent = p.notas ? "Nota de la IA: " + p.notas : "";
+    const dudas = (p.dudas || []).slice();
+    if (EX.ia && !p.firmadoTrabajador && dudas.indexOf("firmas") < 0) dudas.push("firmas");
+    P.$$("#ex-ficha [data-duda]").forEach(c => c.classList.toggle("duda", dudas.indexOf(c.dataset.duda) >= 0));
+    const aviso = $("#ex-aviso");
+    if (EX.ia && p.legible === false) { aviso.textContent = "La IA no ha podido leer el documento o no parece un documento laboral. Rellena la ficha a mano si es correcto."; aviso.classList.remove("oculto"); }
+    else if (dudas.length) { aviso.textContent = "Revisa con atención: " + dudas.map(x => DUDA_TEXTO[x] || x).join(", ") + "."; aviso.classList.remove("oculto"); }
+    else if (EX.ia) { aviso.textContent = "La IA ha leído el documento sin dudas. Compruébalo con la vista de la derecha antes de guardar."; aviso.classList.remove("oculto"); }
+    else aviso.classList.add("oculto");
+    errorEn("ex-error2", "");
+    vistaEx();
+    $("#ex-ficha").classList.remove("oculto");
+    $("#ex-ficha").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  async function elegirArchivoEx(input) {
+    errorEn("ex-error", ""); EX.archivo = null; EX.ia = null;
+    $("#ex-ficha").classList.add("oculto");
+    $("#btn-ex-leer").disabled = true; $("#btn-ex-manual").disabled = true;
+    const f = input.files && input.files[0]; if (!f) return;
+    try { EX.archivo = await leerArchivoEx(f); $("#btn-ex-leer").disabled = false; $("#btn-ex-manual").disabled = false; }
+    catch (e) { errorEn("ex-error", e.message); input.value = ""; }
+  }
+  async function leerConIAEx(btn) {
+    if (!EX.archivo) return;
+    errorEn("ex-error", ""); P.ocupado(btn, true, "Leyendo");
+    try {
+      const r = await P.api("adminLeerFirmado", { sesion: A.sesion, archivo: EX.archivo }, { timeoutMs: 180000 });
+      EX.ia = { modelo: r.modelo, propuesta: r.propuesta };
+      abrirFichaEx(r.propuesta, r.trabajadorId, r.coincidencia);
+    } catch (e) { errorEn("ex-error", e.message + " Puedes rellenar la ficha a mano."); }
+    P.ocupado(btn, false);
+  }
+  async function guardarEx(btn) {
+    errorEn("ex-error2", "");
+    const datos = { sesion: A.sesion, archivo: EX.archivo, trabajadorId: $("#ex-trab").value, docId: $("#ex-doc").value, titulo: $("#ex-titulo").value.trim(),
+      fechaFirma: $("#ex-fecha").value, firmadoEmpresa: $("#ex-empresa").checked, datosClave: $("#ex-datos").value, ia: EX.ia };
+    if (!datos.trabajadorId) return errorEn("ex-error2", "Elige el trabajador.");
+    if (!datos.docId) return errorEn("ex-error2", "Elige el tipo de documento.");
+    if (!datos.fechaFirma) return errorEn("ex-error2", "Indica la fecha de firma.");
+    const t = trabajadorPorId(datos.trabajadorId);
+    if (!confirm("¿Guardar este documento en el expediente de " + (t ? nombreCompleto(t) : "este trabajador") + "?")) return;
+    P.ocupado(btn, true, "Guardando");
+    try {
+      await P.api("adminGuardarFirmado", datos, { timeoutMs: 120000 });
+      P.toast("Documento guardado en el expediente de " + (t ? nombreCompleto(t) : "el trabajador") + ".", 6000);
+      cancelarEx();
+      await recargar();
+    } catch (e) { errorEn("ex-error2", e.message); }
+    P.ocupado(btn, false);
+  }
+  function cancelarEx() {
+    EX.archivo = null; EX.ia = null;
+    if (EX.url) { URL.revokeObjectURL(EX.url); EX.url = null; }
+    $("#ex-archivo").value = ""; $("#ex-ficha").classList.add("oculto"); $("#ex-vista").innerHTML = "";
+    $("#btn-ex-leer").disabled = true; $("#btn-ex-manual").disabled = true;
   }
 
   // ---------- Enlaces ----------
@@ -387,6 +497,11 @@
     $("#btn-jo-csv").addEventListener("click", descargarCsv);
     $("#btn-jm-guardar").addEventListener("click", guardarManual);
     $("#btn-alertas").addEventListener("click", e => revisarAlertas(e.currentTarget));
+    $("#ex-archivo").addEventListener("change", e => elegirArchivoEx(e.target));
+    $("#btn-ex-leer").addEventListener("click", e => leerConIAEx(e.currentTarget));
+    $("#btn-ex-manual").addEventListener("click", () => { EX.ia = null; abrirFichaEx({}, "", ""); });
+    $("#btn-ex-guardar").addEventListener("click", e => guardarEx(e.currentTarget));
+    $("#btn-ex-cancelar").addEventListener("click", cancelarEx);
     if (P.modoDemo()) { acceso.error("La web no está conectada al servidor todavía (falta API_URL en config.js)."); return; }
     await reanudar();
   });

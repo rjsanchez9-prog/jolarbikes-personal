@@ -260,3 +260,11 @@ textarea { min-height: 90px; resize: vertical; }
 /* Campos rellenados por la lectura automática */
 input.auto, select.auto { background: #FFF8DC; border-color: #E5C100; }
 input.dudoso, select.dudoso { background: #FFE9D6; border-color: #E07B00; }
+
+/* Documentación firmada fuera del portal */
+.ex-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 860px) { .ex-dos { grid-template-columns: 1fr; } }
+.ex-vista iframe, .ex-vista img { width: 100%; min-height: 520px; border: 1px solid #ddd; border-radius: 8px; background: #fff; object-fit: contain; }
+.campo.duda input, .campo.duda select { border-color: #C77700; background: #FFF8E6; }
+.campo.duda label::after { content: " · revisar"; color: #9A5B00; font-weight: 600; }
+

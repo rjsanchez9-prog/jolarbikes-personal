@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Administración · Portal del personal</title>
   <link rel="icon" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <header class="cab">
@@ -43,6 +43,7 @@
         <button data-p="resumen" role="tab" aria-selected="true" class="activa">Resumen</button>
         <button data-p="trabajadores" role="tab" aria-selected="false">Trabajadores</button>
         <button data-p="enlaces" role="tab" aria-selected="false">Enlaces de firma</button>
+        <button data-p="externos" role="tab" aria-selected="false">Documentación ya firmada</button>
         <button data-p="empresa" role="tab" aria-selected="false">Firma de la empresa <span id="n-empresa" class="chip aviso oculto"></span></button>
         <button data-p="jornada" role="tab" aria-selected="false">Jornada</button>
         <button data-p="alertas" role="tab" aria-selected="false">Alertas</button>
@@ -97,6 +98,49 @@
         <div class="tarjeta oculto" id="firmas-trab-caja">
           <h2>Documentos firmados de <span id="firmas-trab-nombre"></span></h2>
           <div class="tabla-scroll"><table class="tabla" id="tabla-firmas"><thead><tr><th>Fecha</th><th>Documento</th><th>Versión</th><th>Estado</th><th>Huella SHA-256</th><th>Archivo</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- Documentación firmada fuera del portal -->
+      <div id="t-externos" class="tab oculto">
+        <div class="tarjeta">
+          <h2>Subir documentación ya firmada</h2>
+          <p class="peq">Para documentos que el trabajador ya firmó en papel o por otro medio. La IA lee el documento y propone la ficha; revísala y confirma antes de guardar. Si es un documento del portal (por ejemplo la ficha PRL o la política de datos), contará como firmado y no se le volverá a pedir. El documento se envía a la IA (Anthropic) solo para leerlo.</p>
+          <div class="fila">
+            <div class="campo"><label for="ex-archivo">Documento firmado (PDF, JPG o PNG)</label><input type="file" id="ex-archivo" accept="application/pdf,image/jpeg,image/png"></div>
+          </div>
+          <div class="fila compacta">
+            <button class="btn" id="btn-ex-leer" disabled>Leer con IA</button>
+            <button class="btn secundario" id="btn-ex-manual" disabled>Rellenar a mano</button>
+          </div>
+          <div id="ex-error" class="aviso-caja error oculto"></div>
+        </div>
+        <div class="tarjeta oculto" id="ex-ficha">
+          <h2>Revisa la ficha</h2>
+          <div id="ex-aviso" class="aviso-caja oculto" role="status"></div>
+          <div class="ex-dos">
+            <div>
+              <div class="fila">
+                <div class="campo" data-duda="trabajador"><label for="ex-trab">Trabajador *</label><select id="ex-trab"></select><small class="peq" id="ex-leido-trab"></small></div>
+              </div>
+              <div class="fila">
+                <div class="campo" data-duda="documento"><label for="ex-doc">Tipo de documento *</label><select id="ex-doc"></select></div>
+                <div class="campo" data-duda="documento"><label for="ex-titulo">Título</label><input type="text" id="ex-titulo" maxlength="120" placeholder="Obligatorio si es otro documento"></div>
+              </div>
+              <div class="fila">
+                <div class="campo" data-duda="fechaFirma"><label for="ex-fecha">Fecha de firma *</label><input type="date" id="ex-fecha"></div>
+                <div class="campo" data-duda="firmas"><label class="check"><input type="checkbox" id="ex-empresa"> <span>Firmado también por la empresa</span></label><small class="peq" id="ex-leido-firmas"></small></div>
+              </div>
+              <div class="campo"><label for="ex-datos">Datos clave (uno por línea)</label><textarea id="ex-datos" rows="5"></textarea></div>
+              <p class="peq" id="ex-notas"></p>
+              <div id="ex-error2" class="aviso-caja error oculto"></div>
+              <div class="fila compacta">
+                <button class="btn" id="btn-ex-guardar">Confirmar y guardar en el expediente</button>
+                <button class="btn secundario" id="btn-ex-cancelar">Cancelar</button>
+              </div>
+            </div>
+            <div id="ex-vista" class="ex-vista"></div>
+          </div>
         </div>
       </div>
 
@@ -214,8 +258,8 @@
 
   <footer class="pie"></footer>
 
-  <script src="config.js?v=2"></script>
+  <script src="config.js?v=3"></script>
   <script src="common.js?v=2"></script>
-  <script src="admin.js?v=5"></script>
+  <script src="admin.js?v=6"></script>
 </body>
 </html>
