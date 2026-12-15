@@ -12,6 +12,31 @@ window.CONFIG = {
   // en las evidencias de firma. Se informa al trabajador antes de firmar.
   EVIDENCIA_IP: true,
 
+  // Servidor del entorno de pruebas (datos ficticios). Se activa abriendo cualquier página con
+  // ?entorno=pruebas y se desactiva con ?entorno=real. Vacía = no hay entorno de pruebas.
+  API_URL_PRUEBAS: "https://script.google.com/macros/s/AKfycbyF2rN-DXuZdQTYi_0ITGe57nQmAWoyCKo66YPlmtkP_F3rKQsR8aNNrn42UyWLG892hg/exec",
+
   // Versión de la web (se muestra en el pie y en las evidencias).
-  VERSION: "1.9.0"
+  VERSION: "1.10.0"
 };
+
+(function () {
+  var C = window.CONFIG, pedido = null, pruebas = false;
+  try { pedido = new URLSearchParams(location.search).get("entorno"); } catch (e) {}
+  try {
+    if (pedido === "pruebas") localStorage.setItem("entorno", "pruebas");
+    else if (pedido === "real") localStorage.removeItem("entorno");
+    pruebas = localStorage.getItem("entorno") === "pruebas";
+  } catch (e) { pruebas = pedido === "pruebas"; }
+  if (!pruebas || !C.API_URL_PRUEBAS) return;
+  C.API_URL = C.API_URL_PRUEBAS;
+  C.ENTORNO = "PRUEBAS";
+  function aviso() {
+    var d = document.createElement("div");
+    d.setAttribute("role", "status");
+    d.style.cssText = "position:sticky;top:0;z-index:9999;background:#B00020;color:#fff;font:600 14px/1.4 system-ui,sans-serif;padding:8px 12px;text-align:center";
+    d.innerHTML = 'ENTORNO DE PRUEBAS · datos ficticios, nada de lo que hagas aquí cuenta. <a href="?entorno=real" style="color:#fff;text-decoration:underline">Volver al portal real</a>';
+    document.body.insertBefore(d, document.body.firstChild);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", aviso); else aviso();
+})();
