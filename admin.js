@@ -82,7 +82,7 @@
       el("td", { text: t.dni }), el("td", { text: t.email }), el("td", { text: t.puesto || "" }), el("td", { text: t.centro || "" }),
       el("td", { text: t.fechaAlta ? P.fechaCorta(t.fechaAlta) : "" }),
       el("td", {}, [el("span", { class: "chip " + (t.estado === "ACTIVO" ? "ok" : "neutro"), text: t.estado })]),
-      el("td", {}, [el("span", { class: "chip " + (t.tienePin ? "ok" : "aviso"), text: t.tienePin ? "Sí" : "No" })]),
+      el("td", {}, [el("span", { class: "chip " + (t.bloqueoMin ? "error" : t.tienePin ? "ok" : "aviso"), text: t.bloqueoMin ? "Bloqueado" : t.tienePin ? "Sí" : "No" })]),
       el("td", {}, [el("button", { class: "btn secundario peq", text: "Editar", onclick: () => editarTrabajador(t) }), " ", el("button", { class: "btn secundario peq", text: "Firmas", onclick: () => verFirmas(t) })])
     ])));
   }
@@ -96,6 +96,8 @@
     A.editando = t;
     const bp = $("#btn-pin-trab"); bp.classList.toggle("oculto", !t.id || t.estado === "BAJA");
     bp.textContent = t.tienePin ? "Enviar enlace para cambiar el PIN" : "Enviar enlace para crear el PIN";
+    const bd = $("#btn-desbloquear-trab"); bd.classList.toggle("oculto", !t.id || t.estado === "BAJA" || !t.bloqueoMin);
+    bd.textContent = t.bloqueoMin ? "Desbloquear el fichaje (bloqueado " + t.bloqueoMin + " min más)" : "Desbloquear el fichaje";
     errorEn("tr-error", "");
     $("#form-trab-caja").classList.remove("oculto"); $("#firmas-trab-caja").classList.add("oculto");
     $("#form-trab-caja").scrollIntoView({ behavior: "smooth" });
@@ -124,6 +126,18 @@
     try {
       const r = await P.api("adminEnlacePin", { sesion: A.sesion, trabajadorId: t.id, restablecer: restablecer });
       P.toast("Enlace enviado a " + (r.email || t.email) + ".", 6000);
+      await recargar();
+    } catch (e) { errorEn("tr-error", e.message); }
+    P.ocupado(btn, false);
+  }
+  async function desbloquearTrabajador(btn) {
+    const t = A.editando; if (!t || !t.id) return;
+    if (!confirm("Se ponen a cero los intentos fallidos de PIN de " + t.nombre + " y podrá volver a fichar en el momento. Hazlo solo si has comprobado que es esa persona quien lo pide. ¿Continuar?")) return;
+    P.ocupado(btn, true, "Desbloqueando");
+    try {
+      await P.api("adminDesbloquearFichaje", { sesion: A.sesion, trabajadorId: t.id });
+      P.toast(t.nombre + " ya puede volver a fichar.", 6000);
+      btn.classList.add("oculto");
       await recargar();
     } catch (e) { errorEn("tr-error", e.message); }
     P.ocupado(btn, false);
@@ -335,6 +349,7 @@
     $("#btn-guardar-trab").addEventListener("click", guardarTrabajador);
     $("#btn-cancelar-trab").addEventListener("click", () => $("#form-trab-caja").classList.add("oculto"));
     $("#btn-pin-trab").addEventListener("click", e => enlacePinTrabajador(e.currentTarget));
+    $("#btn-desbloquear-trab").addEventListener("click", e => desbloquearTrabajador(e.currentTarget));
     $("#btn-docs-pendientes").addEventListener("click", marcarPendientes);
     $("#btn-docs-alta").addEventListener("click", () => marcarDocs(A.catalogo.filter(d => d.paqueteAlta).map(d => d.id)));
     $("#btn-docs-ninguno").addEventListener("click", () => marcarDocs([]));
