@@ -17,7 +17,7 @@ window.CONFIG = {
   API_URL_PRUEBAS: "https://script.google.com/macros/s/AKfycbyF2rN-DXuZdQTYi_0ITGe57nQmAWoyCKo66YPlmtkP_F3rKQsR8aNNrn42UyWLG892hg/exec",
 
   // Versión de la web (se muestra en el pie y en las evidencias).
-  VERSION: "1.11.0"
+  VERSION: "1.12.0"
 };
 
 (function () {
