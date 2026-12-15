@@ -69,7 +69,8 @@
         <label class="check"><input type="checkbox" id="chk-leido"><span>He leído y comprendido este documento en su totalidad.</span></label>
         <label class="check" id="chk-acepto-caja"><input type="checkbox" id="chk-acepto"><span id="chk-acepto-texto">Acepto su contenido y firmo electrónicamente.</span></label>
         <div class="espacio"></div>
-        <div id="firma-panel"></div>
+        <p class="peq" id="firma-ayuda">Si quieres, dibuja tu firma en el recuadro. Es opcional: marcar las dos casillas y pulsar Firmar ya es tu firma electrónica, y el documento llevará tu nombre con la constancia de la aceptación.</p>
+        <div id="firma-panel" aria-describedby="firma-ayuda"></div>
         <div class="fila compacta" style="margin-top:8px">
           <button class="btn secundario peq" id="btn-firma-limpiar" type="button">Borrar firma</button>
         </div>
@@ -107,6 +108,6 @@
 
   <script src="config.js"></script>
   <script src="common.js?v=2"></script>
-  <script src="firmar.js?v=3"></script>
+  <script src="firmar.js?v=4"></script>
 </body>
 </html>

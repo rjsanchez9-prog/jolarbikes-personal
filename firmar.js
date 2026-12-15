@@ -127,7 +127,6 @@
     }
     if (!$("#chk-leido").checked) errores.push("Marca que has leído el documento.");
     if (!$("#chk-acepto").checked) errores.push("Marca la casilla de aceptación.");
-    if (estado.firma.vacia()) errores.push("Dibuja tu firma en el recuadro.");
     const cajaError = $("#doc-error");
     if (errores.length) { cajaError.innerHTML = errores.map(P.esc).join("<br>"); cajaError.classList.remove("oculto"); return; }
     cajaError.classList.add("oculto");
@@ -141,7 +140,8 @@
         docId: doc.id,
         instancia: doc.instancia || "",
         valores: valores,
-        firma: estado.firma.imagen(),
+        firma: estado.firma.vacia() ? "" : estado.firma.imagen(),
+        aceptado: true,
         evidencias: ev
       }, { timeoutMs: 120000 });
       P.toast("Firmado. Huella: " + (r.hash || "").slice(0, 12) + "…");
