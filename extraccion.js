@@ -9,9 +9,14 @@
 
   var MESES = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
   var UE = "AT|BE|BG|CY|CZ|DE|DK|EE|EL|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK";
-  var URL_PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
-  var URL_PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
-  var URL_TESSERACT = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+  // Librerías servidas desde la propia web (carpeta vendor/), con comprobación de integridad (SRI).
+  // pdf.js 3.11.174 (Mozilla) y Tesseract.js 5.1.1. Si se actualizan, recalcular las huellas:
+  //   openssl dgst -sha384 -binary archivo.js | openssl base64 -A
+  var URL_PDFJS = "vendor/pdf.min.js";
+  var SRI_PDFJS = "sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e";
+  var URL_PDFJS_WORKER = "vendor/pdf.worker.min.js";
+  var URL_TESSERACT = "vendor/tesseract.min.js";
+  var SRI_TESSERACT = "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F";
 
   // ---------- Utilidades ----------
   function r2(n) { return Math.round(n * 100) / 100; }
@@ -244,10 +249,11 @@
 
   // ---------- Carga de librerías y lectura del archivo ----------
   var cargadas = {};
-  function cargarScript(url) {
+  function cargarScript(url, integridad) {
     if (cargadas[url]) return cargadas[url];
     cargadas[url] = new Promise(function (ok, ko) {
-      var s = document.createElement("script"); s.src = url; s.onload = ok; s.onerror = function () { delete cargadas[url]; ko(new Error("No se pudo cargar el lector de documentos. Comprueba la conexión.")); };
+      var s = document.createElement("script"); s.src = url; s.onload = ok;
+      if (integridad) { s.integrity = integridad; s.crossOrigin = "anonymous"; } s.onerror = function () { delete cargadas[url]; ko(new Error("No se pudo cargar el lector de documentos. Comprueba la conexión.")); };
       document.head.appendChild(s);
     });
     return cargadas[url];
@@ -258,7 +264,7 @@
     return out;
   }
   async function textoDePdf(bytes, onProgreso) {
-    await cargarScript(URL_PDFJS);
+    await cargarScript(URL_PDFJS, SRI_PDFJS);
     root.pdfjsLib.GlobalWorkerOptions.workerSrc = URL_PDFJS_WORKER;
     var pdf = await root.pdfjsLib.getDocument({ data: bytes }).promise;
     var lineas = [];
@@ -279,7 +285,7 @@
     return { texto: lineas.join("\n"), pdf: pdf };
   }
   async function ocr(imagen, onProgreso) {
-    await cargarScript(URL_TESSERACT);
+    await cargarScript(URL_TESSERACT, SRI_TESSERACT);
     var r = await root.Tesseract.recognize(imagen, "spa", { logger: function (m) { if (m.status === "recognizing text" && onProgreso) onProgreso("Reconociendo texto " + Math.round(m.progress * 100) + " %"); else if (onProgreso && /loading/.test(m.status)) onProgreso("Preparando el lector (la primera vez tarda un poco)"); } });
     return r.data.text;
   }
