@@ -1791,7 +1791,7 @@
     const activos = await P.avisosActivos().catch(() => false);
     menuEmergente(btn, [
       { texto: activos ? "Quitar los avisos de este dispositivo" : "Recibir avisos en este dispositivo", icono: "movil", fn: () => cambiarAvisos(activos) },
-      { texto: "Administración clásica", icono: "tabla", href: "admin.html" },
+      { texto: "Administración clásica", icono: "tabla", href: "admin.html?clasico=1" },
       { texto: "Guía de administración", icono: "ayuda", href: "guia-administracion.html" },
       "-", { texto: "Salir", icono: "salir", clase: "peligro", fn: salir }
     ], S.email || "Sesión de administración");
