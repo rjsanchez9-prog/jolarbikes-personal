@@ -222,8 +222,19 @@
           <p class="peq" id="jo-totales"></p>
         </div>
         <div class="tarjeta">
+          <h2>Registro para la Inspección de Trabajo</h2>
+          <p class="peq">Descarga el registro completo de un periodo: cada fichaje tal como se guardó, las correcciones junto a los originales con su motivo, el resumen diario, los totales y una huella de seguridad que demuestra que no se ha alterado. Es lo que se entrega si lo pide la Inspección.</p>
+          <div class="fila">
+            <div class="campo"><label for="ji-desde">Desde</label><input type="date" id="ji-desde"></div>
+            <div class="campo"><label for="ji-hasta">Hasta</label><input type="date" id="ji-hasta"></div>
+            <div class="campo"><label for="ji-trab">Trabajador</label><select id="ji-trab"><option value="">Todos los trabajadores</option></select></div>
+          </div>
+          <div id="ji-error" class="aviso-caja error oculto"></div>
+          <button class="btn" id="btn-ji-descargar">Descargar registro para Inspección</button>
+        </div>
+        <div class="tarjeta">
           <h2>Añadir un registro manual (corrección)</h2>
-          <p class="peq">Los registros originales nunca se borran. La corrección queda anotada con su motivo y aparece como tal en el informe.</p>
+          <p class="peq">Los registros originales nunca se borran. La corrección queda anotada con su motivo y aparece como tal en el informe. El trabajador recibe un correo en el momento con la corrección y su motivo.</p>
           <div class="fila">
             <div class="campo"><label for="jm-trab">Trabajador</label><select id="jm-trab"></select></div>
             <div class="campo"><label for="jm-fecha">Fecha</label><input type="date" id="jm-fecha"></div>
@@ -260,6 +271,6 @@
 
   <script src="config.js?v=3"></script>
   <script src="common.js?v=2"></script>
-  <script src="admin.js?v=6"></script>
+  <script src="admin.js?v=7"></script>
 </body>
 </html>

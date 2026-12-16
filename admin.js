@@ -301,6 +301,9 @@
     const jo = $("#jo-trab"); const actual = jo.value; jo.innerHTML = ""; jo.appendChild(el("option", { value: "", text: "Todos los trabajadores" }));
     (A.resumen.trabajadores || []).forEach(t => jo.appendChild(el("option", { value: t.id, text: nombreCompleto(t) })));
     jo.value = actual;
+    const ji = $("#ji-trab"); const actualJi = ji.value; ji.innerHTML = ""; ji.appendChild(el("option", { value: "", text: "Todos los trabajadores" }));
+    (A.resumen.trabajadores || []).forEach(t => ji.appendChild(el("option", { value: t.id, text: nombreCompleto(t) })));
+    ji.value = actualJi;
     const docs = $("#en-docs"); docs.innerHTML = "";
     A.catalogo.forEach(d => {
       const input = el("input", { type: "checkbox", value: d.id, id: "en-doc-" + d.id });
@@ -445,6 +448,19 @@
     const a = el("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })), download: "jornada-" + $("#jo-mes").value + ".csv" });
     document.body.appendChild(a); a.click(); a.remove();
   }
+  async function descargarInspeccion(btn) {
+    errorEn("ji-error", "");
+    const desde = $("#ji-desde").value, hasta = $("#ji-hasta").value;
+    if (!desde || !hasta || desde > hasta) { errorEn("ji-error", "Indica el periodo: fecha de inicio y de fin."); return; }
+    btn.disabled = true;
+    try {
+      const r = await P.api("adminJornadaInspeccion", { sesion: A.sesion, desde: desde, hasta: hasta, trabajadorId: $("#ji-trab").value });
+      const a = el("a", { href: URL.createObjectURL(new Blob([r.csv], { type: "text/csv;charset=utf-8" })), download: r.nombre });
+      document.body.appendChild(a); a.click(); a.remove();
+      P.toast("Registro descargado: " + r.fichajes + " fichajes.");
+    } catch (e) { errorEn("ji-error", e.message); }
+    btn.disabled = false;
+  }
   async function guardarManual() {
     errorEn("jm-error", "");
     const d = { trabajadorId: $("#jm-trab").value, fecha: $("#jm-fecha").value, hora: $("#jm-hora").value, tipo: $("#jm-tipo").value, nota: $("#jm-nota").value.trim() };
@@ -496,6 +512,8 @@
     $("#btn-jo-cargar").addEventListener("click", cargarJornada);
     $("#btn-jo-csv").addEventListener("click", descargarCsv);
     $("#btn-jm-guardar").addEventListener("click", guardarManual);
+    $("#ji-desde").value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-01"; $("#ji-hasta").value = d.toISOString().slice(0, 10);
+    $("#btn-ji-descargar").addEventListener("click", e => descargarInspeccion(e.currentTarget));
     $("#btn-alertas").addEventListener("click", e => revisarAlertas(e.currentTarget));
     $("#ex-archivo").addEventListener("change", e => elegirArchivoEx(e.target));
     $("#btn-ex-leer").addEventListener("click", e => leerConIAEx(e.currentTarget));
