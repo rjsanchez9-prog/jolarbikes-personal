@@ -1,5 +1,6 @@
 /* Modo demostración del panel: simula el servidor con datos inventados y un reloj fijo
-   (miércoles 10 de febrero de 2027, 11:20). Solo se activa con ?demo=1. Ningún dato es real. */
+   (miércoles 10 de febrero de 2027, 11:20). Solo se activa con ?demo=1. Ningún dato es real.
+   Incluye la contabilidad (facturas, banco, bandeja, impuestos) con proveedores y clientes ficticios. */
 (function () {
   "use strict";
   var Q; try { Q = new URLSearchParams(location.search); } catch (e) { return; }
@@ -386,6 +387,213 @@
     claveAvisosMovil: function () { return { clave: "" }; }
   };
   var PDF_DEMO = "JVBERi0xLjQKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoKMiAwIG9iago8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PgplbmRvYmoKMyAwIG9iago8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCAzMDAgMTUwXS9Db250ZW50cyA0IDAgUi9SZXNvdXJjZXM8PC9Gb250PDwvRjEgNSAwIFI+Pj4+Pj4KZW5kb2JqCjQgMCBvYmoKPDwvTGVuZ3RoIDY1Pj4Kc3RyZWFtCkJUIC9GMSAxOCBUZiAyMCA3MCBUZCAoSW5mb3JtZSBkZSBkZW1vc3RyYWNpb24pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PC9UeXBlL0ZvbnQvU3VidHlwZS9UeXBlMS9CYXNlRm9udC9IZWx2ZXRpY2E+PgplbmRvYmoKdHJhaWxlcgo8PC9Sb290IDEgMCBSPj4KJSVFT0YK";
+
+  // ---------- Contabilidad (datos inventados: proveedores y clientes ficticios, ningún dato real) ----------
+  var trimDe = function (k) { k = String(k); return k.slice(0, 4) + "-T" + (Math.floor((+k.slice(5, 7) - 1) / 3) + 1); };
+  var r2 = function (n) { return Math.round((Number(n) || 0) * 100) / 100; };
+  var num = function (v) { if (typeof v === "number") return v; var s = String(v === undefined || v === null ? "" : v).replace(/[€\s]/g, ""); if (s.indexOf(",") >= 0 && s.indexOf(".") >= 0) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, ""); else if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", "."); var n = parseFloat(s); return isNaN(n) ? 0 : n; };
+  var fechaDemo = function (v) { if (!v) return ""; var s = String(v).trim(); var m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/); if (m) return (m[3].length === 2 ? "20" + m[3] : m[3]) + "-" + p2(+m[2]) + "-" + p2(+m[1]) + "T12:00:00.000Z"; m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[1] + "-" + m[2] + "-" + m[3] + "T12:00:00.000Z"; return ""; };
+  var CAT_GASTO = ["Compra de mercancía", "Recambios y taller", "Alquiler del local", "Suministros (luz, agua, gas)", "Telefonía e internet", "Seguros", "Gestoría y profesionales", "Publicidad y marketing", "Material de oficina", "Transporte y envíos", "Mantenimiento y reparaciones", "Software y cuotas", "Vehículo y combustible", "Comisiones bancarias", "Formación", "Otros gastos"];
+  var CAT_BANCO = ["Ingreso TPV / tarjeta", "Ingreso efectivo", "Bizum", "Financiación de clientes", "Nómina", "Seguridad Social", "Impuestos (AEAT)", "Comisión bancaria", "Préstamo o leasing", "Traspaso entre cuentas", "Devolución", "Otros"];
+  var terceros = [
+    { nif: "B10000001", nombre: "Bicicletas Sierra Sur S.L.", tipo: "PROVEEDOR", pais: "ES", alias: "sierra sur", categoriaDefecto: "Compra de mercancía", tipoDefecto: "NACIONAL", retencionDefecto: "", actualizado: iso("2027-01-05", "10:00") },
+    { nif: "A10000002", nombre: "Componentes Guadaíra S.A.", tipo: "PROVEEDOR", pais: "ES", alias: "guadaira", categoriaDefecto: "Recambios y taller", tipoDefecto: "NACIONAL", retencionDefecto: "", actualizado: iso("2027-01-08", "10:00") },
+    { nif: "DE123456789", nombre: "Transmisiones Nord GmbH", tipo: "PROVEEDOR", pais: "DE", alias: "nord gmbh, transmisiones nord", categoriaDefecto: "Compra de mercancía", tipoDefecto: "INTRACOMUNITARIA", retencionDefecto: "", actualizado: iso("2027-01-22", "10:00") },
+    { nif: "B10000003", nombre: "Neumáticos del Aljarafe S.L.", tipo: "PROVEEDOR", pais: "ES", alias: "aljarafe", categoriaDefecto: "Recambios y taller", tipoDefecto: "NACIONAL", retencionDefecto: "", actualizado: iso("2027-02-03", "10:00") },
+    { nif: "B10000004", nombre: "Inmuebles Plaza Nueva S.L.", tipo: "PROVEEDOR", pais: "ES", alias: "plaza nueva, alquiler", categoriaDefecto: "Alquiler del local", tipoDefecto: "ALQUILER", retencionDefecto: 19, actualizado: iso("2027-02-01", "10:00") },
+    { nif: "B10000005", nombre: "Asesoría Ejemplo S.L.P.", tipo: "PROVEEDOR", pais: "ES", alias: "asesoria ejemplo", categoriaDefecto: "Gestoría y profesionales", tipoDefecto: "PROFESIONAL", retencionDefecto: 15, actualizado: iso("2027-01-31", "10:00") },
+    { nif: "A10000006", nombre: "Energía Ejemplo S.A.", tipo: "PROVEEDOR", pais: "ES", alias: "energia ejemplo", categoriaDefecto: "Suministros (luz, agua, gas)", tipoDefecto: "NACIONAL", retencionDefecto: "", actualizado: iso("2027-01-15", "10:00") },
+    { nif: "B10000007", nombre: "Telecom Ejemplo S.L.", tipo: "PROVEEDOR", pais: "ES", alias: "telecom ejemplo", categoriaDefecto: "Telefonía e internet", tipoDefecto: "NACIONAL", retencionDefecto: "", actualizado: iso("2027-01-28", "10:00") },
+    { nif: "G10000008", nombre: "Club Ciclista Ejemplo", tipo: "CLIENTE", pais: "ES", alias: "club ciclista", categoriaDefecto: "", tipoDefecto: "", retencionDefecto: "", actualizado: iso("2027-01-14", "10:00") },
+    { nif: "B10000009", nombre: "Hotel Rural Ejemplo S.L.", tipo: "CLIENTE", pais: "ES", alias: "hotel rural", categoriaDefecto: "", tipoDefecto: "", retencionDefecto: "", actualizado: iso("2027-02-02", "10:00") }
+  ];
+  function facturaR(id, k, numF, nif, prov, tipo, cat, b21, c21, bEx, ret, estado, extra) {
+    var base = r2(b21 + (bEx || 0)), cuota = r2(c21 || 0), reten = r2(base * (ret || 0) / 100);
+    return Object.assign({ id: id, fecha: iso(k, "12:00"), numFactura: numF, nif: nif, proveedor: prov, tipo: tipo, categoria: cat, base21: b21, cuota21: cuota, base10: 0, cuota10: 0, base4: 0, cuota4: 0, baseExenta: bEx || 0, baseTotal: base, cuotaIVA: cuota, porcRetencion: ret || 0, retencion: reten, total: r2(base + cuota - reten), deducible: "SI", estado: estado, movimientoId: "", fechaPago: estado === "PAGADA" ? iso(k, "12:00") : "", archivoId: "demo-pdf", url: "https://ejemplo.es/doc-demo.pdf", trimestre: trimDe(k), notas: "", por: "administracion@ejemplo.es", origen: "MANUAL", registrado: iso(k, "18:00") }, extra || {});
+  }
+  var recibidas = [
+    facturaR("R1", "2027-01-05", "F-27/0012", "B10000001", "Bicicletas Sierra Sur S.L.", "NACIONAL", "Compra de mercancía", 4850, 1018.5, 0, 0, "PAGADA", { movimientoId: "B4", fechaPago: iso("2027-01-20", "12:00") }),
+    facturaR("R2", "2027-01-08", "2027-00341", "A10000002", "Componentes Guadaíra S.A.", "NACIONAL", "Recambios y taller", 1240, 260.4, 0, 0, "PAGADA", { movimientoId: "B3", fechaPago: iso("2027-01-12", "12:00") }),
+    facturaR("R3", "2027-01-01", "ALQ-01/27", "B10000004", "Inmuebles Plaza Nueva S.L.", "ALQUILER", "Alquiler del local", 900, 189, 0, 19, "PAGADA", { movimientoId: "B1", fechaPago: iso("2027-01-02", "12:00") }),
+    facturaR("R4", "2027-01-31", "A-2027-0107", "B10000005", "Asesoría Ejemplo S.L.P.", "PROFESIONAL", "Gestoría y profesionales", 180, 37.8, 0, 15, "PENDIENTE"),
+    facturaR("R5", "2027-01-22", "INV-2027-0288", "DE123456789", "Transmisiones Nord GmbH", "INTRACOMUNITARIA", "Compra de mercancía", 0, 0, 2310, 0, "PENDIENTE", { origen: "EMAIL" }),
+    facturaR("R6", "2027-02-01", "ALQ-02/27", "B10000004", "Inmuebles Plaza Nueva S.L.", "ALQUILER", "Alquiler del local", 900, 189, 0, 19, "PENDIENTE"),
+    facturaR("R7", "2027-02-03", "F-27/0188", "B10000003", "Neumáticos del Aljarafe S.L.", "NACIONAL", "Recambios y taller", 640, 134.4, 0, 0, "PENDIENTE", { archivoId: "", url: "", origen: "FOTO" }),
+    facturaR("R8", "2027-01-15", "L-2027-01", "A10000006", "Energía Ejemplo S.A.", "NACIONAL", "Suministros (luz, agua, gas)", 142.3, 29.88, 0, 0, "PAGADA", { movimientoId: "B6", origen: "EMAIL" }),
+    facturaR("R9", "2027-01-28", "T-0127", "B10000007", "Telecom Ejemplo S.L.", "NACIONAL", "Telefonía e internet", 49.5, 10.4, 0, 0, "PENDIENTE", { origen: "EMAIL" }),
+    facturaR("R10", "2026-12-10", "F-26/0931", "B10000001", "Bicicletas Sierra Sur S.L.", "NACIONAL", "Compra de mercancía", 3200, 672, 0, 0, "PAGADA"),
+    facturaR("R11", "2026-12-01", "ALQ-12/26", "B10000004", "Inmuebles Plaza Nueva S.L.", "ALQUILER", "Alquiler del local", 900, 189, 0, 19, "PAGADA"),
+    facturaR("R12", "2026-12-18", "2026-01211", "A10000002", "Componentes Guadaíra S.A.", "NACIONAL", "Recambios y taller", 410, 86.1, 0, 0, "PAGADA")
+  ];
+  function facturaE(id, k, numF, nif, cli, b21, c21, pago, estado, extra) {
+    return Object.assign({ id: id, fecha: iso(k, "12:00"), numFactura: numF, nif: nif, cliente: cli, tipo: "NACIONAL", base21: b21, cuota21: c21, base10: 0, cuota10: 0, base4: 0, cuota4: 0, baseExenta: 0, baseTotal: b21, cuotaIVA: c21, total: r2(b21 + c21), formaPago: pago, estado: estado, movimientoId: "", fechaCobro: estado === "COBRADA" ? iso(k, "12:00") : "", archivoId: "", url: "", trimestre: trimDe(k), notas: "", por: "administracion@ejemplo.es", origen: "IMPORT", hash: id, registrado: iso("2027-02-07", "19:00") }, extra || {});
+  }
+  var emitidas = [
+    facturaE("E1", "2027-01-03", "T-27-0001", "", "Cliente particular", 1239.67, 260.33, "TARJETA", "COBRADA"),
+    facturaE("E2", "2027-01-09", "T-27-0002", "", "Cliente particular", 70.25, 14.75, "EFECTIVO", "COBRADA"),
+    facturaE("E3", "2027-01-14", "F-27-0003", "G10000008", "Club Ciclista Ejemplo", 2066.12, 433.88, "TRANSFERENCIA", "COBRADA", { movimientoId: "B7" }),
+    facturaE("E4", "2027-01-21", "T-27-0004", "", "Cliente particular", 578.51, 121.49, "FINANCIACION", "COBRADA"),
+    facturaE("E5", "2027-01-27", "T-27-0005", "", "Cliente particular", 24.79, 5.21, "BIZUM", "COBRADA"),
+    facturaE("E6", "2027-02-02", "F-27-0006", "B10000009", "Hotel Rural Ejemplo S.L.", 991.74, 208.26, "TRANSFERENCIA", "PENDIENTE", { origen: "MANUAL" }),
+    facturaE("E7", "2027-02-06", "T-27-0007", "", "Cliente particular", 371.9, 78.1, "TARJETA", "COBRADA"),
+    facturaE("E8", "2027-02-09", "T-27-0008", "", "Cliente particular", 165.29, 34.71, "TARJETA", "COBRADA"),
+    facturaE("E9", "2026-12-20", "T-26-0412", "", "Cliente particular", 826.45, 173.55, "TARJETA", "COBRADA")
+  ];
+  function mov(id, k, concepto, importe, saldo, estado, extra) { return Object.assign({ id: id, fecha: iso(k, "12:00"), fechaValor: iso(k, "12:00"), concepto: concepto, importe: importe, saldo: saldo, categoria: "", estado: estado, docTipo: "", docIds: "", nota: "", hash: id, importado: iso("2027-02-09", "09:00") }, extra || {}); }
+  var banco = [
+    mov("B1", "2027-01-02", "RECIBO INMUEBLES PLAZA NUEVA SL ALQUILER ENERO", -918, 11482.3, "CASADO", { docTipo: "RECIBIDA", docIds: "R3" }),
+    mov("B2", "2027-01-05", "ABONO TPV COMERCIOS LIQUIDACION", 1487.3, 12969.6, "SIN_FACTURA", { categoria: "Ingreso TPV / tarjeta" }),
+    mov("B3", "2027-01-12", "TRANSFERENCIA A COMPONENTES GUADAIRA SA FRA 2027-00341", -1500.4, 11469.2, "CASADO", { docTipo: "RECIBIDA", docIds: "R2" }),
+    mov("B4", "2027-01-20", "TRANSFERENCIA A BICICLETAS SIERRA SUR SL F-27/0012", -5868.5, 5600.7, "CASADO", { docTipo: "RECIBIDA", docIds: "R1", nota: "Casado automáticamente" }),
+    mov("B5", "2027-01-16", "TRANSFERENCIA RECIBIDA CLUB CICLISTA EJEMPLO F-27-0003", 2500, 8100.7, "CASADO", { docTipo: "EMITIDA", docIds: "E3" }),
+    mov("B6", "2027-01-15", "RECIBO ENERGIA EJEMPLO SA CONTRATO 0001", -172.18, 11297.02, "CASADO", { docTipo: "RECIBIDA", docIds: "R8", nota: "Casado automáticamente" }),
+    mov("B7", "2027-01-29", "NOMINA ENERO", -1650, 6450.7, "SIN_FACTURA", { categoria: "Nómina" }),
+    mov("B8", "2027-01-30", "RECIBO TELECOM EJEMPLO SL", -59.9, 6390.8, "SIN_CASAR"),
+    mov("B9", "2027-02-02", "RECIBO INMUEBLES PLAZA NUEVA SL ALQUILER FEBRERO", -918, 5472.8, "SIN_CASAR"),
+    mov("B10", "2027-02-03", "COMISION MANTENIMIENTO CUENTA", -12.5, 5460.3, "SIN_CASAR"),
+    mov("B11", "2027-02-05", "ABONO TPV COMERCIOS LIQUIDACION", 2104.6, 7564.9, "SIN_CASAR"),
+    mov("B12", "2027-02-08", "TRANSFERENCIA SEPA TRANSMISIONES NORD GMBH INV-2027-0288", -2310, 5254.9, "SIN_CASAR"),
+    mov("B13", "2026-12-28", "ABONO TPV COMERCIOS LIQUIDACION", 1890.4, 12400.3, "SIN_FACTURA", { categoria: "Ingreso TPV / tarjeta" })
+  ];
+  var bandejaDocs = [
+    { id: "P1", fecha: iso("2027-02-09", "08:42"), origen: "EMAIL", remitente: "\"Componentes Guadaíra\" <facturacion@ejemplo.es>", asunto: "Factura 2027-00402", nombre: "Factura 2027-00402.pdf", archivoId: "demo-pdf", url: "https://ejemplo.es/doc-demo.pdf", estado: "PENDIENTE", facturaId: "", mensajeId: "m1" },
+    { id: "P2", fecha: iso("2027-02-08", "13:10"), origen: "FOTO", remitente: "administracion@ejemplo.es", asunto: "", nombre: "Ticket gasolinera.jpg", archivoId: "demo-pdf", url: "https://ejemplo.es/doc-demo.pdf", estado: "PENDIENTE", facturaId: "", mensajeId: "" },
+    { id: "P3", fecha: iso(HOY, "09:05"), origen: "EMAIL", remitente: "\"Neumáticos del Aljarafe\" <administracion@ejemplo.es>", asunto: "Su factura F-27/0201", nombre: "F-27-0201.pdf", archivoId: "demo-pdf", url: "https://ejemplo.es/doc-demo.pdf", estado: "PENDIENTE", facturaId: "", mensajeId: "m2" }
+  ];
+  var sumaC = function (l, k) { return r2(l.reduce(function (s, f) { return s + (Number(f[k]) || 0); }, 0)); };
+  function plazosDemo() {
+    var ahora = new RD(RD.now() + OFF), a = ahora.getFullYear();
+    var lista = [
+      { modelo: "303 / 349 / 115 / 111", periodo: a + "-T1", hasta: new RD(a, 3, 20), desde: new RD(a, 3, 1) }, { modelo: "303 / 349 / 115 / 111", periodo: a + "-T2", hasta: new RD(a, 6, 20), desde: new RD(a, 6, 1) },
+      { modelo: "303 / 349 / 115 / 111", periodo: a + "-T3", hasta: new RD(a, 9, 20), desde: new RD(a, 9, 1) }, { modelo: "303 / 349 / 115 / 111 (4T) y 390 / 180 / 190 (anual)", periodo: a + "-T4", hasta: new RD(a + 1, 0, 30), desde: new RD(a + 1, 0, 1) },
+      { modelo: "347 (operaciones con terceros)", periodo: String(a - 1), hasta: new RD(a, 1, 28), desde: new RD(a, 1, 1) }, { modelo: "303 / 349 / 115 / 111 (4T anterior) y 390 / 180 / 190", periodo: (a - 1) + "-T4", hasta: new RD(a, 0, 30), desde: new RD(a, 0, 1) }
+    ];
+    return lista.filter(function (p) { return p.hasta.getTime() >= ahora.getTime() - 86400000; }).sort(function (x, y) { return x.hasta - y.hasta; }).slice(0, 3).map(function (p) { return { modelo: p.modelo, periodo: p.periodo, desde: p.desde.toISOString(), hasta: p.hasta.toISOString(), dias: Math.ceil((p.hasta.getTime() - ahora.getTime()) / 86400000) }; });
+  }
+  function sugerenciasDemo(m) {
+    var abs = Math.abs(m.importe), lista = m.importe < 0 ? recibidas.filter(function (f) { return f.estado === "PENDIENTE"; }) : emitidas.filter(function (f) { return f.estado === "PENDIENTE"; });
+    var concepto = m.concepto.toLowerCase(), fm = new RD(m.fecha).getTime();
+    return lista.map(function (f) {
+      var puntos = 0, motivos = [], nombre = String(f.proveedor || f.cliente || "").toLowerCase();
+      if (r2(Math.abs(f.total - abs)) <= 0.01) { puntos += 60; motivos.push("mismo importe"); } else if (Math.abs(f.total - abs) / abs < 0.03) { puntos += 20; motivos.push("importe parecido"); }
+      if (nombre.split(/\s+/).some(function (w) { return w.length > 3 && concepto.indexOf(w.normalize("NFD").replace(/[̀-ͯ]/g, "")) >= 0; })) { puntos += 25; motivos.push("nombre en el concepto"); }
+      var t = terceros.filter(function (x) { return x.nif === f.nif; })[0];
+      if (t && t.alias && t.alias.split(",").some(function (a) { return a.trim() && concepto.indexOf(a.trim()) >= 0; })) { puntos += 30; motivos.push("alias del tercero"); }
+      var dias = Math.abs(new RD(f.fecha).getTime() - fm) / 86400000; if (dias <= 10) { puntos += 15; motivos.push("fecha cercana"); } else if (dias <= 45) puntos += 8; else if (dias > 120) puntos -= 15;
+      return { id: f.id, tipo: m.importe < 0 ? "RECIBIDA" : "EMITIDA", fecha: f.fecha, numFactura: f.numFactura, nombre: f.proveedor || f.cliente, total: f.total, puntos: puntos, motivos: motivos };
+    }).filter(function (s) { return s.puntos > 0; }).sort(function (a, b) { return b.puntos - a.puntos; });
+  }
+  function impuestosDemo(t) {
+    var rec = recibidas.filter(function (f) { return f.trimestre === t; }), emi = emitidas.filter(function (f) { return f.trimestre === t; });
+    var emiNac = emi.filter(function (f) { return f.tipo === "NACIONAL"; }), recDed = rec.filter(function (f) { return f.deducible !== "NO" && ["NACIONAL", "ALQUILER", "PROFESIONAL"].indexOf(f.tipo) >= 0; }), aic = rec.filter(function (f) { return f.tipo === "INTRACOMUNITARIA"; });
+    var baseAic = sumaC(aic, "baseTotal"), cuotaAic = r2(baseAic * 0.21);
+    var dev = { base21: sumaC(emiNac, "base21"), cuota21: sumaC(emiNac, "cuota21"), base10: sumaC(emiNac, "base10"), cuota10: sumaC(emiNac, "cuota10"), base4: 0, cuota4: 0, baseAic: baseAic, cuotaAic: cuotaAic }; dev.total = r2(dev.cuota21 + dev.cuota10 + cuotaAic);
+    var ded = { baseInterior: sumaC(recDed, "baseTotal"), cuotaInterior: sumaC(recDed, "cuotaIVA"), baseAic: baseAic, cuotaAic: cuotaAic, baseImportacion: 0, cuotaImportacion: 0 }; ded.total = r2(ded.cuotaInterior + cuotaAic);
+    var porNif = function (l) { var o = {}; l.forEach(function (f) { var k = f.nif || f.proveedor; o[k] = o[k] || { nif: f.nif, nombre: f.proveedor || f.cliente, base: 0, cuota: 0, retencion: 0, total: 0, n: 0 }; o[k].base = r2(o[k].base + f.baseTotal); o[k].cuota = r2(o[k].cuota + f.cuotaIVA); o[k].retencion = r2(o[k].retencion + (f.retencion || 0)); o[k].total = r2(o[k].total + f.total); o[k].n++; }); return Object.keys(o).map(function (k) { return o[k]; }); };
+    var alq = rec.filter(function (f) { return f.tipo === "ALQUILER"; }), prof = rec.filter(function (f) { return f.tipo === "PROFESIONAL"; });
+    var anio = t.slice(0, 4), acum = {};
+    var acumula = function (l, clave) { l.forEach(function (f) { if (f.trimestre.indexOf(anio + "-") !== 0 || !f.nif || ["NACIONAL", "SIN_IVA"].indexOf(f.tipo) < 0) return; var k = clave + "|" + f.nif; acum[k] = acum[k] || { clave: clave, nif: f.nif, nombre: f.proveedor || f.cliente, total: 0, T1: 0, T2: 0, T3: 0, T4: 0 }; var q = f.trimestre.split("-")[1]; acum[k].total = r2(acum[k].total + f.total); acum[k][q] = r2(acum[k][q] + f.total); }); };
+    acumula(recibidas, "A (compras)"); acumula(emitidas, "B (ventas)");
+    var m347 = Object.keys(acum).map(function (k) { return acum[k]; }).filter(function (x) { return x.total > 3005.06; }).sort(function (a, b) { return b.total - a.total; });
+    return { trimestre: t, m303: { devengado: dev, deducible: ded, resultado: r2(dev.total - ded.total), ventasExentas: sumaC(emi.filter(function (f) { return f.tipo !== "NACIONAL"; }), "baseTotal") }, m349: { adquisiciones: porNif(aic).map(function (x) { return { nif: x.nif, nombre: x.nombre, base: x.base, n: x.n }; }), entregas: [] }, m115: { perceptores: porNif(alq), base: sumaC(alq, "baseTotal"), retencion: sumaC(alq, "retencion") }, m111: { perceptores: porNif(prof), base: sumaC(prof, "baseTotal"), retencion: sumaC(prof, "retencion") }, m347: m347, umbral347: 3005.06,
+      pendientes: { recibidasSinArchivo: rec.filter(function (f) { return !f.archivoId; }).length, recibidasSinNif: rec.filter(function (f) { return !f.nif; }).length, bancoSinCasar: banco.filter(function (b) { return b.estado === "SIN_CASAR" && trimDe(b.fecha) === t; }).length }, nRecibidas: rec.length, nEmitidas: emi.length };
+  }
+  function importesDemo(f, esRecibida) {
+    var tipo = String(f.tipo || "NACIONAL").toUpperCase(), sinCuota = ["INTRACOMUNITARIA", "SIN_IVA", "EXENTA", "EXPORTACION"].indexOf(tipo) >= 0;
+    var b21 = r2(num(f.base21)), b10 = r2(num(f.base10)), b4 = r2(num(f.base4)), bx = r2(num(f.baseExenta));
+    var c21 = sinCuota ? 0 : r2(f.cuota21 !== undefined && f.cuota21 !== "" ? num(f.cuota21) : b21 * 0.21), c10 = sinCuota ? 0 : r2(f.cuota10 !== undefined && f.cuota10 !== "" ? num(f.cuota10) : b10 * 0.1), c4 = sinCuota ? 0 : r2(f.cuota4 !== undefined && f.cuota4 !== "" ? num(f.cuota4) : b4 * 0.04);
+    var base = r2(b21 + b10 + b4 + bx), cuota = r2(c21 + c10 + c4), porc = esRecibida ? r2(num(f.porcRetencion)) : 0, ret = r2(base * porc / 100);
+    var total = num(f.total) ? r2(num(f.total)) : r2(base + cuota - ret);
+    return { base21: b21, cuota21: c21, base10: b10, cuota10: c10, base4: b4, cuota4: c4, baseExenta: bx, baseTotal: base, cuotaIVA: cuota, porcRetencion: porc, retencion: ret, total: total, descuadre: r2(Math.abs(total - (base + cuota - ret))) };
+  }
+  var CONTA = {
+    contaResumen: function (d) {
+      var t = d.trimestre || trimDe(HOY), recT = recibidas.filter(function (f) { return f.trimestre === t; }), emiT = emitidas.filter(function (f) { return f.trimestre === t; }), banT = banco.filter(function (b) { return trimDe(b.fecha) === t; });
+      return { trimestre: t, trimestres: ["2027-T1", "2026-T4", "2026-T3", "2026-T2", "2026-T1", "2025-T4", "2025-T3", "2025-T2"],
+        recibidas: { n: recT.length, total: sumaC(recT, "total"), base: sumaC(recT, "baseTotal"), iva: sumaC(recT, "cuotaIVA"), pendientesPago: recT.filter(function (f) { return f.estado === "PENDIENTE"; }).length },
+        emitidas: { n: emiT.length, total: sumaC(emiT, "total"), base: sumaC(emiT, "baseTotal"), iva: sumaC(emiT, "cuotaIVA"), pendientesCobro: emiT.filter(function (f) { return f.estado === "PENDIENTE"; }).length },
+        banco: { n: banT.length, sinCasar: banT.filter(function (b) { return b.estado === "SIN_CASAR"; }).length, ultimaFecha: banco.map(function (b) { return b.fecha; }).sort().reverse()[0] || "" },
+        bandeja: bandejaDocs.filter(function (b) { return b.estado === "PENDIENTE"; }).length, plazos: plazosDemo(),
+        categoriasGasto: CAT_GASTO, categoriasBanco: CAT_BANCO, tiposRecibida: ["NACIONAL", "INTRACOMUNITARIA", "IMPORTACION", "ALQUILER", "PROFESIONAL", "SIN_IVA"], tiposEmitida: ["NACIONAL", "INTRACOMUNITARIA", "EXPORTACION", "EXENTA"], formasPago: ["TARJETA", "EFECTIVO", "TRANSFERENCIA", "BIZUM", "FINANCIACION", "OTRO"],
+        ia: { disponible: true, modelo: "demo", usoMes: { docs: 6, tokensEntrada: 0, tokensSalida: 0, costeUSD: 0.42 } }, gestoriaEmail: "gestoria@ejemplo.es", gestoria: "Asesoría Ejemplo", etiquetaGmail: "Facturas" };
+    },
+    contaListar: function (d) {
+      var tablas = { Recibidas: recibidas, Emitidas: emitidas, Banco: banco, Bandeja: bandejaDocs, Terceros: terceros };
+      var filas = tablas[d.tabla]; if (!filas) throw new Error("Tabla no válida.");
+      if (d.trimestre && d.tabla !== "Terceros" && d.tabla !== "Bandeja") filas = filas.filter(function (f) { return d.tabla === "Banco" ? trimDe(f.fecha) === d.trimestre : f.trimestre === d.trimestre; });
+      if (d.estado) filas = filas.filter(function (f) { return f.estado === d.estado; });
+      if (d.texto) { var q = String(d.texto).toLowerCase(); filas = filas.filter(function (f) { return Object.keys(f).some(function (k) { return String(f[k]).toLowerCase().indexOf(q) >= 0; }); }); }
+      filas = filas.slice().sort(function (a, b) { return String(a.fecha || a.actualizado) < String(b.fecha || b.actualizado) ? 1 : -1; }).slice(0, Number(d.limite || 400));
+      return { filas: filas, total: filas.length };
+    },
+    contaGuardarRecibida: function (d) {
+      var f = d.factura || {}, fecha = fechaDemo(f.fecha); if (!fecha) throw new Error("Falta la fecha de la factura."); if (!String(f.proveedor || "").trim()) throw new Error("Falta el nombre del proveedor.");
+      var imp = importesDemo(f, true); if (!imp.baseTotal && !imp.total) throw new Error("Indica al menos la base imponible o el total."); if (imp.descuadre > 0.05) throw new Error("El total no cuadra con bases, IVA y retención (diferencia " + imp.descuadre + " €). Revisa los importes.");
+      var ex = f.id ? recibidas.filter(function (r) { return r.id === f.id; })[0] : null;
+      var fila = Object.assign(ex || { id: id("R"), estado: f.estado === "PAGADA" ? "PAGADA" : "PENDIENTE", fechaPago: f.estado === "PAGADA" ? fecha : "", movimientoId: "", origen: f.bandejaId ? "EMAIL" : (f.archivo && /^image/.test(f.archivo.tipo || "") ? "FOTO" : "MANUAL"), registrado: new RD().toISOString(), por: "administracion@ejemplo.es", archivoId: "", url: "" }, { fecha: fecha, numFactura: String(f.numFactura || ""), nif: String(f.nif || "").toUpperCase().replace(/[\s\-.]/g, ""), proveedor: String(f.proveedor).trim(), tipo: f.tipo || "NACIONAL", categoria: f.categoria || "Otros gastos", deducible: f.deducible === "NO" ? "NO" : "SI", trimestre: trimDe(fecha), notas: String(f.notas || "") }, imp);
+      if (ex) { fila.estado = f.estado === "PAGADA" ? "PAGADA" : "PENDIENTE"; }
+      if (f.archivo && f.archivo.base64 || f.bandejaId) { fila.archivoId = "demo-pdf"; fila.url = "https://ejemplo.es/doc-demo.pdf"; }
+      if (!ex) recibidas.unshift(fila);
+      if (f.bandejaId) bandejaDocs.forEach(function (b) { if (b.id === f.bandejaId) { b.estado = "REGISTRADA"; b.facturaId = fila.id; } });
+      if (fila.nif && !terceros.some(function (t) { return t.nif === fila.nif; })) terceros.push({ nif: fila.nif, nombre: fila.proveedor, tipo: "PROVEEDOR", pais: "ES", alias: "", categoriaDefecto: fila.categoria, tipoDefecto: fila.tipo, retencionDefecto: imp.porcRetencion || "", actualizado: new RD().toISOString() });
+      return { id: fila.id, total: imp.total, url: fila.url };
+    },
+    contaGuardarEmitida: function (d) {
+      var f = d.factura || {}, fecha = fechaDemo(f.fecha); if (!fecha) throw new Error("Falta la fecha."); var imp = importesDemo(f, false); if (!imp.total) throw new Error("Falta el total.");
+      var fila = Object.assign({ id: id("E"), fecha: fecha, numFactura: String(f.numFactura || ""), nif: String(f.nif || "").toUpperCase(), cliente: String(f.cliente || "Cliente particular"), tipo: f.tipo || "NACIONAL", formaPago: f.formaPago || "OTRO", estado: f.estado === "PENDIENTE" ? "PENDIENTE" : "COBRADA", fechaCobro: f.estado === "PENDIENTE" ? "" : fecha, movimientoId: "", archivoId: "", url: "", trimestre: trimDe(fecha), notas: "", por: "administracion@ejemplo.es", origen: "MANUAL", registrado: new RD().toISOString() }, imp);
+      emitidas.unshift(fila); return { id: fila.id, total: imp.total };
+    },
+    contaImportarEmitidas: function (d) {
+      var n = 0, dup = 0, errores = [];
+      (d.filas || []).forEach(function (f, i) { var fecha = fechaDemo(f.fecha); if (!fecha) { errores.push("Fila " + (i + 1) + ": fecha no válida."); return; } var total = r2(num(f.total)); if (!total) { errores.push("Fila " + (i + 1) + ": total vacío."); return; } if (emitidas.some(function (e) { return e.numFactura === String(f.numFactura || "").trim() && e.fecha === fecha; })) { dup++; return; } if (!(num(f.base21) || num(f.base10) || num(f.baseExenta))) { var iva = Number(d.ivaPorDefecto || 21), base = r2(total / (1 + iva / 100)); f["base" + iva] = base; f["cuota" + iva] = r2(total - base); if (!iva) f.baseExenta = total; } var imp = importesDemo(f, false); imp.total = total; emitidas.unshift(Object.assign({ id: id("E"), fecha: fecha, numFactura: String(f.numFactura || "").trim(), nif: String(f.nif || "").toUpperCase(), cliente: String(f.cliente || "Cliente particular"), tipo: "NACIONAL", formaPago: String(f.formaPago || "OTRO").toUpperCase(), estado: "COBRADA", fechaCobro: fecha, movimientoId: "", archivoId: "", url: "", trimestre: trimDe(fecha), notas: "", por: "", origen: "IMPORT", registrado: new RD().toISOString() }, imp)); n++; });
+      return { importadas: n, duplicadas: dup, errores: errores.slice(0, 20) };
+    },
+    contaImportarBanco: function (d) {
+      var n = 0, dup = 0, errores = [];
+      (d.filas || []).forEach(function (f, i) { var fecha = fechaDemo(f.fecha); if (!fecha) { errores.push("Fila " + (i + 1) + ": fecha no válida."); return; } var importe = r2(num(f.importe)); if (!importe) { dup++; return; } var concepto = String(f.concepto || "").trim(); if (banco.some(function (b) { return b.fecha === fecha && b.concepto.toLowerCase() === concepto.toLowerCase() && b.importe === importe; })) { dup++; return; } banco.unshift(mov(id("B"), fecha.slice(0, 10), concepto, importe, f.saldo === undefined || f.saldo === "" ? "" : r2(num(f.saldo)), "SIN_CASAR")); n++; });
+      var auto = 0;
+      banco.filter(function (b) { return b.estado === "SIN_CASAR"; }).forEach(function (b) { var s = sugerenciasDemo(b); if (s.length && s[0].puntos >= 85 && !(s[1] && s[1].puntos >= 85)) { CONTA.contaCasar({ movimientoId: b.id, docTipo: s[0].tipo, docIds: [s[0].id] }); b.nota = "Casado automáticamente"; auto++; } });
+      return { importados: n, duplicados: dup, errores: errores.slice(0, 20), casadosAutomaticamente: auto };
+    },
+    contaSugerencias: function (d) { var m = banco.filter(function (b) { return b.id === d.movimientoId; })[0]; if (!m) throw new Error("Movimiento no encontrado."); return { movimiento: m, sugerencias: sugerenciasDemo(m).slice(0, 12) }; },
+    contaCasar: function (d) {
+      var m = banco.filter(function (b) { return b.id === d.movimientoId; })[0]; if (!m) throw new Error("Movimiento no encontrado.");
+      var ids = (d.docIds || []).map(String); if (!ids.length) throw new Error("Selecciona al menos una factura.");
+      var lista = d.docTipo === "EMITIDA" ? emitidas : recibidas, filas = lista.filter(function (f) { return ids.indexOf(f.id) >= 0; });
+      var suma = r2(filas.reduce(function (s, f) { return s + f.total; }, 0)), dif = r2(Math.abs(Math.abs(m.importe) - suma));
+      if (dif > 0.05 && !d.forzar) throw new Error("La suma de las facturas (" + suma + " €) no coincide con el movimiento (" + Math.abs(m.importe) + " €). Marca «casar aunque no cuadre» si es correcto.");
+      m.estado = "CASADO"; m.docTipo = d.docTipo === "EMITIDA" ? "EMITIDA" : "RECIBIDA"; m.docIds = ids.join(","); if (dif > 0.05) m.nota = "Diferencia " + dif + " €";
+      filas.forEach(function (f) { f.estado = d.docTipo === "EMITIDA" ? "COBRADA" : "PAGADA"; f.movimientoId = m.id; if (d.docTipo === "EMITIDA") f.fechaCobro = m.fecha; else f.fechaPago = m.fecha; });
+      return { casadas: filas.length, diferencia: dif };
+    },
+    contaDescasar: function (d) {
+      var m = banco.filter(function (b) { return b.id === d.movimientoId; })[0]; if (!m) throw new Error("Movimiento no encontrado.");
+      var lista = m.docTipo === "EMITIDA" ? emitidas : recibidas; String(m.docIds || "").split(",").forEach(function (idd) { lista.forEach(function (f) { if (f.id === idd) { f.estado = "PENDIENTE"; f.movimientoId = ""; f.fechaPago = ""; f.fechaCobro = ""; } }); });
+      m.estado = "SIN_CASAR"; m.docTipo = ""; m.docIds = ""; m.categoria = ""; m.nota = ""; return {};
+    },
+    contaClasificarMovimiento: function (d) {
+      var m = banco.filter(function (b) { return b.id === d.movimientoId; })[0]; if (!m) throw new Error("Movimiento no encontrado."); if (!d.categoria) throw new Error("Indica la categoría.");
+      m.estado = "SIN_FACTURA"; m.categoria = d.categoria; m.nota = d.nota || ""; var n = 0;
+      if (d.aplicarSimilares) { var clave = m.concepto.toLowerCase().replace(/[0-9]/g, "").trim(); banco.forEach(function (b) { if (b.id !== m.id && b.estado === "SIN_CASAR" && Math.sign(b.importe) === Math.sign(m.importe) && b.concepto.toLowerCase().replace(/[0-9]/g, "").trim() === clave) { b.estado = "SIN_FACTURA"; b.categoria = d.categoria; n++; } }); return { similares: n }; }
+      return {};
+    },
+    contaEstadoFactura: function (d) {
+      var lista = d.tipo === "EMITIDA" ? emitidas : recibidas, i = lista.findIndex(function (f) { return f.id === d.id; }); if (i < 0) throw new Error("Factura no encontrada.");
+      if (d.borrar) { if (lista[i].movimientoId) throw new Error("Deshaz primero la conciliación del movimiento bancario."); lista.splice(i, 1); return { borrada: true }; }
+      var f = lista[i], est = String(d.estado || "").toUpperCase();
+      if (d.tipo === "EMITIDA") { f.estado = est === "PENDIENTE" ? "PENDIENTE" : "COBRADA"; f.fechaCobro = est === "PENDIENTE" ? "" : new RD().toISOString(); } else { f.estado = est === "PENDIENTE" ? "PENDIENTE" : "PAGADA"; f.fechaPago = est === "PENDIENTE" ? "" : new RD().toISOString(); }
+      return {};
+    },
+    contaSubirBandeja: function (d) { if (!d.archivo || !d.archivo.base64) throw new Error("Falta el archivo."); var b = { id: id("P"), fecha: new RD().toISOString(), origen: "FOTO", remitente: "administracion@ejemplo.es", asunto: "", nombre: String(d.nombre || "documento"), archivoId: "demo-pdf", url: "https://ejemplo.es/doc-demo.pdf", estado: "PENDIENTE", facturaId: "", mensajeId: "" }; bandejaDocs.unshift(b); return { id: b.id, url: b.url }; },
+    contaBandejaDescartar: function (d) { bandejaDocs.forEach(function (b) { if (b.id === d.id) b.estado = "DESCARTADA"; }); return {}; },
+    contaBandejaRevisarCorreo: function () { bandejaDocs.unshift({ id: id("P"), fecha: new RD().toISOString(), origen: "EMAIL", remitente: "\"Energía Ejemplo\" <facturas@ejemplo.es>", asunto: "Factura L-2027-02", nombre: "L-2027-02.pdf", archivoId: "demo-pdf", url: "https://ejemplo.es/doc-demo.pdf", estado: "PENDIENTE", facturaId: "", mensajeId: "m" + nId }); return { nuevas: 1 }; },
+    contaArchivo: function () { return { nombre: "documento-demo.pdf", tipo: "application/pdf", base64: PDF_DEMO, url: "https://ejemplo.es/doc-demo.pdf" }; },
+    contaLeerIA: function () { return { datos: { legible: true, tipoDocumento: "Factura completa", fecha: "2027-02-09", numFactura: "2027-00402", proveedor: "Componentes Guadaíra S.A.", nif: "A10000002", moneda: "EUR", tipo: "NACIONAL", categoria: "Recambios y taller", base21: 318.2, cuota21: 66.82, base10: null, cuota10: null, base4: null, cuota4: null, baseExenta: null, porcRetencion: null, total: 385.02, dudas: ["numFactura"], notas: "Lectura de demostración: los datos son inventados." } }; },
+    contaTerceroGuardar: function (d) { var t = d.tercero || {}, nif = String(t.nif || "").toUpperCase().replace(/[\s\-.]/g, ""); var ex = terceros.filter(function (x) { return nif ? x.nif === nif : x.nombre.toLowerCase() === String(t.nombre || "").toLowerCase(); })[0]; var datos = { nif: nif, nombre: String(t.nombre || "").trim(), tipo: t.tipo || "PROVEEDOR", pais: t.pais || "ES", alias: String(t.alias || ""), categoriaDefecto: t.categoriaDefecto || "", tipoDefecto: t.tipoDefecto || "", retencionDefecto: t.retencionDefecto || "", actualizado: new RD().toISOString() }; if (ex) Object.assign(ex, datos); else terceros.push(datos); return {}; },
+    contaImpuestos: function (d) { return impuestosDemo(d.trimestre || trimDe(HOY)); },
+    contaPaquete: function (d) { var t = d.trimestre || trimDe(HOY); return { hojaUrl: "https://ejemplo.es/hoja-demo", excelUrl: "https://ejemplo.es/paquete-demo.xlsx", carpetaUrl: "https://ejemplo.es/carpeta-demo", enviadoA: d.enviar ? "gestoria@ejemplo.es,administracion@ejemplo.es" : "", resultado303: impuestosDemo(t).m303.resultado }; }
+  };
+  Object.keys(CONTA).forEach(function (k) { A[k] = CONTA[k]; });
 
   // ---------- Sustitución de fetch ----------
   var fetchReal = window.fetch;

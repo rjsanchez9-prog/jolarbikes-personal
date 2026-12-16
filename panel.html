@@ -7,7 +7,7 @@
   <title>Panel de administración · Portal del personal</title>
   <link rel="icon" href="assets/favicon.png">
   <link rel="stylesheet" href="styles.css?v=5">
-  <link rel="stylesheet" href="panel.css?v=5">
+  <link rel="stylesheet" href="panel.css?v=6">
 </head>
 <body class="panel">
   <!-- Iconos de línea propios (SVG), sin librerías externas -->
@@ -53,6 +53,15 @@
       <symbol id="i-tabla" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/></symbol>
       <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
       <symbol id="i-movil" viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="17" rx="2"/><path d="M11 17.5h2"/></symbol>
+      <symbol id="i-banco" viewBox="0 0 24 24"><path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M5.5 9.5v8M10 9.5v8M14 9.5v8M18.5 9.5v8M3.5 17.5h17M3.5 20h17"/></symbol>
+      <symbol id="i-factura" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z"/><path d="M9 8h6M9 11.5h6M9 15h3"/></symbol>
+      <symbol id="i-euro" viewBox="0 0 24 24"><path d="M17.5 6.8A6.5 6.5 0 0 0 7 12a6.5 6.5 0 0 0 10.5 5.2"/><path d="M4 10.5h9M4 13.5h9"/></symbol>
+      <symbol id="i-bandeja" viewBox="0 0 24 24"><path d="M5.5 5.5h13l2 7v6a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-6z"/><path d="M3.5 12.5h5l1.5 2.5h4l1.5-2.5h5"/></symbol>
+      <symbol id="i-camara" viewBox="0 0 24 24"><path d="M4 8.5h3l1.5-2.5h7L17 8.5h3v10H4z"/><circle cx="12" cy="13.5" r="3"/></symbol>
+      <symbol id="i-porcentaje" viewBox="0 0 24 24"><path d="M18 6 6 18"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></symbol>
+      <symbol id="i-chispa" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></symbol>
+      <symbol id="i-paquete" viewBox="0 0 24 24"><path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5 12 11.5l8.5-4M12 11.5v9"/></symbol>
+      <symbol id="i-archivo" viewBox="0 0 24 24"><path d="M4 6.5a1.5 1.5 0 0 1 1.5-1.5H10l2 2h6.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/></symbol>
     </defs>
   </svg>
 
@@ -92,10 +101,22 @@
         <a href="#ausencias" data-vista="ausencias"><svg class="ico"><use href="#i-ausencias"/></svg><span class="texto">Ausencias</span><span class="insignia vacia" data-insignia="ausencias"></span></a>
         <a href="#documentos" data-vista="documentos"><svg class="ico"><use href="#i-documentos"/></svg><span class="texto">Documentos</span><span class="insignia vacia" data-insignia="documentos"></span></a>
         <a href="#informes" data-vista="informes"><svg class="ico"><use href="#i-informes"/></svg><span class="texto">Informes</span><span class="insignia vacia" data-insignia="informes"></span></a>
+        <div class="grupo" id="grupo-conta">
+          <a href="#contabilidad" data-vista="contabilidad" class="grupo-cab"><svg class="ico"><use href="#i-contabilidad"/></svg><span class="texto">Contabilidad</span><span class="insignia vacia" data-insignia="contabilidad"></span></a>
+          <div class="grupo-sub" id="menu-conta" aria-label="Apartados de contabilidad">
+            <a href="#contabilidad/resumen" data-seccion="resumen"><span class="texto">Resumen</span></a>
+            <a href="#contabilidad/recibidas" data-seccion="recibidas"><span class="texto">Facturas recibidas</span><span class="insignia vacia" data-insignia="conta-recibidas"></span></a>
+            <a href="#contabilidad/emitidas" data-seccion="emitidas"><span class="texto">Facturas emitidas</span></a>
+            <a href="#contabilidad/banco" data-seccion="banco"><span class="texto">Banco</span><span class="insignia vacia" data-insignia="conta-banco"></span></a>
+            <a href="#contabilidad/bandeja" data-seccion="bandeja"><span class="texto">Bandeja</span><span class="insignia vacia" data-insignia="conta-bandeja"></span></a>
+            <a href="#contabilidad/impuestos" data-seccion="impuestos"><span class="texto">Impuestos y gestoría</span></a>
+            <a href="#contabilidad/terceros" data-seccion="terceros"><span class="texto">Proveedores y clientes</span></a>
+            <a href="contabilidad.html" id="menu-contabilidad" class="clasica"><span class="texto">Versión clásica</span></a>
+          </div>
+        </div>
       </nav>
       <nav class="pie-menu" aria-label="Otros">
         <a href="#organizacion" data-vista="organizacion" id="menu-org"><svg class="ico"><use href="#i-organizacion"/></svg><span class="texto">Organización</span></a>
-        <a href="contabilidad.html" id="menu-contabilidad"><svg class="ico"><use href="#i-contabilidad"/></svg><span class="texto">Contabilidad</span></a>
         <button type="button" id="btn-salir"><svg class="ico"><use href="#i-salir"/></svg><span class="texto">Salir</span></button>
         <div class="version" id="version"></div>
       </nav>
@@ -128,6 +149,7 @@
         <section class="vista" id="v-documentos" data-vista="documentos" aria-label="Documentos"></section>
         <section class="vista" id="v-informes" data-vista="informes" aria-label="Informes"></section>
         <section class="vista" id="v-organizacion" data-vista="organizacion" aria-label="Organización"></section>
+        <section class="vista" id="v-contabilidad" data-vista="contabilidad" aria-label="Contabilidad"></section>
       </main>
     </div>
   </div>
@@ -152,9 +174,12 @@
     <div class="botones"><button class="btn secundario" id="dialogo-no" type="button">Cancelar</button><button class="btn" id="dialogo-si" type="button">Aceptar</button></div>
   </dialog>
 
+  <script src="vendor/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
   <script src="config.js?v=6"></script>
-  <script src="panel-demo.js?v=2"></script>
+  <script src="panel-demo.js?v=3"></script>
   <script src="common.js?v=5"></script>
+  <script src="extraccion.js?v=5"></script>
   <script src="panel.js?v=6"></script>
+  <script src="panel-contabilidad.js?v=6"></script>
 </body>
 </html>
