@@ -262,7 +262,7 @@
     const vista = $("#v-" + h[0]) ? h[0] : "inicio";
     if (vista === "organizacion" && !global()) { ir("inicio"); return; }
     cerrarMenu();
-    $$("#menu a, nav.pie a").forEach(a => { const act = a.dataset.vista === vista; a.classList.toggle("activa", act); if (act) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    $$("#menu a, nav.pie-menu a").forEach(a => { const act = a.dataset.vista === vista; a.classList.toggle("activa", act); if (act) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $$(".vista").forEach(v => v.classList.toggle("activa", v.dataset.vista === vista));
     clearInterval(S.timerHoy);
     S.vista = vista;
