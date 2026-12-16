@@ -1,0 +1,108 @@
+/* Marcas: identidad visual por empresa (colores, logotipo, nombre, tipografía y favicon).
+   Sirve para que la misma web se presente con la marca de cada empresa cliente.
+   - "jolar" es la marca por defecto: no cambia nada de styles.css ni de panel.css.
+   - La marca se elige con ?marca=codigo (se recuerda en este navegador, como ?empresa=) y se quita
+     con ?marca=principal. En la demostración, ?demo=bikephy aplica la marca solo para esa carga,
+     sin recordarla, para que el panel real no cambie de aspecto después de ver una demo.
+   Se carga en <head>, antes de pintar la página, para que no se vea ni un instante el color de otra marca. */
+(function () {
+  "use strict";
+  var MARCAS = {
+    jolar: { id: "jolar", nombre: "Probikes Morón" },
+    bikephy: {
+      id: "bikephy",
+      nombre: "Bike Philosophy",
+      logo: "assets/marcas/bikephy/logo.png",
+      favicon: "assets/marcas/bikephy/favicon.png",
+      logoCuadrado: true,
+      fuente: { familia: "Nunito Sans", archivo: "assets/fonts/NunitoSans-latin.woff2", pesos: "400 900" },
+      // Colores de la marca: verde principal, negro, gris; el rojo de acento solo en chips de aviso o error.
+      // Los grises y verdes de texto son versiones más oscuras para que el texto pequeño siga siendo legible (contraste AA).
+      colores: {
+        "--rojo": "#67AF23",          // principal (botones, menú activo, enlaces de acción)
+        "--rojo-oscuro": "#4F8A18",   // hover del principal
+        "--naranja": "#070201",       // contorno del foco y cajas informativas
+        "--amarillo": "#EC3024",
+        "--negro": "#070201",         // menú lateral y fondos oscuros
+        "--tinta": "#070201",
+        "--gris": "#66676A",          // texto secundario (derivado del gris #9C9DA0 de la marca)
+        "--gris-claro": "#E6E7E8",
+        "--crema": "#EEF6E6",
+        "--fondo": "#F4F5F4",
+        "--ok": "#2F7A14",
+        "--ok-fondo": "#EAF5E3",
+        "--error": "#C4271D",         // texto de error (rojo de acento oscurecido para que se lea)
+        "--error-fondo": "#FDE9E7",
+        "--sombra": "0 6px 24px rgba(7, 2, 1, 0.08)"
+      },
+      // Reglas que en las hojas de estilo llevan el color de Jolar escrito a mano.
+      css: [
+        "a, .tarjeta .enlace-ver, .btn.fantasma, .cajon .pestanas-cajon button.activa { color: #3F7A10; }",
+        ".btn.fantasma { border-color: #67AF23; }",
+        ".btn { color: #070201; }",
+        ".btn.ok, .btn.aviso, .btn.secundario.ok { color: #fff; }",
+        ".lateral nav a.activa { background: rgba(103, 175, 35, 0.2); }",
+        ".insignia { background: #EC3024; }",
+        ".subpestanas button.activa .insignia { background: #fff; color: #EC3024; }",
+        ".quien .avatar, .avatar-peq.c0 { background: #4F8A18; }",
+        ".linea-tiempo .lt-teo { background: #DDEFCF; }",
+        ".muestra[style*='F3D3D9'] { background: #DDEFCF !important; }",
+        ".check input { accent-color: #4F8A18; }",
+        ".progreso span.actual { background: #67AF23; }"
+      ].join("\n")
+    }
+  };
+  window.MARCAS = MARCAS;
+
+  // ---------- Qué marca toca ----------
+  var Q = null; try { Q = new URLSearchParams(location.search); } catch (e) {}
+  var pedida = Q ? Q.get("marca") : null, demo = Q ? Q.get("demo") : null, guardada = "";
+  try {
+    if (pedida === "principal" || pedida === "" || pedida === "jolar") localStorage.removeItem("marca");
+    else if (pedida && MARCAS[pedida]) localStorage.setItem("marca", pedida);
+    guardada = localStorage.getItem("marca") || "";
+  } catch (e) {}
+  var id = pedida && MARCAS[pedida] ? pedida : demo && MARCAS[demo] ? demo : demo === "1" ? "jolar" : MARCAS[guardada] ? guardada : "jolar";
+  var M = MARCAS[id];
+  window.MARCA = M;
+
+  // ---------- Colores, tipografía, título y favicon (antes de pintar) ----------
+  var raiz = document.documentElement;
+  raiz.setAttribute("data-marca", id);
+  if (M.colores) Object.keys(M.colores).forEach(function (k) { raiz.style.setProperty(k, M.colores[k]); });
+  var reglas = [];
+  if (M.fuente) {
+    reglas.push("@font-face { font-family: \"" + M.fuente.familia + "\"; font-style: normal; font-weight: " + M.fuente.pesos + "; font-display: swap; src: url(\"" + M.fuente.archivo + "\") format(\"woff2\"); }");
+    reglas.push("body { font-family: \"" + M.fuente.familia + "\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; }");
+  }
+  if (M.logoCuadrado) {
+    reglas.push(".lateral .logo img.marca-logo { width: 56px; height: 56px; padding: 5px; background: #fff; border-radius: 12px; object-fit: contain; object-position: center; }");
+    reglas.push("@media (max-width: 980px) { .lateral .logo img.marca-logo { width: 42px; height: 42px; padding: 3px; border-radius: 9px; } }");
+    reglas.push(".acceso-caja img.marca-logo { width: 78px; height: 78px; object-fit: contain; }");
+  }
+  reglas.push(".marca-demo { font-size: 0.78rem; color: var(--gris); margin: -10px 0 14px; }");
+  if (M.css) reglas.push(M.css);
+  if (reglas.length) {
+    var st = document.createElement("style");
+    st.id = "marca-css";
+    st.textContent = reglas.join("\n");
+    (document.head || raiz).appendChild(st);
+  }
+  if (id !== "jolar") {
+    try { if (/Portal del personal/.test(document.title)) document.title = document.title.replace("Portal del personal", M.nombre); } catch (e) {}
+    if (M.favicon) { var ic = document.querySelector("link[rel='icon']"); if (ic) ic.href = M.favicon; }
+  }
+
+  // ---------- Logotipos, nombre y nota de demostración (cuando existe el DOM) ----------
+  function aplicarDom() {
+    if (window.CONFIG && id !== "jolar") window.CONFIG.NOMBRE_COMERCIAL = M.nombre;
+    if (M.logo) document.querySelectorAll("img[src*='assets/logo-']").forEach(function (img) { img.src = M.logo; img.alt = M.nombre; img.classList.add("marca-logo"); });
+    document.querySelectorAll(".marca-nombre").forEach(function (e) { e.textContent = M.nombre; });
+    if (window.PANEL_DEMO) {
+      var h1 = document.querySelector(".acceso-caja h1");
+      if (h1 && !document.querySelector(".marca-demo")) { var p = document.createElement("p"); p.className = "marca-demo"; p.textContent = "Demostración con datos inventados"; h1.insertAdjacentElement("afterend", p); }
+      var sub = document.querySelector(".superior .empresa small"); if (sub) sub.textContent = "Demostración con datos inventados";
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", aplicarDom); else aplicarDom();
+})();
