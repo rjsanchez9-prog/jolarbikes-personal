@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Administración · Portal del personal</title>
   <link rel="icon" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <header class="cab">
@@ -41,13 +41,37 @@
       </div>
       <nav class="pestanas" id="pestanas" role="tablist" aria-label="Secciones de administración">
         <button data-p="resumen" role="tab" aria-selected="true" class="activa">Resumen</button>
+        <button data-p="hoy" role="tab" aria-selected="false">Hoy <span id="n-pendientes" class="chip aviso oculto"></span></button>
         <button data-p="trabajadores" role="tab" aria-selected="false">Trabajadores</button>
+        <button data-p="jornada" role="tab" aria-selected="false">Jornada</button>
+        <button data-p="ausencias" role="tab" aria-selected="false">Ausencias</button>
+        <button data-p="informes" role="tab" aria-selected="false">Informes</button>
         <button data-p="enlaces" role="tab" aria-selected="false">Enlaces de firma</button>
         <button data-p="externos" role="tab" aria-selected="false">Documentación ya firmada</button>
         <button data-p="empresa" role="tab" aria-selected="false">Firma de la empresa <span id="n-empresa" class="chip aviso oculto"></span></button>
-        <button data-p="jornada" role="tab" aria-selected="false">Jornada</button>
+        <button data-p="organizacion" role="tab" aria-selected="false" id="pest-org">Organización</button>
         <button data-p="alertas" role="tab" aria-selected="false">Alertas</button>
       </nav>
+      <div class="fila compacta oculto filtros" id="filtros-org">
+        <span class="peq">Ver:</span>
+        <select id="f-centro" aria-label="Centro"><option value="">Todos los centros</option></select>
+        <select id="f-dep" aria-label="Departamento"><option value="">Todos los departamentos</option></select>
+      </div>
+
+      <!-- Hoy -->
+      <div id="t-hoy" class="tab oculto">
+        <div class="tarjeta">
+          <div class="fila" style="justify-content:space-between"><h2 style="margin:0">Presencia ahora</h2><span class="peq" id="hoy-hora"></span></div>
+          <div class="espacio"></div>
+          <div class="kpis" id="hoy-kpis"></div>
+          <div class="espacio"></div>
+          <div class="fila compacta" id="hoy-pendientes"></div>
+        </div>
+        <div class="tarjeta sin-relleno">
+          <div class="tabla-scroll"><table class="tabla" id="tabla-hoy"><thead><tr><th>Persona</th><th>Estado</th><th>Horario</th><th style="min-width:280px">Hoy <span class="peq" id="hoy-escala"></span></th><th class="num">Trabajado</th></tr></thead><tbody></tbody></table></div>
+          <p class="peq" style="padding:8px 16px">Barra clara: horario previsto. Barra oscura: tiempo fichado. Línea roja: ahora. Se actualiza cada minuto mientras esta pestaña está abierta.</p>
+        </div>
+      </div>
 
       <!-- Resumen -->
       <div id="t-resumen" class="tab">
@@ -78,9 +102,27 @@
           </div>
           <div class="fila">
             <div class="campo"><label for="tr-puesto">Puesto de trabajo *</label><input type="text" id="tr-puesto" placeholder="Mecánico, dependiente, administración..."></div>
-            <div class="campo"><label for="tr-centro">Centro de trabajo</label><input type="text" id="tr-centro" placeholder="Tienda Morón"></div>
+            <div class="campo" id="tr-centro-texto"><label for="tr-centro">Centro de trabajo</label><input type="text" id="tr-centro" placeholder="Tienda Morón"><div class="ayuda">Si das de alta los centros en Organización, aquí podrás elegirlo de una lista.</div></div>
+            <div class="campo oculto" id="tr-centro-lista"><label for="tr-centro-id">Centro de trabajo</label><select id="tr-centro-id"></select></div>
             <div class="campo"><label for="tr-alta">Fecha de alta</label><input type="date" id="tr-alta"></div>
           </div>
+          <div class="fila">
+            <div class="campo"><label for="tr-dep">Departamento</label><select id="tr-dep"></select></div>
+            <div class="campo"><label for="tr-jornada">Jornada</label><select id="tr-jornada"><option value="">Sin indicar</option><option value="COMPLETA">Completa</option><option value="PARCIAL">Parcial</option><option value="REDUCIDA">Reducida</option></select></div>
+            <div class="campo"><label for="tr-porcentaje">% de jornada</label><input type="number" id="tr-porcentaje" min="1" max="100" step="0.5" placeholder="100"></div>
+            <div class="campo"><label for="tr-vac">Vacaciones al año (días)</label><input type="number" id="tr-vac" min="0" max="60" step="0.5" placeholder="Las de la empresa"></div>
+            <div class="campo"><label for="tr-codigo">Código para la tableta</label><input type="text" id="tr-codigo" inputmode="numeric" maxlength="8" placeholder="Automático"></div>
+          </div>
+          <details class="peq" style="margin-bottom:12px">
+            <summary>Ajustes de fichaje de esta persona (si no se indican, se usan los del centro o la empresa)</summary>
+            <div class="fila" style="margin-top:8px">
+              <div class="campo"><label for="tr-aj-canales">Cómo ficha</label><select id="tr-aj-canales"><option value="">Como su centro</option><option value="WEB,TABLETA">Móvil o tableta</option><option value="WEB">Solo con su móvil u ordenador</option><option value="TABLETA">Solo en la tableta del centro</option></select></div>
+              <div class="campo"><label for="tr-aj-geo">Ubicación al fichar</label><select id="tr-aj-geo"><option value="">Como su centro</option><option value="NO">No se guarda</option><option value="OPCIONAL">Si la permite</option><option value="OBLIGATORIA">Obligatoria</option></select></div>
+              <div class="campo"><label for="tr-aj-saldo">Ve su saldo de horas</label><select id="tr-aj-saldo"><option value="">Como su centro</option><option value="SI">Sí</option><option value="NO">No</option></select></div>
+              <div class="campo"><label for="tr-aj-rec">Recordatorio si no ficha</label><select id="tr-aj-rec"><option value="">Como su centro</option><option value="SI">Sí</option><option value="NO">No</option></select></div>
+              <div class="campo"><label for="tr-aj-fest">Calendarios de festivos</label><input type="text" id="tr-aj-fest" placeholder="Los de su centro"></div>
+            </div>
+          </details>
           <div class="fila">
             <div class="campo"><label for="tr-estado">Estado</label><select id="tr-estado"><option value="ACTIVO">Activo</option><option value="BAJA">Baja</option></select></div>
             <div class="campo"><label for="tr-baja">Fecha de baja</label><input type="date" id="tr-baja"></div>
@@ -94,6 +136,26 @@
             <button class="btn secundario oculto" id="btn-desbloquear-trab">Desbloquear el fichaje</button>
             <button class="btn secundario oculto" id="btn-suprimir-trab">Suprimir el expediente</button>
           </div>
+        </div>
+        <div class="tarjeta oculto" id="horario-trab-caja">
+          <div class="fila" style="justify-content:space-between"><h2 style="margin:0">Horario de <span id="ht-nombre"></span></h2><input type="month" id="ht-mes" style="max-width:180px"></div>
+          <div class="espacio"></div>
+          <div id="ht-asignaciones" class="peq"></div>
+          <div class="fila">
+            <div class="campo"><label for="ht-horario">Asignar horario</label><select id="ht-horario"></select></div>
+            <div class="campo"><label for="ht-desde">Desde</label><input type="date" id="ht-desde"></div>
+            <div class="campo"><label for="ht-hasta">Hasta (opcional)</label><input type="date" id="ht-hasta"></div>
+            <div class="campo" style="align-self:flex-end"><button class="btn secundario" id="btn-ht-asignar">Asignar</button></div>
+          </div>
+          <div class="fila">
+            <div class="campo"><label for="hc-fecha">Cambiar un día concreto</label><input type="date" id="hc-fecha"></div>
+            <div class="campo"><label for="hc-tramos">Horario de ese día</label><input type="text" id="hc-tramos" placeholder="10:00-14:00 o LIBRE"></div>
+            <div class="campo"><label for="hc-motivo">Motivo</label><input type="text" id="hc-motivo" maxlength="200"></div>
+            <div class="campo" style="align-self:flex-end"><button class="btn secundario" id="btn-hc-guardar">Guardar cambio</button></div>
+          </div>
+          <div id="ht-error" class="aviso-caja error oculto"></div>
+          <div id="ht-calendario" class="calendario"></div>
+          <p class="peq" id="ht-pie"></p>
         </div>
         <div class="tarjeta oculto" id="firmas-trab-caja">
           <h2>Documentos firmados de <span id="firmas-trab-nombre"></span></h2>
@@ -207,7 +269,44 @@
 
       <!-- Jornada -->
       <div id="t-jornada" class="tab oculto">
-        <div class="tarjeta">
+        <div class="subpestanas" id="jo-sub">
+          <button data-s="registro" class="activa">Registro</button>
+          <button data-s="saldos">Saldos y cierre del mes</button>
+          <button data-s="pendientes">Pendientes <span id="n-jo-pend" class="chip aviso oculto"></span></button>
+          <button data-s="avisos">Avisos</button>
+          <button data-s="inspeccion">Inspección y correcciones</button>
+        </div>
+        <div class="tarjeta" data-sub="saldos">
+          <div class="fila" style="justify-content:space-between">
+            <h2 style="margin:0">Saldos y cierre del mes</h2>
+            <div class="fila compacta"><input type="month" id="sc-mes"><button class="btn secundario peq" id="btn-sc-cargar">Ver</button></div>
+          </div>
+          <p class="peq">Teórico: lo que marca el horario. Cubierto: horas justificadas por ausencias. Saldo: trabajado + cubierto - teórico. Al cerrar el mes se guarda una foto con su huella y ya no se puede corregir sin reabrirlo con motivo.</p>
+          <div class="tabla-scroll"><table class="tabla" id="tabla-saldos"><thead><tr><th>Persona</th><th class="num">Teórico</th><th class="num">Trabajado</th><th class="num">Cubierto</th><th class="num">Saldo del mes</th><th class="num">Acumulado</th><th>Incidencias</th><th>Estado</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div class="espacio"></div>
+          <div class="fila compacta">
+            <button class="btn" id="btn-sc-cerrar">Cerrar el mes para estas personas</button>
+            <button class="btn secundario" id="btn-sc-gestoria">Enviar a la gestoría…</button>
+          </div>
+          <div id="sc-error" class="aviso-caja error oculto"></div>
+        </div>
+        <div class="tarjeta" data-sub="pendientes">
+          <h2>Solicitudes de corrección</h2>
+          <div class="tabla-scroll"><table class="tabla" id="tabla-solicitudes"><thead><tr><th>Recibida</th><th>Persona</th><th>Día</th><th>Qué pide</th><th></th></tr></thead><tbody></tbody></table></div>
+          <h2 style="margin-top:18px">Intercambios de turno por validar</h2>
+          <div class="tabla-scroll"><table class="tabla" id="tabla-intercambios"><thead><tr><th>Personas</th><th>Días</th><th>Motivo</th><th></th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="tarjeta" data-sub="avisos">
+          <div class="fila" style="justify-content:space-between">
+            <h2 style="margin:0">Avisos de jornada</h2>
+            <div class="fila compacta"><input type="date" id="av-desde"><input type="date" id="av-hasta"><label class="check" style="margin:0"><input type="checkbox" id="av-revisadas"><span>Ver también revisados</span></label><button class="btn secundario peq" id="btn-av-cargar">Ver</button></div>
+          </div>
+          <p class="peq">Retrasos, salidas anticipadas, excesos, días sin fichar, descansos legales (9 horas al día, 15 minutos tras 6 horas seguidas, 12 horas entre jornadas)… Los umbrales y qué avisos se calculan se ajustan en Organización. Márcalos como revisados cuando los hayas visto.</p>
+          <div class="tabla-scroll"><table class="tabla" id="tabla-avisos"><thead><tr><th><input type="checkbox" id="av-todos" aria-label="Marcar todos"></th><th>Día</th><th>Persona</th><th>Aviso</th><th>Detalle</th><th>Revisado</th></tr></thead><tbody></tbody></table></div>
+          <div class="espacio"></div>
+          <div class="fila compacta"><input type="text" id="av-nota" placeholder="Nota (opcional)" style="max-width:320px"><button class="btn" id="btn-av-revisar">Marcar como revisados</button></div>
+        </div>
+        <div class="tarjeta" data-sub="registro">
           <div class="fila" style="justify-content:space-between">
             <h2 style="margin:0">Registro de jornada</h2>
             <div class="fila compacta">
@@ -217,11 +316,11 @@
               <button class="btn secundario peq" id="btn-jo-csv">Descargar CSV</button>
             </div>
           </div>
-          <div class="espacio"></div>
-          <div class="tabla-scroll"><table class="tabla" id="tabla-jornada"><thead><tr><th>Trabajador</th><th>Día</th><th>Entrada</th><th>Salida</th><th>Pausas</th><th class="num">Trabajado</th><th>Incidencia</th></tr></thead><tbody></tbody></table></div>
+          <label class="check"><input type="checkbox" id="jo-todos"><span>Ver todos los días (también sin fichajes, festivos y ausencias)</span></label>
+          <div class="tabla-scroll"><table class="tabla" id="tabla-jornada"><thead><tr><th>Trabajador</th><th>Día</th><th>Horario</th><th>Entrada</th><th>Salida</th><th>Pausas</th><th class="num">Trabajado</th><th class="num">Saldo</th><th>Incidencia</th></tr></thead><tbody></tbody></table></div>
           <p class="peq" id="jo-totales"></p>
         </div>
-        <div class="tarjeta">
+        <div class="tarjeta" data-sub="inspeccion">
           <h2>Registro para la Inspección de Trabajo</h2>
           <p class="peq">Descarga el registro completo de un periodo: cada fichaje tal como se guardó, las correcciones junto a los originales con su motivo, el resumen diario, los totales y una huella de seguridad que demuestra que no se ha alterado. Es lo que se entrega si lo pide la Inspección.</p>
           <div class="fila">
@@ -232,7 +331,7 @@
           <div id="ji-error" class="aviso-caja error oculto"></div>
           <button class="btn" id="btn-ji-descargar">Descargar registro para Inspección</button>
         </div>
-        <div class="tarjeta">
+        <div class="tarjeta" data-sub="inspeccion" id="jm-caja">
           <h2>Añadir un registro manual (corrección)</h2>
           <p class="peq">Los registros originales nunca se borran. La corrección queda anotada con su motivo y aparece como tal en el informe. El trabajador recibe un correo en el momento con la corrección y su motivo.</p>
           <div class="fila">
@@ -242,8 +341,205 @@
             <div class="campo"><label for="jm-tipo">Tipo</label><select id="jm-tipo"><option value="ENTRADA">Entrada</option><option value="PAUSA">Inicio de pausa</option><option value="REANUDAR">Fin de pausa</option><option value="SALIDA">Salida</option></select></div>
           </div>
           <div class="campo"><label for="jm-nota">Motivo *</label><input type="text" id="jm-nota" placeholder="Olvidó fichar la salida; confirmado por el encargado"></div>
+          <input type="hidden" id="jm-solicitud">
           <div id="jm-error" class="aviso-caja error oculto"></div>
           <button class="btn" id="btn-jm-guardar">Guardar corrección</button>
+        </div>
+      </div>
+
+      <!-- Ausencias -->
+      <div id="t-ausencias" class="tab oculto">
+        <div class="tarjeta" id="au-pend-caja">
+          <h2>Solicitudes pendientes de aprobar</h2>
+          <div class="tabla-scroll"><table class="tabla" id="tabla-au-pend"><thead><tr><th>Persona</th><th>Tipo</th><th>Fechas</th><th>Comentario</th><th></th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="tarjeta">
+          <div class="fila" style="justify-content:space-between">
+            <h2 style="margin:0">Calendario de ausencias</h2>
+            <div class="fila compacta"><input type="month" id="au-mes"><button class="btn secundario peq" id="btn-au-cargar">Ver</button></div>
+          </div>
+          <div class="espacio"></div>
+          <div class="tabla-scroll"><table class="tabla calendario-aus" id="tabla-au-cal"></table></div>
+          <div class="fila compacta peq" id="au-leyenda" style="margin-top:8px"></div>
+        </div>
+        <div class="tarjeta">
+          <h2>Registrar una ausencia</h2>
+          <p class="peq">Queda aprobada directamente y la persona recibe un aviso por correo.</p>
+          <div class="fila">
+            <div class="campo"><label for="au-trab">Persona</label><select id="au-trab"></select></div>
+            <div class="campo"><label for="au-tipo">Tipo</label><select id="au-tipo"></select></div>
+            <div class="campo"><label for="au-desde">Desde</label><input type="date" id="au-desde"></div>
+            <div class="campo"><label for="au-hasta">Hasta</label><input type="date" id="au-hasta"></div>
+          </div>
+          <div class="fila">
+            <div class="campo"><label for="au-hd">De (solo por horas)</label><input type="time" id="au-hd"></div>
+            <div class="campo"><label for="au-hh">A</label><input type="time" id="au-hh"></div>
+            <div class="campo"><label for="au-nota">Comentario</label><input type="text" id="au-nota" maxlength="500"></div>
+            <div class="campo"><label for="au-just">Justificante</label><input type="file" id="au-just" accept="application/pdf,image/jpeg,image/png"></div>
+          </div>
+          <div id="au-error" class="aviso-caja error oculto"></div>
+          <button class="btn" id="btn-au-guardar">Registrar ausencia</button>
+        </div>
+        <div class="tarjeta">
+          <h2>Ausencias del mes</h2>
+          <div class="tabla-scroll"><table class="tabla" id="tabla-au-lista"><thead><tr><th>Persona</th><th>Tipo</th><th>Fechas</th><th>Estado</th><th>Resuelta por</th><th></th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="tarjeta">
+          <h2>Vacaciones del año <span id="au-anio"></span></h2>
+          <div class="tabla-scroll"><table class="tabla" id="tabla-au-vac"><thead><tr><th>Persona</th><th class="num">Al año</th><th class="num">Derecho</th><th class="num">Ajustes</th><th class="num">Año anterior</th><th class="num">Disfrutadas</th><th class="num">Pedidas</th><th class="num">Pendientes</th><th></th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- Informes -->
+      <div id="t-informes" class="tab oculto">
+        <div class="tarjeta">
+          <h2>Informes</h2>
+          <p class="peq">Elige el informe, el periodo y a quién incluye (también sirven los filtros de centro y departamento de arriba). Puedes descargarlo o recibirlo en tu correo.</p>
+          <div class="fila">
+            <div class="campo"><label for="in-tipo">Informe</label><select id="in-tipo"></select></div>
+            <div class="campo"><label for="in-desde">Desde</label><input type="date" id="in-desde"></div>
+            <div class="campo"><label for="in-hasta">Hasta</label><input type="date" id="in-hasta"></div>
+          </div>
+          <div class="fila">
+            <div class="campo"><label for="in-trab">Persona</label><select id="in-trab"></select></div>
+            <div class="campo"><label for="in-formato">Formato</label><select id="in-formato"><option value="csv">CSV (Excel)</option><option value="pdf">PDF</option></select></div>
+            <div class="campo"><label class="check" style="margin-top:28px"><input type="checkbox" id="in-bajas"><span>Incluir personas de baja</span></label></div>
+          </div>
+          <div id="in-error" class="aviso-caja error oculto"></div>
+          <div class="fila compacta"><button class="btn" id="btn-in-descargar">Descargar</button><button class="btn secundario" id="btn-in-enviar">Enviármelo por correo</button></div>
+        </div>
+      </div>
+
+      <!-- Organización -->
+      <div id="t-organizacion" class="tab oculto">
+        <div class="subpestanas" id="org-sub">
+          <button data-s="centros" class="activa">Centros</button>
+          <button data-s="horarios">Horarios</button>
+          <button data-s="festivos">Festivos</button>
+          <button data-s="tipos">Tipos de ausencia</button>
+          <button data-s="ajustes">Ajustes de jornada</button>
+          <button data-s="accesos">Responsables y tabletas</button>
+        </div>
+        <div class="tarjeta" data-sub="centros">
+          <div class="fila" style="justify-content:space-between"><h2 style="margin:0">Centros de trabajo</h2><button class="btn peq" id="btn-ce-nuevo">Nuevo centro</button></div>
+          <div class="espacio"></div>
+          <div class="tabla-scroll"><table class="tabla" id="tabla-centros"><thead><tr><th>Centro</th><th>Localidad</th><th>Festivos</th><th>Horario por defecto</th><th>Ubicación</th><th>Personas</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div id="ce-form" class="oculto" style="margin-top:16px">
+            <input type="hidden" id="ce-id">
+            <div class="fila">
+              <div class="campo"><label for="ce-nombre">Nombre *</label><input type="text" id="ce-nombre"></div>
+              <div class="campo"><label for="ce-direccion">Dirección</label><input type="text" id="ce-direccion"></div>
+              <div class="campo"><label for="ce-localidad">Localidad</label><input type="text" id="ce-localidad"></div>
+              <div class="campo"><label for="ce-provincia">Provincia</label><input type="text" id="ce-provincia"></div>
+            </div>
+            <div class="fila">
+              <div class="campo"><label for="ce-festivos">Calendarios de festivos</label><input type="text" id="ce-festivos" placeholder="Nacional, Andalucía, Morón de la Frontera"></div>
+              <div class="campo"><label for="ce-horario">Horario por defecto</label><select id="ce-horario"></select></div>
+            </div>
+            <div class="fila">
+              <div class="campo"><label for="ce-lat">Latitud</label><input type="number" id="ce-lat" step="0.00001"></div>
+              <div class="campo"><label for="ce-lon">Longitud</label><input type="number" id="ce-lon" step="0.00001"></div>
+              <div class="campo"><label for="ce-radio">Radio permitido (metros)</label><input type="number" id="ce-radio" min="20" step="10" placeholder="150"></div>
+              <div class="campo" style="align-self:flex-end"><button class="btn secundario peq" id="btn-ce-aqui" type="button">Usar mi ubicación actual</button></div>
+            </div>
+            <div class="fila">
+              <div class="campo"><label for="ce-aj-canales">Cómo se ficha</label><select id="ce-aj-canales"><option value="">Como la empresa</option><option value="WEB,TABLETA">Móvil o tableta</option><option value="WEB">Solo móvil u ordenador</option><option value="TABLETA">Solo tableta del centro</option></select></div>
+              <div class="campo"><label for="ce-aj-geo">Ubicación al fichar</label><select id="ce-aj-geo"><option value="">Como la empresa</option><option value="NO">No se guarda</option><option value="OPCIONAL">Si la permiten</option><option value="OBLIGATORIA">Obligatoria</option></select></div>
+              <div class="campo"><label for="ce-aj-saldo">Las personas ven su saldo</label><select id="ce-aj-saldo"><option value="">Como la empresa</option><option value="SI">Sí</option><option value="NO">No</option></select></div>
+              <div class="campo"><label for="ce-aj-rec">Recordatorios si no fichan</label><select id="ce-aj-rec"><option value="">Como la empresa</option><option value="SI">Sí</option><option value="NO">No</option></select></div>
+              <div class="campo"><label for="ce-aj-int">Intercambios de turno</label><select id="ce-aj-int"><option value="">Como la empresa</option><option value="SI">Permitidos</option><option value="NO">No permitidos</option></select></div>
+            </div>
+            <label class="check"><input type="checkbox" id="ce-activo" checked><span>Centro activo</span></label>
+            <div id="ce-error" class="aviso-caja error oculto"></div>
+            <div class="fila compacta"><button class="btn" id="btn-ce-guardar">Guardar centro</button><button class="btn secundario" id="btn-ce-cancelar">Cancelar</button></div>
+          </div>
+          <h2 style="margin-top:22px">Departamentos</h2>
+          <div id="lista-deps" class="fila compacta"></div>
+          <div class="fila compacta" style="margin-top:8px"><input type="text" id="dep-nombre" placeholder="Nuevo departamento (Taller, Tienda, Administración…)" style="max-width:360px"><button class="btn secundario" id="btn-dep-guardar">Añadir</button></div>
+        </div>
+        <div class="tarjeta" data-sub="horarios">
+          <div class="fila" style="justify-content:space-between"><h2 style="margin:0">Plantillas de horario</h2><button class="btn peq" id="btn-ho-nuevo">Nuevo horario</button></div>
+          <p class="peq">Cada día se escribe con sus tramos (<code>09:00-14:00, 17:00-20:00</code>) o, si es flexible, con las horas a trabajar (<code>8h</code> o <code>7,5h</code>). Vacío = libre. Con varias semanas, el horario rota a partir de la fecha de inicio del ciclo (útil para turnos).</p>
+          <div class="tabla-scroll"><table class="tabla" id="tabla-horarios"><thead><tr><th>Horario</th><th>Semanas</th><th class="num">Horas por semana</th><th>Margen</th><th>Usado en</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div id="ho-form" class="oculto" style="margin-top:16px">
+            <input type="hidden" id="ho-id">
+            <div class="fila">
+              <div class="campo"><label for="ho-nombre">Nombre *</label><input type="text" id="ho-nombre" placeholder="Tienda invierno"></div>
+              <div class="campo"><label for="ho-color">Color</label><input type="color" id="ho-color" value="#DD183B" style="min-height:46px"></div>
+              <div class="campo"><label for="ho-margen">Margen de flexibilidad (min)</label><input type="number" id="ho-margen" min="0" max="240" placeholder="El de la empresa"></div>
+              <div class="campo"><label for="ho-semanas">Semanas del ciclo</label><select id="ho-semanas"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+              <div class="campo"><label for="ho-inicio">Inicio del ciclo</label><input type="date" id="ho-inicio"></div>
+            </div>
+            <div class="tabla-scroll"><table class="tabla" id="ho-rejilla"></table></div>
+            <p class="peq" id="ho-total"></p>
+            <div id="ho-error" class="aviso-caja error oculto"></div>
+            <div class="fila compacta"><button class="btn" id="btn-ho-guardar">Guardar horario</button><button class="btn secundario" id="btn-ho-cancelar">Cancelar</button></div>
+          </div>
+          <h2 style="margin-top:22px">Asignar un horario a varias personas</h2>
+          <div class="fila">
+            <div class="campo"><label for="ha-horario">Horario</label><select id="ha-horario"></select></div>
+            <div class="campo"><label for="ha-desde">Desde</label><input type="date" id="ha-desde"></div>
+            <div class="campo"><label for="ha-hasta">Hasta (opcional)</label><input type="date" id="ha-hasta"></div>
+          </div>
+          <div id="ha-personas" class="fila compacta"></div>
+          <div id="ha-error" class="aviso-caja error oculto"></div>
+          <button class="btn secundario" id="btn-ha-asignar">Asignar a las marcadas</button>
+        </div>
+        <div class="tarjeta" data-sub="festivos">
+          <h2>Calendarios de festivos</h2>
+          <p class="peq">Cada centro usa los calendarios que se indican en su ficha (por ejemplo <em>Nacional, Andalucía, Morón de la Frontera</em>). Revisa cada año el BOE, el boletín de la comunidad y los dos festivos locales del ayuntamiento.</p>
+          <div class="fila">
+            <div class="campo"><label for="fe-cal">Calendario</label><input type="text" id="fe-cal" list="fe-cal-lista" placeholder="Nacional"><datalist id="fe-cal-lista"></datalist></div>
+            <div class="campo"><label for="fe-fecha">Fecha</label><input type="date" id="fe-fecha"></div>
+            <div class="campo"><label for="fe-desc">Descripción</label><input type="text" id="fe-desc" placeholder="Feria de…"></div>
+            <div class="campo" style="align-self:flex-end"><button class="btn secundario" id="btn-fe-guardar">Añadir</button></div>
+          </div>
+          <div id="fe-error2" class="aviso-caja error oculto"></div>
+          <div id="lista-festivos"></div>
+        </div>
+        <div class="tarjeta" data-sub="tipos">
+          <div class="fila" style="justify-content:space-between"><h2 style="margin:0">Tipos de ausencia</h2><button class="btn peq" id="btn-ta-nuevo">Nuevo tipo</button></div>
+          <p class="peq">Los permisos del Estatuto vienen cargados como punto de partida; revisa tu convenio, que puede mejorarlos.</p>
+          <div class="tabla-scroll"><table class="tabla" id="tabla-tipos"><thead><tr><th>Tipo</th><th>Necesita aprobación</th><th>Descuenta vacaciones</th><th>Retribuida</th><th>Cubre la jornada</th><th>Por horas</th><th>Días ref.</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div id="ta-form" class="oculto" style="margin-top:16px">
+            <input type="hidden" id="ta-id">
+            <div class="fila"><div class="campo"><label for="ta-nombre">Nombre *</label><input type="text" id="ta-nombre"></div><div class="campo"><label for="ta-color">Color</label><input type="color" id="ta-color" style="min-height:46px"></div><div class="campo"><label for="ta-dias">Días de referencia</label><input type="number" id="ta-dias" min="0"></div></div>
+            <div class="fila compacta">
+              <label class="check"><input type="checkbox" id="ta-validacion"><span>Necesita aprobación</span></label>
+              <label class="check"><input type="checkbox" id="ta-vac"><span>Descuenta vacaciones</span></label>
+              <label class="check"><input type="checkbox" id="ta-retr"><span>Retribuida</span></label>
+              <label class="check"><input type="checkbox" id="ta-cubre"><span>Cubre la jornada (no genera horas en contra)</span></label>
+              <label class="check"><input type="checkbox" id="ta-horas"><span>Se puede pedir por horas</span></label>
+              <label class="check"><input type="checkbox" id="ta-just"><span>Pide justificante</span></label>
+              <label class="check"><input type="checkbox" id="ta-activo"><span>Activo</span></label>
+            </div>
+            <div id="ta-error" class="aviso-caja error oculto"></div>
+            <div class="fila compacta"><button class="btn" id="btn-ta-guardar">Guardar</button><button class="btn secundario" id="btn-ta-cancelar">Cancelar</button></div>
+          </div>
+        </div>
+        <div class="tarjeta" data-sub="ajustes">
+          <h2>Ajustes de jornada de la empresa</h2>
+          <p class="peq">Valen para toda la empresa salvo que un centro o una persona tengan los suyos.</p>
+          <div id="aj-campos"></div>
+          <div id="aj-error" class="aviso-caja error oculto"></div>
+          <button class="btn" id="btn-aj-guardar">Guardar ajustes</button>
+        </div>
+        <div class="tarjeta" data-sub="accesos">
+          <h2>Responsables por centro o departamento</h2>
+          <p class="peq">Un administrador sin fila aquí ve toda la empresa. Si se le asignan centros o departamentos, solo ve y gestiona a esas personas (y no puede cambiar la organización). El email tiene que estar también en <code>adminsEmails</code> de la hoja Config.</p>
+          <div class="tabla-scroll"><table class="tabla" id="tabla-ambitos"><thead><tr><th>Email</th><th>Centros</th><th>Departamentos</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div class="fila" style="margin-top:8px"><div class="campo"><label for="am-email">Email</label><input type="email" id="am-email"></div></div>
+          <p class="peq" style="margin:8px 0 0"><strong>Centros que ve</strong> (ninguno marcado = todos)</p>
+          <div class="fila compacta" id="am-centros"></div>
+          <p class="peq" style="margin:8px 0 0"><strong>Departamentos que ve</strong> (ninguno marcado = todos)</p>
+          <div class="fila compacta" id="am-deps"></div>
+          <div id="am-error" class="aviso-caja error oculto"></div>
+          <button class="btn secundario" id="btn-am-guardar">Guardar responsable</button>
+          <h2 style="margin-top:22px">Tabletas para fichar en el centro</h2>
+          <p class="peq">Una tableta o un ordenador fijo del centro en el que cada persona ficha con su código y su PIN. Al crearla se genera un enlace: ábrelo una vez en la tableta y queda activada.</p>
+          <div class="tabla-scroll"><table class="tabla" id="tabla-tabletas"><thead><tr><th>Tableta</th><th>Centro</th><th>Creada</th><th>Último uso</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div class="fila"><div class="campo"><label for="tb-nombre">Nombre</label><input type="text" id="tb-nombre" placeholder="Mostrador"></div><div class="campo"><label for="tb-centro">Centro</label><select id="tb-centro"></select></div><div class="campo" style="align-self:flex-end"><button class="btn secundario" id="btn-tb-crear">Crear tableta</button></div></div>
+          <div id="tb-ok" class="aviso-caja ok oculto"></div>
         </div>
       </div>
 
@@ -269,8 +565,9 @@
 
   <footer class="pie"></footer>
 
-  <script src="config.js?v=3"></script>
-  <script src="common.js?v=2"></script>
-  <script src="admin.js?v=7"></script>
+  <script src="config.js?v=4"></script>
+  <script src="common.js?v=3"></script>
+  <script src="admin.js?v=8"></script>
+  <script src="admin-jornada.js?v=1"></script>
 </body>
 </html>

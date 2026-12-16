@@ -268,3 +268,61 @@ input.dudoso, select.dudoso { background: #FFE9D6; border-color: #E07B00; }
 .campo.duda input, .campo.duda select { border-color: #C77700; background: #FFF8E6; }
 .campo.duda label::after { content: " · revisar"; color: #9A5B00; font-weight: 600; }
 
+
+/* ---------- Módulo de jornada 2.0 ---------- */
+.kpi.alerta { box-shadow: inset 4px 0 0 var(--error), 0 4px 14px rgba(20,6,9,0.06); }
+.kpi .v.pos, .num.pos { color: var(--ok); }
+.kpi .v.neg, .num.neg { color: var(--error); }
+.filtros { margin: -6px 0 14px; align-items: center; }
+.filtros select { max-width: 260px; min-height: 38px; padding: 6px 10px; }
+.subpestanas { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.subpestanas button { border: 1px solid var(--gris-claro); background: var(--blanco); color: var(--tinta); border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.subpestanas button.activa { background: var(--negro); color: var(--blanco); border-color: var(--negro); }
+.pestanas .chip { margin-left: 4px; padding: 1px 7px; }
+.muestra { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
+details > summary { cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary.btn { display: inline-flex; }
+
+/* Línea de tiempo de presencia */
+.linea-tiempo { position: relative; height: 22px; background: var(--fondo); border-radius: 6px; overflow: hidden; }
+.linea-tiempo .lt-teo { position: absolute; top: 3px; bottom: 3px; background: #F5C7CF; border-radius: 4px; }
+.linea-tiempo .lt-trab { position: absolute; top: 7px; bottom: 7px; background: var(--negro); border-radius: 3px; }
+.linea-tiempo .lt-ahora { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--rojo); }
+
+/* Calendario mensual de una persona */
+.calendario { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; }
+.cal-cab { font-size: 0.75rem; font-weight: 700; color: var(--gris); text-align: center; text-transform: uppercase; }
+.cal-dia { min-height: 64px; border: 1px solid var(--gris-claro); border-left: 4px solid var(--gris-claro); border-radius: 8px; padding: 4px 6px; background: var(--blanco); cursor: pointer; font-size: 0.75rem; line-height: 1.25; }
+.cal-dia:hover { border-color: var(--rojo); }
+.cal-dia.vacio { border: 0; background: transparent; cursor: default; }
+.cal-dia .n { font-weight: 800; font-size: 0.85rem; }
+.cal-dia .t { color: var(--gris); }
+.cal-dia .f { font-weight: 700; margin-top: 2px; }
+.cal-dia.trabajo { border-left-color: var(--rojo); }
+.cal-dia.libre { background: var(--fondo); }
+.cal-dia.festivo { background: var(--aviso-fondo); border-left-color: var(--aviso); }
+.cal-dia.ausencia { background: var(--crema); }
+.cal-dia.fuera { opacity: 0.4; }
+.cal-dia.cambiado { box-shadow: inset 0 0 0 2px var(--naranja); }
+
+/* Calendario de ausencias (personas x días) */
+.calendario-aus { font-size: 0.75rem; }
+.calendario-aus th, .calendario-aus td { padding: 4px 2px; min-width: 22px; text-align: center; border-left: 1px solid var(--gris-claro); }
+.calendario-aus td.nombre, .calendario-aus th:first-child { text-align: left; white-space: nowrap; padding: 4px 8px; min-width: 140px; position: sticky; left: 0; background: var(--blanco); }
+.calendario-aus .finde { background: var(--fondo); }
+.calendario-aus .fest { background: var(--aviso-fondo); }
+.calendario-aus td.marca { border-radius: 0; }
+.calendario-aus td.solicitada { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.55) 0 4px, transparent 4px 8px); }
+#au-leyenda span { margin-right: 12px; }
+
+/* Rejilla del editor de horarios */
+#ho-rejilla input { min-width: 110px; padding: 6px 8px; font-size: 0.85rem; }
+#ho-rejilla th { font-size: 0.8rem; }
+
+@media (max-width: 560px) {
+  .cal-dia { min-height: 48px; font-size: 0.68rem; padding: 3px; }
+  .cal-dia .t { display: none; }
+}
+.fila.compacta > input[type=date], .fila.compacta > input[type=month], .fila.compacta > input[type=text] { width: auto; max-width: 200px; }
+.fila > .btn.peq, .fila > button.btn.peq { flex: 0 0 auto; width: auto; }

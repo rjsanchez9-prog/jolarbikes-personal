@@ -6,7 +6,10 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Fichar · Probikes Morón</title>
   <link rel="icon" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#140609">
+  <link rel="apple-touch-icon" href="assets/icono-192.png">
 </head>
 <body>
   <header class="cab">
@@ -38,8 +41,16 @@
           <div class="grande reloj" id="f-reloj">00:00</div>
           <div class="sub" id="f-estado"></div>
         </div>
+        <div class="centro peq" id="f-horario"></div>
         <div class="botones-fichaje" id="f-botones"></div>
         <div id="f-aviso" class="aviso-caja info oculto"></div>
+        <div id="f-geo" class="peq oculto" style="margin-top:8px"></div>
+        <div id="f-saldo" class="kpis oculto" style="margin-top:12px"></div>
+      </div>
+
+      <div class="tarjeta" id="f-proximos-caja">
+        <h2>Mis próximos días</h2>
+        <div class="tabla-scroll"><table class="tabla"><tbody id="f-proximos"></tbody></table></div>
       </div>
 
       <div class="tarjeta">
@@ -54,7 +65,8 @@
           <input type="month" id="f-mes" style="max-width:180px">
         </div>
         <div class="espacio"></div>
-        <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Día</th><th>Entrada</th><th>Salida</th><th>Pausas</th><th class="num">Trabajado</th><th></th></tr></thead><tbody id="f-mes-tabla"></tbody></table></div>
+        <label class="check"><input type="checkbox" id="f-mes-todos"><span>Ver todos los días del mes (también libres, festivos y ausencias)</span></label>
+        <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Día</th><th>Horario</th><th>Entrada</th><th>Salida</th><th>Pausas</th><th class="num">Trabajado</th><th class="num" id="f-col-saldo">Saldo</th><th></th></tr></thead><tbody id="f-mes-tabla"></tbody></table></div>
         <p class="peq" id="f-mes-total"></p>
         <p class="peq">Este registro se conserva cuatro años y está a tu disposición. Si detectas un error, pide la corrección en un plazo de 48 horas: quedará anotada con su motivo y el registro original se conserva.</p>
       </div>
@@ -69,13 +81,58 @@
         <div id="c-error" class="aviso-caja error oculto" role="alert"></div>
         <button class="btn secundario" id="btn-corregir">Enviar solicitud</button>
       </div>
+
+      <div class="tarjeta" id="aus-caja">
+        <h2>Vacaciones y ausencias</h2>
+        <div id="aus-vac" class="kpis"></div>
+        <div class="espacio"></div>
+        <details id="aus-form-caja">
+          <summary class="btn secundario peq">Pedir vacaciones o comunicar una ausencia</summary>
+          <div class="espacio"></div>
+          <div class="campo"><label for="aus-tipo">Tipo</label><select id="aus-tipo"></select><div class="ayuda" id="aus-tipo-ayuda"></div></div>
+          <div class="fila">
+            <div class="campo"><label for="aus-desde">Desde</label><input type="date" id="aus-desde"></div>
+            <div class="campo"><label for="aus-hasta">Hasta (incluido)</label><input type="date" id="aus-hasta"></div>
+          </div>
+          <div class="fila oculto" id="aus-horas">
+            <div class="campo"><label for="aus-hd">De (hora)</label><input type="time" id="aus-hd"></div>
+            <div class="campo"><label for="aus-hh">A (hora)</label><input type="time" id="aus-hh"></div>
+          </div>
+          <div class="campo"><label for="aus-nota">Comentario (opcional)</label><input type="text" id="aus-nota" maxlength="500"></div>
+          <div class="campo"><label for="aus-just">Justificante (opcional, PDF o foto, máximo 5 MB)</label><input type="file" id="aus-just" accept="application/pdf,image/jpeg,image/png"></div>
+          <div id="aus-error" class="aviso-caja error oculto" role="alert"></div>
+          <button class="btn" id="btn-aus-enviar">Enviar</button>
+        </details>
+        <div class="espacio"></div>
+        <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Tipo</th><th>Fechas</th><th>Estado</th><th></th></tr></thead><tbody id="aus-lista"></tbody></table></div>
+      </div>
+
+      <div class="tarjeta oculto" id="int-caja">
+        <h2>Intercambios de turno</h2>
+        <p class="peq">Propón a un compañero o compañera de tu centro cambiar un turno. Si acepta, lo valida administración y aparece en vuestro horario.</p>
+        <details>
+          <summary class="btn secundario peq">Proponer un intercambio</summary>
+          <div class="espacio"></div>
+          <div class="fila">
+            <div class="campo"><label for="int-comp">Con</label><select id="int-comp"></select></div>
+            <div class="campo"><label for="int-mio">Mi turno del día</label><input type="date" id="int-mio"></div>
+            <div class="campo"><label for="int-suyo">Por su turno del día</label><input type="date" id="int-suyo"></div>
+          </div>
+          <div class="campo"><label for="int-motivo">Motivo (opcional)</label><input type="text" id="int-motivo" maxlength="300"></div>
+          <div id="int-error" class="aviso-caja error oculto" role="alert"></div>
+          <button class="btn" id="btn-int-enviar">Proponer</button>
+        </details>
+        <div class="espacio"></div>
+        <div class="tabla-scroll"><table class="tabla"><tbody id="int-lista"></tbody></table></div>
+      </div>
     </section>
   </main>
 
   <footer class="pie"><a href="privacidad.html">Información sobre protección de datos</a></footer>
 
-  <script src="config.js?v=3"></script>
-  <script src="common.js?v=2"></script>
-  <script src="jornada.js?v=3"></script>
+  <script src="config.js?v=4"></script>
+  <script src="common.js?v=3"></script>
+  <script src="jornada.js?v=4"></script>
+  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>

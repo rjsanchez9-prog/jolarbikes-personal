@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Fichar en el centro</title>
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="styles.css?v=4">
+  <meta name="theme-color" content="#140609">
+  <style>
+    body { background: var(--negro); }
+    .tab-caja { max-width: 560px; margin: 0 auto; padding: 18px 14px 40px; }
+    .tab-cab { display: flex; justify-content: space-between; align-items: center; color: var(--blanco); margin-bottom: 14px; }
+    .tab-cab img { height: 42px; }
+    .tab-reloj { font-size: 2.4rem; font-weight: 800; text-align: right; line-height: 1; }
+    .tab-reloj small { display: block; font-size: 0.85rem; font-weight: 500; color: #CFC7C9; }
+    .teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .teclado button { font: inherit; font-size: 1.7rem; font-weight: 700; padding: 18px 0; border-radius: 14px; border: 0; background: var(--gris-claro); color: var(--tinta); cursor: pointer; }
+    .teclado button:active { background: #D9D2CF; }
+    .pantalla-codigo { font-size: 2rem; letter-spacing: 0.4em; text-align: center; font-weight: 800; min-height: 2.6rem; }
+    .paso { text-align: center; color: var(--gris); }
+    .botones-fichaje .btn { font-size: 1.3rem; padding: 22px; }
+    .tab-pie { color: #9C9295; text-align: center; font-size: 0.8rem; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="tab-caja">
+    <div class="tab-cab">
+      <img src="assets/logo-oscuro.png?v=2" alt="">
+      <div class="tab-reloj" id="t-reloj">--:--<small id="t-fecha"></small></div>
+    </div>
+
+    <section class="tarjeta" id="p-error" hidden>
+      <h1>Tableta sin activar</h1>
+      <p id="t-error-texto"></p>
+    </section>
+
+    <section class="tarjeta" id="p-codigo" hidden>
+      <p class="paso" id="t-paso">Escribe tu código de fichaje</p>
+      <div class="pantalla-codigo" id="t-pantalla" aria-live="polite"></div>
+      <div class="teclado" id="t-teclado"></div>
+      <div id="t-aviso" class="aviso-caja error oculto" role="alert"></div>
+    </section>
+
+    <section class="tarjeta" id="p-fichar" hidden>
+      <h1 id="t-nombre" style="margin-bottom:4px"></h1>
+      <p class="peq" id="t-estado"></p>
+      <div class="botones-fichaje" id="t-botones"></div>
+      <div class="espacio"></div>
+      <table class="tabla"><tbody id="t-hoy"></tbody></table>
+      <div class="espacio"></div>
+      <button class="btn secundario" id="t-cancelar" style="width:100%">Cancelar</button>
+    </section>
+
+    <section class="tarjeta" id="p-hecho" hidden>
+      <h1 id="t-hecho-titulo" style="text-align:center"></h1>
+      <p class="centro" id="t-hecho-texto"></p>
+    </section>
+
+    <div class="tab-pie" id="t-pie"></div>
+  </div>
+
+  <script src="config.js?v=4"></script>
+  <script src="common.js?v=3"></script>
+  <script src="tableta.js?v=1"></script>
+</body>
+</html>

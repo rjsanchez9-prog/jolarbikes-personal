@@ -4,7 +4,7 @@
   "use strict";
   const P = window.Portal;
   const $ = P.$;
-  const estado = { email: "", sesion: "", nombre: "", hoy: [], mes: null, reloj: null };
+  const estado = { email: "", sesion: "", nombre: "", hoy: [], mes: null, reloj: null, extras: {}, tipos: [], intercambios: null };
 
   const TIPOS = { ENTRADA: "Entrada", PAUSA: "Inicio de pausa", REANUDAR: "Fin de pausa", SALIDA: "Salida" };
 
@@ -24,6 +24,8 @@
       $("#pin").value = "";
       pintar(r);
       mostrar("p-fichar");
+      cargarAusencias();
+      if (r.extras && r.extras.intercambios) cargarIntercambios(); else $("#int-caja").classList.add("oculto");
     } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
     P.ocupado(btn, false);
   }
@@ -64,6 +66,8 @@
   function pintar(r) {
     estado.hoy = r.hoy || [];
     estado.mes = r.mes || null;
+    estado.extras = r.extras || {};
+    pintarExtras();
     $("#f-nombre").textContent = r.nombre;
     $("#f-fecha").textContent = P.fechaLarga(new Date());
     const s = situacion(estado.hoy);
@@ -99,24 +103,136 @@
     $("#f-hoy-total").textContent = "Tiempo trabajado hoy: " + P.minutosATexto(min) + ".";
   }
 
+  function pintarExtras() {
+    const x = estado.extras || {};
+    const h = x.horarioHoy || {};
+    $("#f-horario").textContent = h.ausencia ? "Hoy: " + h.ausencia + "." : h.festivo ? "Hoy es festivo: " + h.festivo + "." : h.texto ? "Tu horario de hoy: " + h.texto + "." : h.libre ? "Hoy no tienes horario de trabajo." : "";
+    const g = $("#f-geo");
+    if (x.geolocalizacion === "OPCIONAL" || x.geolocalizacion === "OBLIGATORIA") { g.textContent = "Al fichar se guarda tu ubicación en ese momento" + (x.geolocalizacion === "OBLIGATORIA" ? " (obligatorio en tu centro)" : "") + ". No se sigue tu ubicación en ningún otro momento."; g.classList.remove("oculto"); }
+    else g.classList.add("oculto");
+    const sal = $("#f-saldo");
+    if (x.verSaldo && typeof x.saldoAcumuladoMin === "number") {
+      sal.innerHTML = "";
+      sal.appendChild(P.el("div", { class: "kpi" }, [P.el("div", { class: "l", text: "Saldo de horas hasta ayer" }), P.el("div", { class: "v " + (x.saldoAcumuladoMin < 0 ? "neg" : "pos"), text: P.saldoATexto(x.saldoAcumuladoMin) }), P.el("div", { class: "s", text: x.saldoPeriodo === "CONTINUO" ? "Acumulado" : "Desde el 1 de enero" })]));
+      sal.classList.remove("oculto");
+    } else sal.classList.add("oculto");
+    const tb = $("#f-proximos"); tb.innerHTML = "";
+    (x.proximos || []).forEach(d => tb.appendChild(P.el("tr", {}, [P.el("td", { text: P.diaCorto(d.dia) }), P.el("td", { text: d.ausencia || d.festivo || d.texto || (d.sinHorario ? "Sin horario asignado" : "Libre") })])));
+    $("#f-proximos-caja").classList.toggle("oculto", !(x.proximos || []).some(d => !d.sinHorario || d.ausencia || d.festivo));
+  }
+
   function pintarMes() {
     const m = estado.mes; const tb = $("#f-mes-tabla"); tb.innerHTML = "";
     if (!m) return;
-    (m.dias || []).forEach(d => tb.appendChild(P.el("tr", {}, [
-      P.el("td", { text: P.fechaCorta(d.fecha) }),
+    const todos = $("#f-mes-todos").checked && m.calendario;
+    const verSaldo = estado.extras.verSaldo !== false && !m.sinHorario;
+    $("#f-col-saldo").classList.toggle("oculto", !verSaldo);
+    (todos ? m.calendario : (m.dias || [])).forEach(d => tb.appendChild(P.el("tr", {}, [
+      P.el("td", { text: P.diaCorto(d.fecha) }),
+      P.el("td", { class: "peq", text: d.ausencia || d.festivo || d.tramosTeoricos || (d.flexible ? P.minutosATexto(d.teoricoMin) : "") }),
       P.el("td", { text: d.entrada ? P.horaCorta(d.entrada) : "" }),
       P.el("td", { text: d.salida ? P.horaCorta(d.salida) : "" }),
       P.el("td", { text: d.pausaMin ? P.minutosATexto(d.pausaMin) : "" }),
-      P.el("td", { class: "num", text: P.minutosATexto(d.trabajadoMin) }),
-      P.el("td", {}, [d.incidencia ? P.el("span", { class: "chip aviso", text: d.incidencia }) : null])
+      P.el("td", { class: "num", text: d.registros ? P.minutosATexto(d.trabajadoMin) : "" }),
+      verSaldo ? P.el("td", { class: "num " + (d.saldoMin < 0 ? "neg" : d.saldoMin > 0 ? "pos" : ""), text: d.computa && d.saldoMin ? P.saldoATexto(d.saldoMin) : "" }) : null,
+      P.el("td", {}, [d.incidencia ? P.el("span", { class: "chip aviso", text: d.incidencia }) : null, d.corregido ? P.el("span", { class: "chip neutro", text: "corregido" }) : null])
     ])));
-    $("#f-mes-total").textContent = "Total del mes: " + P.minutosATexto(m.totalMin || 0) + " en " + (m.dias || []).length + " día(s).";
+    $("#f-mes-total").textContent = "Total del mes: " + P.minutosATexto(m.totalMin || 0) + " en " + (m.dias || []).length + " día(s)." + (verSaldo && m.teoricoMin ? " Según tu horario: " + P.minutosATexto(m.teoricoMin) + " (saldo del mes " + P.saldoATexto(m.saldoMin) + ")." : "") + (estado.extras.cerrado ? " Mes cerrado por administración." : "");
+  }
+
+  function ubicacion() {
+    const modo = estado.extras.geolocalizacion;
+    if (modo !== "OPCIONAL" && modo !== "OBLIGATORIA") return Promise.resolve(null);
+    if (!navigator.geolocation) return Promise.resolve(null);
+    return new Promise(ok => navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lon: p.coords.longitude, precision: p.coords.accuracy }), () => ok(null), { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }));
+  }
+
+  // ---------- Vacaciones y ausencias ----------
+  const ESTADOS_AUS = { SOLICITADA: ["Pendiente", "aviso"], APROBADA: ["Aprobada", "ok"], RECHAZADA: ["Rechazada", "error"], ANULADA: ["Anulada", "neutro"] };
+  function textoFechas(a) { return a.horaDesde ? P.fechaCorta(P.fechaDeClave(a.desde)) + " de " + a.horaDesde + " a " + a.horaHasta : a.desde === a.hasta ? P.fechaCorta(P.fechaDeClave(a.desde)) : P.fechaCorta(P.fechaDeClave(a.desde)) + " al " + P.fechaCorta(P.fechaDeClave(a.hasta)) + (a.dias ? " (" + a.dias + " d)" : ""); }
+  async function cargarAusencias() {
+    try {
+      const r = await P.api("misAusencias", { sesion: estado.sesion, anio: new Date().getFullYear() });
+      estado.tipos = r.tipos || [];
+      const v = r.vacaciones || {};
+      const kp = $("#aus-vac"); kp.innerHTML = "";
+      [["Vacaciones " + v.anio, v.total + " días", (v.tipo === "LABORABLES" ? "laborables" : "naturales") + (v.arrastre ? " · " + v.arrastre + " del año anterior" : "")], ["Disfrutadas", v.disfrutados + " días", ""], ["Pedidas sin aprobar", v.solicitados + " días", ""], ["Te quedan", v.pendientes + " días", ""]]
+        .forEach(k => kp.appendChild(P.el("div", { class: "kpi" }, [P.el("div", { class: "l", text: k[0] }), P.el("div", { class: "v", text: k[1] }), k[2] ? P.el("div", { class: "s", text: k[2] }) : null])));
+      const sel = $("#aus-tipo"); const actual = sel.value; sel.innerHTML = "";
+      estado.tipos.forEach(t => sel.appendChild(P.el("option", { value: t.id, text: t.nombre })));
+      if (actual) sel.value = actual;
+      tipoCambiado();
+      const tb = $("#aus-lista"); tb.innerHTML = "";
+      (r.ausencias || []).forEach(a => {
+        const e = ESTADOS_AUS[a.estado] || [a.estado, "neutro"];
+        tb.appendChild(P.el("tr", {}, [P.el("td", { text: a.tipo }), P.el("td", { text: textoFechas(a) }), P.el("td", {}, [P.el("span", { class: "chip " + e[1], text: e[0] }), a.respuesta ? P.el("div", { class: "peq", text: a.respuesta }) : null]),
+          P.el("td", {}, [a.estado === "SOLICITADA" ? P.el("button", { class: "btn secundario peq", text: "Anular", onclick: ev => anularAusencia(a.id, ev.currentTarget) }) : null])]));
+      });
+      if (!tb.children.length) tb.appendChild(P.el("tr", {}, [P.el("td", { colspan: 4, class: "peq", text: "No tienes ausencias registradas." })]));
+    } catch (e) { $("#aus-vac").innerHTML = "<p class='peq'>" + P.esc(e.message) + "</p>"; }
+  }
+  function tipoCambiado() {
+    const t = estado.tipos.find(x => x.id === $("#aus-tipo").value) || {};
+    $("#aus-horas").classList.toggle("oculto", !t.porHoras);
+    $("#aus-tipo-ayuda").textContent = [t.validacion === false ? "Se registra directamente, sin aprobación." : "Lo revisa administración.", t.diasReferencia ? "Referencia legal: " + t.diasReferencia + " día(s); revisa tu convenio." : "", t.justificante ? "Adjunta el justificante." : "", t.porHoras ? "Si es solo una parte del día, indica las horas." : ""].filter(Boolean).join(" ");
+  }
+  async function enviarAusencia(btn) {
+    const err = $("#aus-error"); err.classList.add("oculto");
+    const d = { sesion: estado.sesion, tipoId: $("#aus-tipo").value, desde: $("#aus-desde").value, hasta: $("#aus-hasta").value || $("#aus-desde").value, nota: $("#aus-nota").value.trim() };
+    if (!$("#aus-horas").classList.contains("oculto") && $("#aus-hd").value && $("#aus-hh").value) { d.horaDesde = $("#aus-hd").value; d.horaHasta = $("#aus-hh").value; d.hasta = d.desde; }
+    if (!d.tipoId || !d.desde) { err.textContent = "Elige el tipo y las fechas."; err.classList.remove("oculto"); return; }
+    P.ocupado(btn, true, "Enviando");
+    try {
+      d.justificante = await P.leerArchivoBase64($("#aus-just").files[0], 5);
+      const r = await P.api("solicitarAusencia", d);
+      P.toast(r.ausencia.estado === "APROBADA" ? "Ausencia registrada." : "Solicitud enviada. Te avisaremos por correo.", 6000);
+      ["#aus-nota", "#aus-just", "#aus-hd", "#aus-hh"].forEach(s => { $(s).value = ""; });
+      $("#aus-form-caja").open = false;
+      await cargarAusencias();
+    } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
+    P.ocupado(btn, false);
+  }
+  async function anularAusencia(id, btn) {
+    if (!confirm("¿Anular esta solicitud?")) return;
+    P.ocupado(btn, true, "");
+    try { await P.api("anularMiAusencia", { sesion: estado.sesion, id: id }); P.toast("Solicitud anulada."); await cargarAusencias(); } catch (e) { P.toast(e.message, 6000); P.ocupado(btn, false); }
+  }
+
+  // ---------- Intercambios de turno ----------
+  const ESTADOS_INT = { PROPUESTO: "Esperando respuesta", ACEPTADO: "Aceptado, falta validar", VALIDADO: "Validado", RECHAZADO: "No validado", RECHAZADO_COMPANERO: "Rechazado" };
+  async function cargarIntercambios() {
+    try {
+      const r = await P.api("misIntercambios", { sesion: estado.sesion });
+      $("#int-caja").classList.toggle("oculto", !r.activos);
+      const sel = $("#int-comp"); sel.innerHTML = "";
+      (r.companeros || []).forEach(c => sel.appendChild(P.el("option", { value: c.id, text: c.nombre })));
+      const tb = $("#int-lista"); tb.innerHTML = "";
+      (r.lista || []).forEach(x => {
+        const recibido = x.companeroId === r.yo;
+        tb.appendChild(P.el("tr", {}, [P.el("td", { text: recibido ? x.solicitante + " te propone" : "Con " + x.companero }), P.el("td", { text: x.diaSolicitante === x.diaCompanero ? P.diaCorto(x.diaSolicitante) : P.diaCorto(x.diaSolicitante) + " por " + P.diaCorto(x.diaCompanero) }),
+          P.el("td", {}, [recibido && x.estado === "PROPUESTO" ? P.el("span", {}, [P.el("button", { class: "btn ok peq", text: "Aceptar", onclick: ev => responderIntercambio(x.id, true, ev.currentTarget) }), " ", P.el("button", { class: "btn secundario peq", text: "Rechazar", onclick: ev => responderIntercambio(x.id, false, ev.currentTarget) })]) : P.el("span", { class: "chip neutro", text: ESTADOS_INT[x.estado] || x.estado })])]));
+      });
+    } catch (e) { $("#int-caja").classList.add("oculto"); }
+  }
+  async function proponerIntercambio(btn) {
+    const err = $("#int-error"); err.classList.add("oculto");
+    const d = { sesion: estado.sesion, companeroId: $("#int-comp").value, diaSolicitante: $("#int-mio").value, diaCompanero: $("#int-suyo").value || $("#int-mio").value, motivo: $("#int-motivo").value.trim() };
+    if (!d.companeroId || !d.diaSolicitante) { err.textContent = "Elige con quién y qué día."; err.classList.remove("oculto"); return; }
+    P.ocupado(btn, true, "Enviando");
+    try { await P.api("proponerIntercambio", d); P.toast("Propuesta enviada."); $("#int-motivo").value = ""; await cargarIntercambios(); } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
+    P.ocupado(btn, false);
+  }
+  async function responderIntercambio(id, acepta, btn) {
+    P.ocupado(btn, true, "");
+    try { await P.api("responderIntercambio", { sesion: estado.sesion, id: id, acepta: acepta }); P.toast(acepta ? "Aceptado. Ahora lo valida administración." : "Propuesta rechazada."); await cargarIntercambios(); } catch (e) { P.toast(e.message, 6000); P.ocupado(btn, false); }
   }
 
   async function fichar(tipo, btn) {
     P.ocupado(btn, true, "Registrando");
     try {
-      const r = await P.api("fichar", { sesion: estado.sesion, tipo: tipo, mes: mesActual(), dispositivo: navigator.userAgent });
+      const geo = await ubicacion();
+      if (!geo && estado.extras.geolocalizacion === "OBLIGATORIA") throw new Error("Para fichar hay que permitir la ubicación. Actívala en el navegador y vuelve a intentarlo.");
+      const r = await P.api("fichar", { sesion: estado.sesion, tipo: tipo, mes: mesActual(), dispositivo: navigator.userAgent, geo: geo });
       P.toast(TIPOS[tipo] + " registrada a las " + P.horaCorta(r.hora) + ".");
       pintar(r);
     } catch (e) { P.toast(e.message, 6000); P.ocupado(btn, false); }
@@ -127,7 +243,7 @@
     if (!mes) return;
     try {
       const r = await P.api("miJornada", { sesion: estado.sesion, mes: mes });
-      estado.mes = r.mes; pintarMes();
+      estado.mes = r.mes; if (r.extras) estado.extras = r.extras; pintarMes();
     } catch (e) { P.toast(e.message, 6000); }
   }
 
@@ -170,6 +286,11 @@
     $("#btn-salir").addEventListener("click", () => { if (estado.sesion) P.api("jornadaSalir", { sesion: estado.sesion }).catch(() => {}); cerrarSesion(""); });
     P.alCaducar = () => cerrarSesion("Por seguridad, la sesión se cierra tras 15 minutos sin uso. Vuelve a escribir tu PIN.");
     $("#f-mes").addEventListener("change", cambiarMes);
+    $("#f-mes-todos").addEventListener("change", pintarMes);
+    $("#aus-tipo").addEventListener("change", tipoCambiado);
+    $("#aus-desde").addEventListener("change", () => { if (!$("#aus-hasta").value || $("#aus-hasta").value < $("#aus-desde").value) $("#aus-hasta").value = $("#aus-desde").value; });
+    $("#btn-aus-enviar").addEventListener("click", e => enviarAusencia(e.currentTarget));
+    $("#btn-int-enviar").addEventListener("click", e => proponerIntercambio(e.currentTarget));
     if (P.modoDemo()) { $("#id-error").textContent = "La web no está conectada al servidor todavía."; $("#id-error").classList.remove("oculto"); }
   });
 })();

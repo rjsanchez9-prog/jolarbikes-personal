@@ -14,13 +14,18 @@
     P.$$(".tab").forEach(t => t.classList.toggle("oculto", t.id !== "t-" + p));
     if (p === "jornada" && !A.jornada) cargarJornada();
     if (p === "externos") pintarSelectoresEx();
+    if (window.AdminJornada) window.AdminJornada.alAbrir(p);
   }
   function nombreCompleto(t) { return t.nombre + " " + t.apellidos; }
+  function nombreCentro(t) { const c = A.org && (A.org.centros || []).find(x => x.id === t.centroId); return c ? c.nombre : (t.centro || ""); }
+  function hayCentros() { return !!(A.org && (A.org.centros || []).length); }
+  function opciones(sel, lista, vacio, actual) { const s = $(sel); s.innerHTML = ""; if (vacio !== null) s.appendChild(el("option", { value: "", text: vacio })); lista.forEach(o => s.appendChild(el("option", { value: o.id, text: o.nombre }))); s.value = actual || ""; if (s.selectedIndex < 0 && s.options.length) s.selectedIndex = 0; }
   function trabajadorPorId(id) { return (A.resumen.trabajadores || []).find(t => t.id === id); }
 
   // ---------- Sesión ----------
   async function entrarConRespuesta(r) {
     A.sesion = r.sesion; A.catalogo = r.catalogo; A.empresa = r.empresa; A.admins = r.admins; A.email = r.email || "";
+    A.org = r.org || null; A.ambito = r.ambito || { global: true };
     await abrirPanel();
   }
 
@@ -52,6 +57,7 @@
       A.resumen = r;
       $("#a-cuota").textContent = "· emails disponibles hoy: " + (r.cuotaEmail === undefined ? "?" : r.cuotaEmail);
       pintarMatriz(); pintarTrabajadores(); pintarSelectores(); pintarEnlaces(); pintarPendientes(); pintarAlertas();
+      if (window.AdminJornada) window.AdminJornada.trasRecargar();
     } catch (e) { P.toast(e.message, 6000); if (/sesi/i.test(e.message)) cerrar(); }
   }
 
@@ -80,7 +86,7 @@
     const tb = $("#tabla-trab tbody"); tb.innerHTML = "";
     (A.resumen.trabajadores || []).forEach(t => tb.appendChild(el("tr", {}, [
       el("td", { html: "<strong>" + esc(nombreCompleto(t)) + "</strong>" }),
-      el("td", { text: t.dni }), el("td", { text: t.email }), el("td", { text: t.puesto || "" }), el("td", { text: t.centro || "" }),
+      el("td", { text: t.dni }), el("td", { text: t.email }), el("td", { text: t.puesto || "" }), el("td", { text: nombreCentro(t) }),
       el("td", { text: t.fechaAlta ? P.fechaCorta(t.fechaAlta) : "" }),
       el("td", {}, [el("span", { class: "chip " + (t.estado === "ACTIVO" ? "ok" : "neutro"), text: t.suprimido ? "SUPRIMIDO" : t.archivado ? "BAJA (archivado)" : t.estado })]),
       el("td", {}, [el("span", { class: "chip " + (t.bloqueoMin ? "error" : t.tienePin ? "ok" : "aviso"), text: t.bloqueoMin ? "Bloqueado" : t.tienePin ? "Sí" : "No" })]),
@@ -94,7 +100,15 @@
     $("#tr-dni").value = t.dni || ""; $("#tr-email").value = t.email || ""; $("#tr-movil").value = t.movil || "";
     $("#tr-puesto").value = t.puesto || ""; $("#tr-centro").value = t.centro || ""; $("#tr-alta").value = (t.fechaAlta || "").slice(0, 10);
     $("#tr-estado").value = t.estado || "ACTIVO"; $("#tr-baja").value = (t.fechaBaja || "").slice(0, 10);
+    const org = A.org || { centros: [], departamentos: [] };
+    $("#tr-centro-texto").classList.toggle("oculto", hayCentros()); $("#tr-centro-lista").classList.toggle("oculto", !hayCentros());
+    opciones("#tr-centro-id", (org.centros || []).filter(c => c.activo || c.id === t.centroId), "Sin centro", t.centroId);
+    opciones("#tr-dep", (org.departamentos || []).filter(c => c.activo || c.id === t.departamentoId), "Sin departamento", t.departamentoId);
+    $("#tr-jornada").value = t.jornada || ""; $("#tr-porcentaje").value = t.porcentaje === undefined ? "" : t.porcentaje; $("#tr-vac").value = t.vacacionesDias === undefined ? "" : t.vacacionesDias; $("#tr-codigo").value = t.codigo || "";
+    const aj = t.ajustes || {};
+    $("#tr-aj-canales").value = aj.canalesFichaje || ""; $("#tr-aj-geo").value = aj.geolocalizacion || ""; $("#tr-aj-saldo").value = aj.mostrarSaldoTrabajador || ""; $("#tr-aj-rec").value = aj.recordatorioFichar || ""; $("#tr-aj-fest").value = aj.festivosCalendarios || "";
     A.editando = t;
+    if (window.AdminJornada) window.AdminJornada.horarioPersona(t);
     const bp = $("#btn-pin-trab"); bp.classList.toggle("oculto", !t.id || t.estado === "BAJA");
     bp.textContent = t.tienePin ? "Enviar enlace para cambiar el PIN" : "Enviar enlace para crear el PIN";
     const ar = $("#tr-archivo"), bs = $("#btn-suprimir-trab");
@@ -109,10 +123,14 @@
     bd.textContent = t.bloqueoMin ? "Desbloquear el fichaje (bloqueado " + t.bloqueoMin + " min más)" : "Desbloquear el fichaje";
     errorEn("tr-error", "");
     $("#form-trab-caja").classList.remove("oculto"); $("#firmas-trab-caja").classList.add("oculto");
+    if (!t.id) $("#horario-trab-caja").classList.add("oculto");
     $("#form-trab-caja").scrollIntoView({ behavior: "smooth" });
   }
   async function guardarTrabajador() {
-    const t = { id: $("#tr-id").value, nombre: $("#tr-nombre").value.trim(), apellidos: $("#tr-apellidos").value.trim(), dni: $("#tr-dni").value.trim().toUpperCase(), email: $("#tr-email").value.trim().toLowerCase(), movil: $("#tr-movil").value.trim(), puesto: $("#tr-puesto").value.trim(), centro: $("#tr-centro").value.trim(), fechaAlta: $("#tr-alta").value, estado: $("#tr-estado").value, fechaBaja: $("#tr-baja").value };
+    const t = { id: $("#tr-id").value, nombre: $("#tr-nombre").value.trim(), apellidos: $("#tr-apellidos").value.trim(), dni: $("#tr-dni").value.trim().toUpperCase(), email: $("#tr-email").value.trim().toLowerCase(), movil: $("#tr-movil").value.trim(), puesto: $("#tr-puesto").value.trim(), centro: $("#tr-centro").value.trim(), fechaAlta: $("#tr-alta").value, estado: $("#tr-estado").value, fechaBaja: $("#tr-baja").value,
+      departamentoId: $("#tr-dep").value, jornada: $("#tr-jornada").value, porcentaje: $("#tr-porcentaje").value, vacacionesDias: $("#tr-vac").value, codigo: $("#tr-codigo").value.trim(),
+      ajustes: { canalesFichaje: $("#tr-aj-canales").value, geolocalizacion: $("#tr-aj-geo").value, mostrarSaldoTrabajador: $("#tr-aj-saldo").value, recordatorioFichar: $("#tr-aj-rec").value, festivosCalendarios: $("#tr-aj-fest").value.trim() } };
+    if (hayCentros()) t.centroId = $("#tr-centro-id").value;
     if (!t.nombre || !t.apellidos || !t.dni || !t.email || !t.puesto) { errorEn("tr-error", "Faltan campos obligatorios."); return; }
     const btn = $("#btn-guardar-trab");
     P.ocupado(btn, true, "Guardando");
@@ -422,23 +440,31 @@
   // ---------- Jornada ----------
   async function cargarJornada() {
     const mes = $("#jo-mes").value, trabajadorId = $("#jo-trab").value;
-    const tb = $("#tabla-jornada tbody"); tb.innerHTML = "<tr><td colspan='7' class='peq'>Cargando...</td></tr>";
+    const tb = $("#tabla-jornada tbody"); tb.innerHTML = "<tr><td colspan='9' class='peq'>Cargando...</td></tr>";
     try {
-      const r = await P.api("adminJornada", { sesion: A.sesion, mes: mes, trabajadorId: trabajadorId });
-      A.jornada = r; tb.innerHTML = "";
-      let total = 0;
-      (r.resumen || []).forEach(res => (res.dias || []).forEach(d => {
-        total += d.trabajadoMin;
-        tb.appendChild(el("tr", {}, [
-          el("td", { text: res.nombre }), el("td", { text: P.fechaCorta(d.fecha) }),
-          el("td", { text: d.entrada ? P.horaCorta(d.entrada) : "" }), el("td", { text: d.salida ? P.horaCorta(d.salida) : "" }),
-          el("td", { text: d.pausaMin ? P.minutosATexto(d.pausaMin) : "" }), el("td", { class: "num", text: P.minutosATexto(d.trabajadoMin) }),
-          el("td", {}, [d.incidencia ? el("span", { class: "chip aviso", text: d.incidencia }) : null, d.corregido ? el("span", { class: "chip neutro", text: "corregido" }) : null])
-        ]));
-      }));
-      if (!tb.children.length) tb.innerHTML = "<tr><td colspan='7' class='peq'>Sin registros en este mes.</td></tr>";
-      $("#jo-totales").textContent = "Total: " + P.minutosATexto(total) + ". " + (r.resumen || []).map(x => x.nombre + ": " + P.minutosATexto(x.totalMin)).join(" · ");
-    } catch (e) { tb.innerHTML = "<tr><td colspan='7'>" + esc(e.message) + "</td></tr>"; }
+      const f = window.AdminJornada ? window.AdminJornada.filtros() : {};
+      const r = await P.api("adminJornada", Object.assign({ sesion: A.sesion, mes: mes, trabajadorId: trabajadorId }, f));
+      A.jornada = r; pintarJornada();
+    } catch (e) { tb.innerHTML = "<tr><td colspan='9'>" + esc(e.message) + "</td></tr>"; }
+  }
+  function pintarJornada() {
+    const r = A.jornada; if (!r) return;
+    const tb = $("#tabla-jornada tbody"); tb.innerHTML = "";
+    const todos = $("#jo-todos").checked;
+    let total = 0;
+    (r.resumen || []).forEach(res => ((todos && res.calendario) ? res.calendario.filter(d => !d.fueraContrato) : (res.dias || [])).forEach(d => {
+      total += d.trabajadoMin || 0;
+      tb.appendChild(el("tr", {}, [
+        el("td", { text: res.nombre }), el("td", { text: P.diaCorto(d.fecha) + " · " + P.fechaCorta(P.fechaDeClave(d.fecha)) }),
+        el("td", { class: "peq", text: d.ausencia || d.festivo || d.tramosTeoricos || (d.flexible ? P.minutosATexto(d.teoricoMin) + " flex." : "") }),
+        el("td", { text: d.entrada ? P.horaCorta(d.entrada) : "" }), el("td", { text: d.salida ? P.horaCorta(d.salida) : "" }),
+        el("td", { text: d.pausaMin ? P.minutosATexto(d.pausaMin) : "" }), el("td", { class: "num", text: d.registros ? P.minutosATexto(d.trabajadoMin) : "" }),
+        el("td", { class: "num " + (d.saldoMin < 0 ? "neg" : d.saldoMin > 0 ? "pos" : ""), text: d.computa && d.saldoMin ? P.saldoATexto(d.saldoMin) : "" }),
+        el("td", {}, [d.incidencia ? el("span", { class: "chip aviso", text: d.incidencia }) : null, d.corregido ? el("span", { class: "chip neutro", text: "corregido" }) : null, d.cambio ? el("span", { class: "chip neutro", text: "cambio de horario", title: d.cambio }) : null])
+      ]));
+    }));
+    if (!tb.children.length) tb.innerHTML = "<tr><td colspan='9' class='peq'>Sin registros en este mes.</td></tr>";
+    $("#jo-totales").textContent = "Total: " + P.minutosATexto(total) + ". " + (r.resumen || []).map(x => x.nombre + ": " + P.minutosATexto(x.totalMin) + (x.sinHorario ? "" : " (saldo del mes " + P.saldoATexto(x.saldoMin) + ")") + (x.cerrado ? " · cerrado" : "")).join(" · ");
   }
   function descargarCsv() {
     if (!A.jornada) return;
@@ -463,11 +489,11 @@
   }
   async function guardarManual() {
     errorEn("jm-error", "");
-    const d = { trabajadorId: $("#jm-trab").value, fecha: $("#jm-fecha").value, hora: $("#jm-hora").value, tipo: $("#jm-tipo").value, nota: $("#jm-nota").value.trim() };
+    const d = { trabajadorId: $("#jm-trab").value, fecha: $("#jm-fecha").value, hora: $("#jm-hora").value, tipo: $("#jm-tipo").value, nota: $("#jm-nota").value.trim(), solicitudId: $("#jm-solicitud").value };
     if (!d.trabajadorId || !d.fecha || !d.hora || !d.nota) { errorEn("jm-error", "Rellena trabajador, fecha, hora y motivo."); return; }
     const btn = $("#btn-jm-guardar");
     P.ocupado(btn, true, "Guardando");
-    try { await P.api("adminFicharManual", Object.assign({ sesion: A.sesion }, d)); P.toast("Corrección guardada."); $("#jm-nota").value = ""; A.jornada = null; await cargarJornada(); } catch (e) { errorEn("jm-error", e.message); }
+    try { await P.api("adminFicharManual", Object.assign({ sesion: A.sesion }, d)); P.toast(d.solicitudId ? "Corrección guardada y solicitud resuelta." : "Corrección guardada."); $("#jm-nota").value = ""; $("#jm-solicitud").value = ""; A.jornada = null; await cargarJornada(); if (window.AdminJornada) window.AdminJornada.refrescarPendientes(); } catch (e) { errorEn("jm-error", e.message); }
     P.ocupado(btn, false);
   }
 
@@ -486,6 +512,8 @@
     const e = A.empresa || {};
     $("#empresa-datos").innerHTML = ["nombreComercial", "razonSocial", "cif", "direccion", "emailDatos", "firmanteNombre", "firmanteDni", "firmanteCargo", "firmanteEmail", "servicioPrevencion", "gestoria"].map(k => "<strong>" + k + ":</strong> " + esc(e[k] || "")).join("<br>");
   }
+
+  window.AdminPortal = { A: A, recargar: recargar, pintarTrabajadores: pintarTrabajadores, nombreCompleto: nombreCompleto, nombreCentro: nombreCentro, errorEn: errorEn, pestana: pestana, cargarJornada: cargarJornada, opciones: opciones };
 
   // ---------- Arranque ----------
   document.addEventListener("DOMContentLoaded", async () => {
@@ -511,6 +539,7 @@
     const d = new Date(); $("#jo-mes").value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); $("#jm-fecha").value = d.toISOString().slice(0, 10);
     $("#btn-jo-cargar").addEventListener("click", cargarJornada);
     $("#btn-jo-csv").addEventListener("click", descargarCsv);
+    $("#jo-todos").addEventListener("change", pintarJornada);
     $("#btn-jm-guardar").addEventListener("click", guardarManual);
     $("#ji-desde").value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-01"; $("#ji-hasta").value = d.toISOString().slice(0, 10);
     $("#btn-ji-descargar").addEventListener("click", e => descargarInspeccion(e.currentTarget));

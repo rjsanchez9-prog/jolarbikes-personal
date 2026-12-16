@@ -48,7 +48,8 @@
         else if (k === "html") n.innerHTML = attrs[k];
         else if (k === "text") n.textContent = attrs[k];
         else if (k.indexOf("on") === 0 && typeof attrs[k] === "function") n.addEventListener(k.slice(2), attrs[k]);
-        else if (attrs[k] !== null && attrs[k] !== undefined) n.setAttribute(k, attrs[k]);
+        else if (attrs[k] === true) n.setAttribute(k, "");
+        else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) n.setAttribute(k, attrs[k]);
       });
     }
     (hijos || []).forEach(h => {
@@ -388,11 +389,35 @@
 
   function modoDemo() { return !C.API_URL; }
 
+  // ---------- Archivos y formatos del módulo de jornada ----------
+  function leerArchivoBase64(file, maxMb) {
+    return new Promise((ok, mal) => {
+      if (!file) { ok(null); return; }
+      if (file.size > (maxMb || 5) * 1024 * 1024) { mal(new Error("El archivo pasa de " + (maxMb || 5) + " MB.")); return; }
+      const fr = new FileReader();
+      fr.onload = () => ok({ nombre: file.name, base64: String(fr.result).split(",")[1] || "" });
+      fr.onerror = () => mal(new Error("No se pudo leer el archivo."));
+      fr.readAsDataURL(file);
+    });
+  }
+  function descargarBase64(nombre, mime, base64) {
+    const bin = atob(base64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const a = el("a", { href: URL.createObjectURL(new Blob([bytes], { type: mime || "application/octet-stream" })), download: nombre });
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  /** Saldo en minutos con signo: "+1 h 05 min", "-0 h 20 min". */
+  function saldoATexto(min) { min = Math.round(min || 0); return (min > 0 ? "+" : min < 0 ? "-" : "") + minutosATexto(Math.abs(min)); }
+  function claveDia(d) { d = d instanceof Date ? d : new Date(d); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function fechaDeClave(k) { const p = String(k).slice(0, 10).split("-"); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
+  const DIAS_CORTOS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+  function diaCorto(k) { const d = fechaDeClave(k); return DIAS_CORTOS[d.getDay()] + " " + d.getDate(); }
+
   function pieVersion() {
     const p = $(".pie");
     if (p && C.VERSION) p.appendChild(el("div", { class: "peq", text: "Portal del personal v" + C.VERSION }));
   }
   document.addEventListener("DOMContentLoaded", pieVersion);
 
-  window.Portal = { api, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, almacen, modoDemo, loginAdmin, alCaducar: null };
+  window.Portal = { api, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, almacen, modoDemo, loginAdmin, alCaducar: null, leerArchivoBase64, descargarBase64, saldoATexto, claveDia, fechaDeClave, diaCorto };
 })();
