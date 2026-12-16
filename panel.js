@@ -1377,13 +1377,375 @@
     await llamar(btn, "adminInforme", d, r => { if (r.enviado) P.toast("Informe enviado a tu correo (" + r.filas + " filas).", 6000); else { descargar(r); P.toast("Informe descargado (" + r.filas + " filas)."); } }, { timeoutMs: 180000 });
   }
 
+  /* === ORGANIZACIÓN === */
+  const OF = { sub: "centros" };
+  const ETIQUETAS_AJUSTES = {
+    horarioPorDefecto: "Horario por defecto de la empresa", festivosPorDefecto: "Calendarios de festivos por defecto", inicioSaldos: "Los saldos cuentan desde",
+    saldoPeriodo: "Saldo de horas", mostrarSaldoTrabajador: "Las personas ven su saldo", margenFlexibilidadMin: "Margen de cortesía en entradas y salidas (min)",
+    avisoExcesoDiarioMin: "Avisar de exceso diario a partir de (min)", avisoExcesoSemanalMin: "Avisar de exceso semanal a partir de (min)", avisoNoLlegadaMin: "Considerar que no ha llegado tras (min)",
+    avisosActivos: "Avisos que se calculan", recordatorioFichar: "Recordatorio a quien no ficha a su hora", avisoNoLlegadaInmediato: "Avisar a administración al momento de quien no llega",
+    vacacionesDias: "Vacaciones al año (días)", vacacionesTipo: "Las vacaciones se cuentan en días", vacacionesArrastreHasta: "Días del año anterior se pueden disfrutar hasta (dd-mm)",
+    ausenciasAvisoSolapes: "Avisar si coinciden de vacaciones más de (personas)", geolocalizacion: "Ubicación al fichar", canalesFichaje: "Cómo se ficha", intercambiosTurno: "Intercambios de turno entre compañeros",
+    conformidadMensual: "Cada persona confirma su registro al terminar el mes", avisosMovil: "Avisos en el móvil para quien los active"
+  };
+  const OPCIONES_AJUSTES = {
+    saldoPeriodo: [["ANUAL", "Se reinicia cada 1 de enero"], ["CONTINUO", "Se acumula sin reiniciar"]], mostrarSaldoTrabajador: [["SI", "Sí"], ["NO", "No"]],
+    recordatorioFichar: [["NO", "No"], ["MOVIL", "Solo aviso en el móvil"], ["SI", "Correo y aviso en el móvil"]], conformidadMensual: [["SI", "Sí"], ["NO", "No"]], avisosMovil: [["SI", "Sí"], ["NO", "No"]], avisoNoLlegadaInmediato: [["NO", "No (va en el resumen diario)"], ["SI", "Sí, por correo al momento"]],
+    vacacionesTipo: [["NATURALES", "Naturales"], ["LABORABLES", "Laborables (según horario)"]], geolocalizacion: [["NO", "No se guarda"], ["OPCIONAL", "Si la permiten"], ["OBLIGATORIA", "Obligatoria"]],
+    canalesFichaje: [["WEB,TABLETA", "Móvil o tableta del centro"], ["WEB", "Solo móvil u ordenador"], ["TABLETA", "Solo tableta del centro"]], intercambiosTurno: [["NO", "No permitidos"], ["SI", "Permitidos (los valida administración)"]]
+  };
+  const GRUPOS_AJUSTES = [["Horario y saldos", ["horarioPorDefecto", "festivosPorDefecto", "inicioSaldos", "saldoPeriodo", "mostrarSaldoTrabajador", "margenFlexibilidadMin"]],
+    ["Avisos", ["avisosActivos", "avisoExcesoDiarioMin", "avisoExcesoSemanalMin", "avisoNoLlegadaMin", "avisoNoLlegadaInmediato", "recordatorioFichar", "avisosMovil", "conformidadMensual"]],
+    ["Vacaciones y ausencias", ["vacacionesDias", "vacacionesTipo", "vacacionesArrastreHasta", "ausenciasAvisoSolapes", "intercambiosTurno"]],
+    ["Fichaje", ["canalesFichaje", "geolocalizacion"]]];
+  const OPCIONES_CENTRO = [["canalesFichaje", "Cómo se ficha"], ["geolocalizacion", "Ubicación al fichar"], ["mostrarSaldoTrabajador", "Las personas ven su saldo"], ["recordatorioFichar", "Recordatorio a quien no ficha"], ["intercambiosTurno", "Intercambios de turno"]];
+  async function cargarOrg() { S.org = await api("adminOrganizacion", {}); pintarFiltros(); return S.org; }
+  const repintarOrg = async () => { try { await cargarOrg(); } catch (e) { P.toast(e.message, 7000); } cacheBorrar(); pintarVista("organizacion", true); };
+  const personasEn = (campo, id) => trabajadores().filter(t => t.estado === "ACTIVO" && t[campo] === id).length;
+  function pintarOrganizacion(cont, recargando, params) {
+    if (params && params[0]) { OF.sub = params[0]; history.replaceState(null, "", "#organizacion/" + OF.sub); }
+    cont.innerHTML = "";
+    cont.appendChild(cabecera("Organización", "Centros, horarios, festivos, tipos de ausencia, ajustes y accesos."));
+    cont.appendChild(subpestanas([["centros", "Centros y departamentos"], ["horarios", "Horarios"], ["festivos", "Festivos"], ["tipos", "Tipos de ausencia"], ["ajustes", "Ajustes"], ["accesos", "Accesos"], ["empresa", "Empresa y seguridad"]], OF.sub, s => { OF.sub = s; history.replaceState(null, "", "#organizacion/" + s); pintarOrganizacion(cont, true); }));
+    const caja = el("div"); cont.appendChild(caja);
+    if (!S.org) { cargandoEn(caja, "Cargando la organización"); cargarOrg().then(() => pintarOrganizacion(cont, true)).catch(e => { caja.innerHTML = ""; P.toast(e.message, 7000); }); return; }
+    ({ centros: pintarCentros, horarios: pintarHorarios, festivos: pintarFestivos, tipos: pintarTipos, ajustes: pintarAjustes, accesos: pintarAccesos, empresa: pintarEmpresa }[OF.sub] || pintarCentros)(caja);
+  }
+  function filaPulsable(celdas, abrir, etiqueta) {
+    const tr = fila(celdas, { class: "pulsable", tabindex: "0", role: "button", "aria-label": etiqueta });
+    tr.addEventListener("click", e => { if (e.target.closest("button, a")) return; abrir(); });
+    tr.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target === tr) { e.preventDefault(); abrir(); } });
+    return tr;
+  }
+
+  // Centros y departamentos
+  function pintarCentros(caja) {
+    const o = S.org;
+    const tb = tabla(["Centro", "Horario", "Festivos", "Ubicación", { text: "Personas", class: "num" }, ""]);
+    (o.centros || []).forEach(c => tb.tBodies[0].appendChild(filaPulsable([
+      el("td", {}, [el("strong", { text: c.nombre }), c.activo === false ? chip("inactivo", "neutro") : null, el("div", { class: "peq", text: [c.direccion, c.localidad].filter(Boolean).join(", ") })]),
+      { text: nombreHorario(c.horarioId) || "El de la empresa" }, { class: "peq", text: c.festivos || "Los de la empresa" },
+      el("td", {}, [c.latitud !== "" && c.latitud !== undefined && c.latitud !== null ? chip("Sí · " + (c.radioM || 150) + " m", "ok") : chip("No", "neutro")]),
+      { class: "num", text: String(personasEn("centroId", c.id)) },
+      el("td", {}, [boton("Editar", "mini blanco", () => abrirCentro(c), "editar")])], () => abrirCentro(c), "Editar el centro " + c.nombre)));
+    vacia(tb.tBodies[0], 6, "Sin centros. Crea al menos uno para organizar a las personas por tienda o taller.");
+    caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Centros", ayuda("Cada tienda, taller u oficina. Un centro puede tener su propio horario, sus festivos y su ubicación para el fichaje.")]), boton("Nuevo centro", "medio", () => abrirCentro(null), "mas")]), el("div", { class: "tabla-scroll" }, [tb])]));
+    const chips = el("div", { class: "chips" });
+    (o.departamentos || []).forEach(d => chips.appendChild(el("button", { type: "button", class: "chip pulsable" + (d.activo === false ? " neutro" : ""), text: d.nombre + " · " + personasEn("departamentoId", d.id), title: "Pulsa para renombrar o desactivar", onclick: () => editarDepartamento(d) })));
+    if (!(o.departamentos || []).length) chips.appendChild(el("span", { class: "peq", text: "Sin departamentos." }));
+    caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Departamentos", ayuda("Tienda, taller, administración... Sirven para filtrar y para dar acceso a un responsable solo a su equipo.")]), boton("Nuevo departamento", "blanco medio", async b => { const n = await dialogo.preguntar("Nuevo departamento", "Nombre del departamento.", { etiqueta: "Nombre", requerido: true, ok: "Crear" }); if (!n) return; await llamar(b, "adminGuardarDepartamento", { departamento: { nombre: n, activo: true } }, async () => { P.toast("Departamento creado."); await repintarOrg(); }); }, "mas")]), chips]));
+  }
+  async function editarDepartamento(d) {
+    const n = await dialogo.preguntar("Departamento " + d.nombre, "Cambia el nombre, o déjalo vacío para desactivarlo.", { etiqueta: "Nombre", valor: d.nombre, ok: "Guardar" });
+    if (n === null) return;
+    await llamar(null, "adminGuardarDepartamento", { departamento: { id: d.id, nombre: n.trim() || d.nombre, activo: !!n.trim() } }, async () => { P.toast(n.trim() ? "Departamento guardado." : "Departamento desactivado."); await repintarOrg(); });
+  }
+  function abrirCentro(c) {
+    const nuevo = !c; c = c || { activo: true, ajustes: {} };
+    cajon.abrir({ titulo: nuevo ? "Nuevo centro" : c.nombre, sub: nuevo ? "Tienda, taller u oficina" : "Centro de trabajo", icono: "centro", claseIcono: "azul", pintar: cu => {
+      const fN = entrada("text", c.nombre || ""), fDir = entrada("text", c.direccion || ""), fLoc = entrada("text", c.localidad || ""), fProv = entrada("text", c.provincia || "");
+      const fH = selector((S.org.horarios || []).filter(h => h.activo || h.id === c.horarioId), c.horarioId || "", "El de la empresa"), fFest = entrada("text", c.festivos || "", { placeholder: "Nacional, Andalucía, Morón de la Frontera" });
+      const fLat = entrada("text", c.latitud === undefined || c.latitud === null ? "" : c.latitud, { placeholder: "37.1221", inputmode: "decimal" }), fLon = entrada("text", c.longitud === undefined || c.longitud === null ? "" : c.longitud, { placeholder: "-5.4537", inputmode: "decimal" }), fRad = entrada("number", c.radioM || "", { placeholder: "150", min: "20" });
+      const aj = c.ajustes || {}, selAj = {};
+      const err = el("div", { class: "nota-cajon error oculto", role: "alert" });
+      cu.appendChild(err);
+      cu.appendChild(campo("Nombre *", fN)); cu.appendChild(campo("Dirección", fDir)); cu.appendChild(el("div", { class: "dos" }, [campo("Localidad", fLoc), campo("Provincia", fProv)]));
+      cu.appendChild(el("h3", { text: "Horario y festivos" }));
+      cu.appendChild(campo("Horario por defecto del centro", fH, "Se aplica a quien no tenga una plantilla propia."));
+      cu.appendChild(campo("Calendarios de festivos", fFest, "Nombres de los calendarios separados por comas. Vacío: los de la empresa."));
+      cu.appendChild(el("h3", { text: "Ubicación para el fichaje" }));
+      cu.appendChild(el("div", { class: "nota-cajon", text: "Si pones la ubicación, el portal comprueba que la persona ficha cerca del centro (según el ajuste de ubicación). Sin ubicación no se comprueba nada." }));
+      cu.appendChild(el("div", { class: "tres" }, [campo("Latitud", fLat), campo("Longitud", fLon), campo("Radio (m)", fRad)]));
+      cu.appendChild(boton("Usar mi ubicación actual", "blanco", b => {
+        if (!navigator.geolocation) { P.toast("Este navegador no da la ubicación."); return; }
+        P.ocupado(b, true, "Localizando");
+        navigator.geolocation.getCurrentPosition(p => { fLat.value = p.coords.latitude.toFixed(6); fLon.value = p.coords.longitude.toFixed(6); if (!fRad.value) fRad.value = 150; P.ocupado(b, false); P.toast("Ubicación tomada (precisión " + Math.round(p.coords.accuracy) + " m)."); },
+          e => { P.ocupado(b, false); P.toast("No se pudo obtener la ubicación: " + e.message, 6000); }, { enableHighAccuracy: true, timeout: 15000 });
+      }, "centro"));
+      const det = el("details", { class: "avanzado" }, [el("summary", { text: "Ajustes propios de este centro" }), el("p", { class: "peq", text: "Por defecto cada centro usa los ajustes de la empresa. Cambia aquí solo lo que sea distinto." })]);
+      OPCIONES_CENTRO.forEach(op => { const s = selector(OPCIONES_AJUSTES[op[0]], aj[op[0]] || "", "Como la empresa"); selAj[op[0]] = s; det.appendChild(campo(op[1], s)); });
+      cu.appendChild(det);
+      const chkA = el("input", { type: "checkbox" }); chkA.checked = c.activo !== false;
+      if (!nuevo) cu.appendChild(el("label", { class: "chk" }, [chkA, " Centro activo"]));
+      cajon.pie([boton("Cancelar", "secundario", () => cajon.cerrar()), boton(nuevo ? "Crear el centro" : "Guardar", "", async b => {
+        const x = { id: c.id || "", nombre: fN.value.trim(), direccion: fDir.value.trim(), localidad: fLoc.value.trim(), provincia: fProv.value.trim(), festivos: fFest.value.trim(), horarioId: fH.value, latitud: fLat.value.trim(), longitud: fLon.value.trim(), radioM: fRad.value, activo: chkA.checked, ajustes: {} };
+        OPCIONES_CENTRO.forEach(op => { x.ajustes[op[0]] = selAj[op[0]].value; });
+        if (!x.nombre) { err.textContent = "Escribe el nombre del centro."; err.classList.remove("oculto"); return; }
+        if ((x.latitud && !x.longitud) || (!x.latitud && x.longitud)) { err.textContent = "Indica latitud y longitud, o ninguna de las dos."; err.classList.remove("oculto"); return; }
+        err.classList.add("oculto");
+        await llamar(b, "adminGuardarCentro", { centro: x }, async () => { P.toast("Centro guardado."); cajon.cerrar(); await repintarOrg(); });
+      }, "check")]);
+      setTimeout(() => fN.focus(), 50);
+    } });
+  }
+
+  // Horarios
+  function textoDia(d) { return d && d.t ? d.t : d && d.m ? String(Math.round(d.m / 60 * 100) / 100).replace(".", ",") + "h" : ""; }
+  function leerDia(txt) {
+    txt = String(txt || "").trim().replace(/\s+/g, " ");
+    if (!txt || /^libre$/i.test(txt)) return {};
+    const m = txt.match(/^(\d+(?:[.,]\d+)?)\s*h$/i);
+    if (m) return { m: Math.round(Number(m[1].replace(",", ".")) * 60) };
+    return { t: txt };
+  }
+  function minutosDia(d) {
+    if (d.m) return d.m;
+    if (!d.t) return 0;
+    return d.t.split(",").reduce((s, tr) => { const m = tr.trim().match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/); return m ? s + Math.max(0, (Number(m[3]) * 60 + Number(m[4])) - (Number(m[1]) * 60 + Number(m[2]))) : NaN; }, 0);
+  }
+  function pintarHorarios(caja) {
+    const o = S.org;
+    const usos = id => (o.centros || []).filter(c => c.horarioId === id).map(c => c.nombre).concat(trabajadores().filter(t => t.estado === "ACTIVO" && t.horarioId === id).map(t => nombreCompleto(t)));
+    const tb = tabla(["Plantilla", { text: "Semanas", class: "num" }, { text: "Horas por semana", class: "num" }, "Margen", "Usada en", ""]);
+    (o.horarios || []).forEach(h => tb.tBodies[0].appendChild(filaPulsable([
+      el("td", {}, [el("span", { class: "muestra", style: "background:" + (h.color || "#999") }), " ", el("strong", { text: h.nombre }), h.activo === false ? chip("inactiva", "neutro") : null, o.ajustes && o.ajustes.horarioPorDefecto === h.id ? chip("por defecto", "ok") : null]),
+      { class: "num", text: h.semanas > 1 ? h.semanas + " (rota)" : "1" }, { class: "num", text: (h.minSemana || []).map(m => P.minutosATexto(m)).join(" / ") }, { text: h.margenMin === "" || h.margenMin === undefined ? "El de la empresa" : h.margenMin + " min" }, { class: "peq", text: usos(h.id).join(", ") },
+      el("td", {}, [el("button", { type: "button", class: "btn-icono redondo", "aria-label": "Acciones sobre " + h.nombre, onclick: ev => menuEmergente(ev.currentTarget, [{ texto: "Editar", icono: "editar", fn: () => abrirHorario(h) }, { texto: "Duplicar", icono: "copiar", fn: () => abrirHorario(Object.assign({}, h, { id: "", nombre: h.nombre + " (copia)" })) }, { texto: "Asignar a personas", icono: "personas", fn: () => abrirAsignarHorario(h.id) }], h.nombre) }, [ico("puntos")])])], () => abrirHorario(h), "Editar la plantilla " + h.nombre)));
+    vacia(tb.tBodies[0], 6, "Sin plantillas de horario. Crea una para poder calcular saldos y avisos.");
+    caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Plantillas de horario", ayuda("Una plantilla es la semana tipo de una persona o un centro. Puede rotar varias semanas. Se asigna desde la ficha de cada persona o a varias a la vez.")]), el("div", { class: "acciones" }, [boton("Asignar a varias personas", "blanco medio", () => abrirAsignarHorario(""), "personas"), boton("Nueva plantilla", "medio", () => abrirHorario(null), "mas")])]), el("div", { class: "tabla-scroll" }, [tb]),
+      el("div", { class: "leyenda" }, [el("span", { text: "Formato de cada día: 09:30-13:30, 17:00-20:00 (tramos), 8h (horas flexibles) o vacío (libre)." })])]));
+  }
+  function abrirHorario(h) {
+    const nuevo = !h || !h.id; h = h || { nombre: "", color: "#DD183B", margenMin: "", semanas: 1, inicioCiclo: "", dias: [[{}, {}, {}, {}, {}, {}, {}]] };
+    cajon.abrir({ titulo: nuevo ? "Nueva plantilla de horario" : h.nombre, sub: "Semana tipo", icono: "jornada", claseIcono: "aviso", ancho: true, pintar: cu => {
+      const fN = entrada("text", h.nombre || ""), fC = entrada("color", h.color || "#DD183B"), fM = entrada("number", h.margenMin === "" || h.margenMin === undefined ? "" : h.margenMin, { placeholder: "El de la empresa", min: "0" });
+      const fS = selector([["1", "1 semana"], ["2", "2 semanas (rota)"], ["3", "3 semanas"], ["4", "4 semanas"]], String((h.dias || []).length || 1), null), fI = entrada("date", h.inicioCiclo || "");
+      const campoInicio = campo("Lunes en que empieza la semana 1", fI, "Solo con varias semanas: desde ese lunes se cuenta el ciclo.");
+      const err = el("div", { class: "nota-cajon error oculto", role: "alert" }), total = el("p", { class: "peq", "aria-live": "polite" });
+      let dias = JSON.parse(JSON.stringify(h.dias || [[{}, {}, {}, {}, {}, {}, {}]]));
+      const rej = el("div", { class: "tabla-scroll" });
+      const leerRejilla = () => { const out = []; $$("input.ho-dia", rej).forEach(i => { const s = Number(i.dataset.s), d = Number(i.dataset.d); out[s] = out[s] || []; out[s][d] = leerDia(i.value); }); return out.map(sem => { for (let j = 0; j < 7; j++) sem[j] = sem[j] || {}; return sem; }); };
+      const calcular = () => { const ds = leerRejilla(); const tot = ds.map(sem => sem.reduce((s, d) => s + minutosDia(d), 0)); total.textContent = tot.some(isNaN) ? "Revisa el formato de algún día: 09:00-14:00, 17:00-20:00 o 8h." : "Horas por semana: " + tot.map(m => P.minutosATexto(m)).join(" / ") + "."; };
+      const pintarRejilla = () => {
+        rej.innerHTML = "";
+        const t = el("table", { class: "tabla rejilla-horario" });
+        t.appendChild(el("thead", {}, [el("tr", {}, [el("th", { text: "" })].concat(DIAS.map(d => el("th", { text: d.slice(0, 3) }))))]));
+        const tbody = el("tbody");
+        dias.forEach((sem, i) => tbody.appendChild(el("tr", {}, [el("th", { text: dias.length > 1 ? "Semana " + (i + 1) : "" })].concat(sem.map((d, j) => el("td", {}, [el("input", { type: "text", class: "ho-dia", "data-s": i, "data-d": j, value: textoDia(d), placeholder: i === 0 && j === 0 ? "09:00-14:00" : "", "aria-label": DIAS[j] + (dias.length > 1 ? ", semana " + (i + 1) : ""), oninput: calcular })]))))));
+        t.appendChild(tbody); rej.appendChild(t); calcular();
+      };
+      fS.addEventListener("change", () => { const actual = leerRejilla(), n = Number(fS.value) || 1; while (actual.length < n) actual.push(JSON.parse(JSON.stringify(actual[actual.length - 1] || [{}, {}, {}, {}, {}, {}, {}]))); dias = actual.slice(0, n); campoInicio.classList.toggle("oculto", n < 2); pintarRejilla(); });
+      campoInicio.classList.toggle("oculto", dias.length < 2);
+      cu.appendChild(err);
+      cu.appendChild(el("div", { class: "tres" }, [campo("Nombre *", fN), campo("Color", fC), campo("Margen de cortesía (min)", fM)]));
+      cu.appendChild(el("div", { class: "dos" }, [campo("Semanas del ciclo", fS), campoInicio]));
+      cu.appendChild(el("h3", { text: "Días de la semana" }));
+      cu.appendChild(el("p", { class: "peq", text: "Escribe los tramos de cada día (09:30-13:30, 17:00-20:00), las horas si son flexibles (8h) o déjalo vacío si es libre." }));
+      cu.appendChild(rej); cu.appendChild(total);
+      pintarRejilla();
+      cajon.pie([boton("Cancelar", "secundario", () => cajon.cerrar()), boton(nuevo ? "Crear la plantilla" : "Guardar", "", async b => {
+        const x = { id: h.id || "", nombre: fN.value.trim(), color: fC.value, margenMin: fM.value, inicioCiclo: fI.value, dias: leerRejilla(), activo: h.activo !== false };
+        if (!x.nombre) { err.textContent = "Escribe el nombre de la plantilla."; err.classList.remove("oculto"); return; }
+        if (x.dias.length > 1 && !x.inicioCiclo) { err.textContent = "Con varias semanas, indica el lunes en que empieza la semana 1."; err.classList.remove("oculto"); return; }
+        if (x.dias.some(sem => sem.some(d => isNaN(minutosDia(d))))) { err.textContent = "Revisa el formato de algún día."; err.classList.remove("oculto"); return; }
+        err.classList.add("oculto");
+        await llamar(b, "adminGuardarHorario", { horario: x }, async () => { P.toast("Plantilla guardada."); cajon.cerrar(); await repintarOrg(); });
+      }, "check")]);
+      setTimeout(() => fN.focus(), 50);
+    } });
+  }
+  function abrirAsignarHorario(horarioId) {
+    cajon.abrir({ titulo: "Asignar una plantilla", sub: "A varias personas a la vez", icono: "personas", claseIcono: "azul", pintar: cu => {
+      const fH = selector((S.org.horarios || []).filter(h => h.activo !== false), horarioId || "", "Elige la plantilla"), fD = entrada("date", hoyK()), fHa = entrada("date", "");
+      const err = el("div", { class: "nota-cajon error oculto", role: "alert" });
+      const lista = el("div", { class: "lista-marcas" });
+      const personas = activos();
+      personas.forEach(t => lista.appendChild(el("label", { class: "chk" }, [el("input", { type: "checkbox", class: "ha-chk", value: t.id }), " " + nombreCompleto(t), el("span", { class: "peq", text: " · " + (nombreHorario(t.horarioId) || "sin plantilla") })])));
+      if (!personas.length) lista.appendChild(el("p", { class: "peq", text: "No hay personas en activo en la selección actual." }));
+      cu.appendChild(err);
+      cu.appendChild(campo("Plantilla", fH)); cu.appendChild(el("div", { class: "dos" }, [campo("Desde", fD), campo("Hasta (opcional)", fHa)]));
+      cu.appendChild(el("h3", { text: "Personas" }));
+      cu.appendChild(el("div", { class: "chips", style: "margin-bottom:8px" }, [boton("Marcar todas", "mini blanco", () => $$(".ha-chk", lista).forEach(c => { c.checked = true; })), boton("Ninguna", "mini blanco", () => $$(".ha-chk", lista).forEach(c => { c.checked = false; }))]));
+      cu.appendChild(lista);
+      cajon.pie([boton("Cancelar", "secundario", () => cajon.cerrar()), boton("Asignar", "", async b => {
+        const ids = $$(".ha-chk:checked", lista).map(c => c.value);
+        if (!ids.length || !fH.value || !fD.value) { err.textContent = "Marca las personas, la plantilla y la fecha de inicio."; err.classList.remove("oculto"); return; }
+        err.classList.add("oculto");
+        await llamar(b, "adminAsignarHorario", { trabajadorIds: ids, horarioId: fH.value, desde: fD.value, hasta: fHa.value }, async () => { P.toast("Plantilla asignada a " + ids.length + " persona(s)."); cacheBorrar(); cajon.cerrar(); await recargar(); pintarVista(S.vista, true); });
+      }, "check")]);
+    } });
+  }
+
+  // Festivos
+  function pintarFestivos(caja) {
+    const o = S.org, cal = o.calendarios || {}, nombres = Object.keys(cal).sort(), anio = hoyK().slice(0, 4);
+    const sel = selector([[anio, anio], [String(Number(anio) + 1), String(Number(anio) + 1)], [String(Number(anio) - 1), String(Number(anio) - 1)]], OF.anioFest || anio, null, { "aria-label": "Año" });
+    sel.addEventListener("change", () => { OF.anioFest = sel.value; pintarVista("organizacion", true); });
+    const a = OF.anioFest || anio;
+    const cont = el("div", { class: "festivos" });
+    nombres.forEach(c => {
+      const fs = (cal[c] || []).filter(f => f.fecha.slice(0, 4) === a);
+      const tb = tabla(["Día", "Festivo", ""]);
+      fs.forEach(f => tb.tBodies[0].appendChild(fila([{ text: P.diaCorto(f.fecha) + " · " + fechaK(f.fecha) }, { text: f.descripcion }, el("td", {}, [boton("Quitar", "mini blanco", async b => { if (!await dialogo.confirmar("Quitar el festivo", "Se quita el " + fechaK(f.fecha) + " (" + f.descripcion + ") del calendario " + c + ".", { ok: "Quitar", peligro: true })) return; await llamar(b, "adminBorrarFestivo", { calendario: c, fecha: f.fecha }, async () => { P.toast("Festivo quitado."); await repintarOrg(); }); }, "cerrar")])])));
+      vacia(tb.tBodies[0], 3, "Sin festivos en " + a + ".");
+      cont.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", { text: c }), el("span", { class: "peq", text: fs.length + " festivo(s) en " + a })]), el("div", { class: "tabla-scroll" }, [tb])]));
+    });
+    if (!nombres.length) cont.appendChild(el("div", { class: "tarjeta" }, [el("p", { class: "peq", text: "Sin festivos cargados. Añade los nacionales, los de tu comunidad y los locales." })]));
+    caja.appendChild(el("div", { class: "barra-herramientas" }, [sel, ayuda("Los calendarios se combinan: cada centro usa los suyos (por ejemplo Nacional, Andalucía y Morón de la Frontera). Los festivos no cuentan como horas previstas."), el("span", { class: "hueco" }), boton("Añadir festivo", "medio", () => abrirFestivo(nombres), "mas")]));
+    caja.appendChild(cont);
+  }
+  function abrirFestivo(nombres) {
+    cajon.abrir({ titulo: "Añadir un festivo", sub: "A uno de los calendarios", icono: "calendario", claseIcono: "aviso", pintar: cu => {
+      const dl = el("datalist", { id: "lista-calendarios" }, nombres.map(n => el("option", { value: n })));
+      const fC = entrada("text", nombres[0] || "", { list: "lista-calendarios", placeholder: "Nacional, Andalucía, Morón de la Frontera..." }), fF = entrada("date", ""), fD = entrada("text", "", { placeholder: "Día de Andalucía" });
+      const err = el("div", { class: "nota-cajon error oculto", role: "alert" });
+      cu.appendChild(err); cu.appendChild(dl);
+      cu.appendChild(campo("Calendario", fC, "Escribe un nombre nuevo para crear otro calendario."));
+      cu.appendChild(el("div", { class: "dos" }, [campo("Fecha", fF), campo("Nombre del festivo", fD)]));
+      cajon.pie([boton("Cancelar", "secundario", () => cajon.cerrar()), boton("Añadir", "", async b => {
+        const x = { calendario: fC.value.trim(), fecha: fF.value, descripcion: fD.value.trim() };
+        if (!x.calendario || !x.fecha || !x.descripcion) { err.textContent = "Indica calendario, fecha y nombre."; err.classList.remove("oculto"); return; }
+        err.classList.add("oculto"); OF.anioFest = x.fecha.slice(0, 4);
+        await llamar(b, "adminGuardarFestivo", { festivo: x }, async () => { P.toast("Festivo añadido."); cajon.cerrar(); await repintarOrg(); });
+      }, "check")]);
+    } });
+  }
+
+  // Tipos de ausencia
+  const PROPS_TIPO = [["validacion", "Necesita aprobación", "La persona lo solicita y administración lo aprueba o rechaza."], ["descuentaVacaciones", "Descuenta vacaciones", "Resta días del saldo de vacaciones."], ["retribuido", "Retribuido", "Se cobra."], ["cubre", "Cuenta como trabajado", "Las horas previstas de esos días se dan por cubiertas en el saldo."], ["porHoras", "Puede ser por horas", "Permite indicar hora de inicio y fin."], ["justificante", "Pide justificante", "La persona debe adjuntar un documento."], ["activo", "Activo", "Si se desactiva, deja de poder elegirse."]];
+  function pintarTipos(caja) {
+    const si = v => v ? chip("Sí", "ok") : el("span", { class: "peq", text: "No" });
+    const tb = tabla(["Tipo", "Aprobación", "Descuenta vacaciones", "Retribuido", "Cuenta como trabajado", "Por horas", "Justificante", ""]);
+    (S.org.tiposAusencia || []).forEach(t => tb.tBodies[0].appendChild(filaPulsable([
+      el("td", {}, [el("span", { class: "muestra", style: "background:" + (t.color || "#999") }), " ", el("strong", { text: t.nombre }), t.activo === false ? chip("inactivo", "neutro") : null, t.diasReferencia !== "" && t.diasReferencia !== undefined ? el("div", { class: "peq", text: t.diasReferencia + " días de referencia" }) : null]),
+      el("td", {}, [si(t.validacion)]), el("td", {}, [si(t.descuentaVacaciones)]), el("td", {}, [si(t.retribuido)]), el("td", {}, [si(t.cubre)]), el("td", {}, [si(t.porHoras)]), el("td", {}, [si(t.justificante)]),
+      el("td", {}, [boton("Editar", "mini blanco", () => abrirTipo(t), "editar")])], () => abrirTipo(t), "Editar el tipo " + t.nombre)));
+    vacia(tb.tBodies[0], 8, "Sin tipos de ausencia.");
+    caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Tipos de ausencia", ayuda("Vacaciones, permisos, bajas... Cada tipo decide si necesita aprobación, si descuenta vacaciones y si cuenta como horas trabajadas.")]), boton("Nuevo tipo", "medio", () => abrirTipo(null), "mas")]), el("div", { class: "tabla-scroll" }, [tb])]));
+  }
+  function abrirTipo(t) {
+    const nuevo = !t; t = t || { nombre: "", color: "#6B6466", validacion: true, descuentaVacaciones: false, retribuido: true, cubre: true, porHoras: false, justificante: false, activo: true, diasReferencia: "" };
+    cajon.abrir({ titulo: nuevo ? "Nuevo tipo de ausencia" : t.nombre, sub: "Tipo de ausencia", icono: "ausencias", claseIcono: "azul", pintar: cu => {
+      const fN = entrada("text", t.nombre || ""), fC = entrada("color", t.color || "#6B6466"), fD = entrada("number", t.diasReferencia === undefined ? "" : t.diasReferencia, { placeholder: "Opcional", min: "0" });
+      const chks = {};
+      const err = el("div", { class: "nota-cajon error oculto", role: "alert" });
+      cu.appendChild(err);
+      cu.appendChild(el("div", { class: "tres" }, [campo("Nombre *", fN), campo("Color", fC), campo("Días de referencia", fD, "Orientativo, por ejemplo 15 para matrimonio.")]));
+      cu.appendChild(el("h3", { text: "Cómo funciona" }));
+      PROPS_TIPO.forEach(p => { if (p[0] === "activo" && nuevo) return; const c = el("input", { type: "checkbox" }); c.checked = !!t[p[0]]; chks[p[0]] = c; cu.appendChild(el("label", { class: "chk bloque" }, [c, el("span", {}, [el("strong", { text: p[1] }), el("span", { class: "peq", text: p[2] })])])); });
+      cajon.pie([boton("Cancelar", "secundario", () => cajon.cerrar()), boton(nuevo ? "Crear el tipo" : "Guardar", "", async b => {
+        const x = { id: t.id || "", nombre: fN.value.trim(), color: fC.value, diasReferencia: fD.value };
+        PROPS_TIPO.forEach(p => { x[p[0]] = chks[p[0]] ? chks[p[0]].checked : !!t[p[0]]; });
+        if (nuevo) x.activo = true;
+        if (!x.nombre) { err.textContent = "Escribe el nombre."; err.classList.remove("oculto"); return; }
+        err.classList.add("oculto");
+        await llamar(b, "adminGuardarTipoAusencia", { tipo: x }, async () => { P.toast("Tipo guardado."); cajon.cerrar(); await repintarOrg(); });
+      }, "check")]);
+      setTimeout(() => fN.focus(), 50);
+    } });
+  }
+
+  // Ajustes de la empresa
+  function pintarAjustes(caja) {
+    const o = S.org, aj = o.ajustes || {}, desc = o.descripcionAjustes || {}, tipos = o.tiposIncidencia || {}, controles = {};
+    GRUPOS_AJUSTES.forEach(g => {
+      const campos = g[1].filter(k => k in aj);
+      if (!campos.length) return;
+      const rej = el("div", { class: "dos" });
+      campos.forEach(k => {
+        const v = aj[k]; let control;
+        if (k === "horarioPorDefecto") control = selector((o.horarios || []).filter(h => h.activo !== false), v || "", "Ninguno");
+        else if (k === "avisosActivos") {
+          const act = String(v || "").split(",").map(x => x.trim().toUpperCase());
+          control = el("div", { class: "lista-marcas compacta" }, Object.keys(tipos).filter(t => t !== "NO_LLEGADA").map(t => { const c = el("input", { type: "checkbox", value: t }); c.checked = act.indexOf(t) >= 0; return el("label", { class: "chk" }, [c, " " + tipos[t]]); }));
+          control.leer = () => $$("input:checked", control).map(i => i.value).join(",");
+        } else if (OPCIONES_AJUSTES[k]) { control = selector(OPCIONES_AJUSTES[k], v || OPCIONES_AJUSTES[k][0][0], null); }
+        else control = entrada(k === "inicioSaldos" ? "date" : /Min$|Dias$|Solapes$/.test(k) ? "number" : "text", v === undefined || v === null ? "" : v);
+        controles[k] = control;
+        const c = campo(ETIQUETAS_AJUSTES[k] || k, control, desc[k] || "");
+        if (k === "avisosActivos" || k === "festivosPorDefecto") c.classList.add("ancho");
+        rej.appendChild(c);
+      });
+      caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", { text: g[0] })]), rej]));
+    });
+    const btn = boton("Guardar los ajustes", "", async b => {
+      const cambios = {};
+      Object.keys(controles).forEach(k => { const c = controles[k]; const val = c.leer ? c.leer() : c.value; if (val !== String(aj[k] === undefined || aj[k] === null ? "" : aj[k])) cambios[k] = val; });
+      if (!Object.keys(cambios).length) { P.toast("No hay cambios."); return; }
+      await llamar(b, "adminGuardarAjustes", { ajustes: cambios }, async r => { P.toast(r.cambiados + " ajuste(s) guardados."); await repintarOrg(); });
+    }, "check");
+    caja.appendChild(el("div", { class: "barra-herramientas", style: "justify-content:flex-end" }, [el("span", { class: "peq", text: "Los cambios se aplican a partir de ahora; no recalculan meses ya cerrados." }), btn]));
+  }
+
+  // Accesos: responsables y tabletas
+  function pintarAccesos(caja) {
+    const o = S.org;
+    const tb = tabla(["Responsable", "Centros", "Departamentos", ""]);
+    (o.ambitos || []).forEach(a => tb.tBodies[0].appendChild(filaPulsable([{ text: a.email }, { text: (a.centros || []).map(nombreCentro).filter(Boolean).join(", ") || "Todos" }, { text: (a.departamentos || []).map(nombreDep).filter(Boolean).join(", ") || "Todos" }, el("td", {}, [boton("Editar", "mini blanco", () => abrirAmbito(a), "editar")])], () => abrirAmbito(a), "Editar el acceso de " + a.email)));
+    vacia(tb.tBodies[0], 4, "Todos los administradores ven toda la empresa.");
+    caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Responsables por centro o departamento", ayuda("Un responsable solo ve y gestiona las personas de sus centros o departamentos. Para que pueda entrar, su correo debe estar además en la lista de administradores del servidor.")]), boton("Nuevo responsable", "medio", () => abrirAmbito(null), "mas")]), el("div", { class: "tabla-scroll" }, [tb]),
+      el("div", { class: "leyenda" }, [el("span", { text: "Administradores con acceso total: " + (S.admins || []).join(", ") })])]));
+    const tt = tabla(["Tableta", "Centro", "Creada", "Último uso", ""]);
+    (o.dispositivos || []).forEach(d => tt.tBodies[0].appendChild(fila([el("td", {}, [el("strong", { text: d.nombre }), d.activo === false ? chip("desactivada", "neutro") : chip("activa", "ok")]), { text: nombreCentro(d.centroId) || "Cualquier centro" }, { text: d.creado ? P.fechaCorta(d.creado) : "" }, { text: d.ultimoUso ? P.fechaCorta(d.ultimoUso) + " " + P.horaCorta(d.ultimoUso) : "Sin uso" },
+      el("td", {}, [d.activo !== false ? boton("Desactivar", "mini blanco", async b => { if (!await dialogo.confirmar("Desactivar la tableta", d.nombre + " dejará de poder fichar.", { ok: "Desactivar", peligro: true })) return; await llamar(b, "adminDesactivarDispositivo", { id: d.id }, async () => { P.toast("Tableta desactivada."); await repintarOrg(); }); }, "cerrar") : null])])));
+    vacia(tt.tBodies[0], 5, "Sin tabletas. Una tableta en el mostrador permite fichar con código y PIN sin móvil.");
+    caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Tabletas del centro", ayuda("Una tableta o un ordenador fijo del centro donde las personas fichan con su código y su PIN. Se activa abriendo un enlace una sola vez en ese dispositivo.")]), boton("Nueva tableta", "medio", () => abrirTableta(), "movil")]), el("div", { class: "tabla-scroll" }, [tt])]));
+  }
+  function abrirAmbito(a) {
+    const nuevo = !a; a = a || { email: "", centros: [], departamentos: [] };
+    cajon.abrir({ titulo: nuevo ? "Nuevo responsable" : a.email, sub: "Acceso limitado a su equipo", icono: "candado", claseIcono: "azul", pintar: cu => {
+      const fE = entrada("email", a.email || "", { placeholder: "responsable@empresa.es" }); if (!nuevo) fE.readOnly = true;
+      const err = el("div", { class: "nota-cajon error oculto", role: "alert" });
+      const marcas = (lista, sel) => el("div", { class: "lista-marcas" }, lista.map(x => { const c = el("input", { type: "checkbox", value: x.id }); c.checked = sel.indexOf(x.id) >= 0; return el("label", { class: "chk" }, [c, " " + x.nombre]); }));
+      const mC = marcas((S.org.centros || []).filter(c => c.activo !== false), a.centros || []), mD = marcas((S.org.departamentos || []).filter(c => c.activo !== false), a.departamentos || []);
+      cu.appendChild(err);
+      cu.appendChild(el("div", { class: "nota-cajon", text: "Sin marcar nada en centros o departamentos, el responsable ve todos. El correo debe estar además en la lista de administradores del servidor para poder entrar." }));
+      cu.appendChild(campo("Correo del responsable *", fE));
+      cu.appendChild(el("h3", { text: "Centros" })); cu.appendChild(mC);
+      cu.appendChild(el("h3", { text: "Departamentos" })); cu.appendChild(mD);
+      cajon.pie([boton("Cancelar", "secundario", () => cajon.cerrar()), boton("Guardar", "", async b => {
+        const x = { email: fE.value.trim().toLowerCase(), centros: $$("input:checked", mC).map(i => i.value), departamentos: $$("input:checked", mD).map(i => i.value) };
+        if (!x.email || x.email.indexOf("@") < 0) { err.textContent = "Escribe el correo del responsable."; err.classList.remove("oculto"); return; }
+        err.classList.add("oculto");
+        if ((S.admins || []).indexOf(x.email) < 0) P.toast("Recuerda añadir este correo a la lista de administradores del servidor para que pueda entrar.", 8000);
+        await llamar(b, "adminGuardarAmbito", { ambito: x }, async () => { P.toast("Responsable guardado."); cajon.cerrar(); await repintarOrg(); });
+      }, "check")]);
+    } });
+  }
+  function abrirTableta() {
+    cajon.abrir({ titulo: "Nueva tableta", sub: "Fichaje con código y PIN en el centro", icono: "movil", claseIcono: "neutro", pintar: cu => {
+      const fN = entrada("text", "", { placeholder: "Tableta mostrador" }), fC = selector((S.org.centros || []).filter(c => c.activo !== false), "", "Cualquier centro");
+      const err = el("div", { class: "nota-cajon error oculto", role: "alert" }), ok = el("div", { class: "oculto" });
+      cu.appendChild(err);
+      cu.appendChild(el("div", { class: "nota-cajon", text: "Al crearla recibirás un enlace para abrir una sola vez en la tableta. No lo compartas: quien lo tenga puede usarla para fichar. Por seguridad no se vuelve a mostrar." }));
+      cu.appendChild(campo("Nombre *", fN)); cu.appendChild(campo("Centro", fC)); cu.appendChild(ok);
+      cajon.pie([boton("Cancelar", "secundario", () => cajon.cerrar()), boton("Crear la tableta", "", async b => {
+        if (!fN.value.trim()) { err.textContent = "Pon un nombre a la tableta."; err.classList.remove("oculto"); return; }
+        err.classList.add("oculto");
+        await llamar(b, "adminCrearDispositivo", { nombre: fN.value.trim(), centroId: fC.value }, async r => {
+          ok.innerHTML = ""; ok.classList.remove("oculto");
+          ok.appendChild(el("div", { class: "nota-cajon ok", text: "Tableta creada. Abre este enlace en la tableta una sola vez:" }));
+          const inp = entrada("text", r.url, { readonly: true, onclick: e => e.target.select() }); ok.appendChild(inp);
+          ok.appendChild(el("div", { class: "chips", style: "margin-top:8px" }, [boton("Copiar el enlace", "blanco", () => navigator.clipboard.writeText(r.url).then(() => P.toast("Copiado."), () => { inp.select(); P.toast("Selecciona y copia el enlace."); }), "copiar")]));
+          cajon.pie([boton("Cerrar", "", async () => { cajon.cerrar(); await repintarOrg(); })]);
+        });
+      }, "check")]);
+      setTimeout(() => fN.focus(), 50);
+    } });
+  }
+
+  // Empresa y seguridad
+  function pintarEmpresa(caja) {
+    const e = S.empresa || {};
+    const datos = [["Nombre comercial", e.nombreComercial], ["Razón social", e.razonSocial], ["CIF", e.cif], ["Dirección", e.direccion], ["Correo para protección de datos", e.emailDatos], ["Firmante por la empresa", [e.firmanteNombre, e.firmanteDni ? "DNI " + e.firmanteDni : "", e.firmanteCargo].filter(Boolean).join(" · ")], ["Correo del firmante", e.firmanteEmail], ["Servicio de prevención", e.servicioPrevencion], ["Gestoría", e.gestoria]];
+    const dl = el("dl", { class: "datos-empresa" });
+    datos.forEach(d => { if (!d[1]) return; dl.appendChild(el("dt", { text: d[0] })); dl.appendChild(el("dd", { text: d[1] })); });
+    caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Datos de la empresa", ayuda("Aparecen en los documentos que se firman y en los informes. Se cambian en la configuración del servidor, no desde aquí.")])]), dl]));
+    const alertas = (S.resumen && S.resumen.alertas || []).slice(0, 50);
+    const tb = tabla(["Cuándo", "Qué", "Persona", "Detalle"]);
+    alertas.forEach(a => tb.tBodies[0].appendChild(fila([{ class: "peq", text: P.fechaCorta(a.fecha) + " " + P.horaCorta(a.fecha) }, el("td", {}, [chip(String(a.tipo || "").replace(/_/g, " ").toLowerCase(), "neutro")]), { text: a.trabajador || "" }, { class: "peq", text: a.detalle || "" }])));
+    vacia(tb.tBodies[0], 4, "Sin alertas registradas.");
+    const informe = el("div", { class: "nota-cajon oculto", style: "margin:0 18px 14px; white-space:pre-line" });
+    caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Seguridad", ayuda("Registro de accesos y acciones sensibles: enlaces enviados, firmas, correcciones, intentos fallidos. Revisar ahora genera un informe del día.")]), boton("Revisar ahora", "blanco medio", b => llamar(b, "adminAlertas", {}, r => { informe.textContent = r.informe || "Sin novedades."; informe.classList.remove("oculto"); }, { timeoutMs: 120000 }), "aviso")]), informe, el("div", { class: "tabla-scroll" }, [tb])]));
+    if (S.resumen && S.resumen.cuotaEmail !== undefined) caja.appendChild(el("p", { class: "peq", text: "Correos que el servidor puede enviar hoy todavía: " + S.resumen.cuotaEmail + "." }));
+  }
+
   /* === VISTAS ADICIONALES === */
-  function pintarPendiente(nombre) { return cont => { cont.innerHTML = ""; cont.appendChild(cabecera(nombre)); cont.appendChild(el("div", { class: "tarjeta" }, [el("p", { class: "peq", text: "Este apartado se construye en la siguiente fase de la propuesta." })])); }; }
   async function cerrarMes(mes, btn, despues) {
     if (!await dialogo.confirmar("Cerrar " + mesTexto(mes), "Se cerrará el mes para las personas de la selección actual. Después no se podrán corregir sus fichajes sin reabrirlo con un motivo.", { ok: "Cerrar el mes" })) return;
     await llamar(btn, "adminCerrarMes", Object.assign({ mes: mes }, filtros()), async r => { P.toast(r.cerrados + " persona(s) cerradas."); cacheBorrar("saldos"); if (despues) await despues(); else pintarVista(S.vista, true); }, { timeoutMs: 120000 });
   }
-  const VISTAS = { inicio: pintarInicio, hoy: pintarHoy, personas: pintarPersonas, jornada: pintarJornada, ausencias: pintarAusencias, documentos: pintarDocumentos, informes: pintarInformes, organizacion: pintarPendiente("Organización") };
+  const VISTAS = { inicio: pintarInicio, hoy: pintarHoy, personas: pintarPersonas, jornada: pintarJornada, ausencias: pintarAusencias, documentos: pintarDocumentos, informes: pintarInformes, organizacion: pintarOrganizacion };
 
   // ---------- Buscador de personas ----------
   function buscador() {

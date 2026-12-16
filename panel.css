@@ -222,6 +222,24 @@ label.chk input { width: 16px; height: 16px; min-height: 0; margin: 0; }
 .tabla th .ayuda-ico { margin-left: 4px; }
 .tabla td input[type=checkbox], .tabla th input[type=checkbox] { width: 16px; height: 16px; min-height: 0; margin: 0; }
 
+/* ---------- Organización ---------- */
+.rejilla-horario th, .rejilla-horario td { padding: 4px; text-align: center; }
+.rejilla-horario th:first-child { text-align: left; white-space: nowrap; }
+.rejilla-horario input { width: 100%; min-width: 96px; min-height: 38px; padding: 6px 8px; font-size: 0.82rem; text-align: center; }
+.lista-marcas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 14px; }
+.lista-marcas.compacta { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+label.chk.bloque { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--gris-claro); }
+label.chk.bloque input { margin-top: 3px; }
+label.chk.bloque .peq { display: block; font-weight: 500; }
+.cajon .campo.ancho, .tarjeta .campo.ancho { grid-column: 1 / -1; }
+.tarjeta .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.tarjeta .campo { margin-bottom: 12px; }
+.datos-empresa { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; font-size: 0.9rem; }
+.datos-empresa dt { color: var(--gris); font-weight: 600; }
+.datos-empresa dd { margin: 0; }
+.festivos { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; align-items: start; }
+.festivos .tarjeta { margin: 0; }
+
 /* ---------- Informes ---------- */
 .informes { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
 .informe { background: #fff; border-radius: 14px; box-shadow: var(--sombra-suave); padding: 18px; display: flex; flex-direction: column; gap: 8px; }
@@ -310,6 +328,10 @@ dialog.dialogo .botones { display: flex; gap: 10px; justify-content: flex-end; m
   .superior .empresa { display: none; }
 }
 @media (max-width: 700px) {
+  .tarjeta .dos { grid-template-columns: 1fr; }
+  .datos-empresa { grid-template-columns: 1fr; gap: 2px 0; }
+  .datos-empresa dd { margin-bottom: 8px; }
+  .festivos { grid-template-columns: 1fr; }
   .app { grid-template-columns: 1fr; }
   .lateral { position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: 62px; flex-direction: row; align-items: stretch; padding-bottom: env(safe-area-inset-bottom); }
   .lateral .logo, .lateral nav.pie-menu, .lateral .version { display: none; }
