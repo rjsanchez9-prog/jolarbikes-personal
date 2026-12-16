@@ -6,7 +6,8 @@
   const $ = P.$, el = P.el, esc = P.esc;
   const AP = () => window.AdminPortal;
   const S = () => AP().A.sesion;
-  const J = { org: null, presencia: null, saldos: null, ausencias: null, sub: { jornada: "registro", org: "centros" }, timerHoy: null, editHorario: null };
+  const J = { org: null, presencia: null, saldos: null, ausencias: null, sub: { jornada: "registro", org: "centros" }, timerHoy: null, editHorario: null, plan: null, planCelda: null, ajuste: null };
+  const CONFORMIDAD = { PENDIENTE: ["Pendiente", "neutro"], CONFORME: ["Conforme", "ok"], NO_CONFORME: ["No conforme", "error"], DESACTUALIZADA: ["Por reconfirmar", "aviso"] };
   const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
   const GRUPOS = {
     NO_HA_LLEGADO: ["No ha llegado", "error"], TRABAJANDO: ["Trabajando", "ok"], EN_PAUSA: ["En pausa", "aviso"], PENDIENTE: ["Aún no empieza", "neutro"],
@@ -17,13 +18,14 @@
     horarioPorDefecto: "Horario por defecto de la empresa", festivosPorDefecto: "Calendarios de festivos por defecto", inicioSaldos: "Fecha desde la que cuentan los saldos (aaaa-mm-dd)",
     saldoPeriodo: "Saldo de horas", mostrarSaldoTrabajador: "Las personas ven su saldo", margenFlexibilidadMin: "Margen de cortesía en entradas y salidas (min)",
     avisoExcesoDiarioMin: "Avisar de exceso diario a partir de (min)", avisoExcesoSemanalMin: "Avisar de exceso semanal a partir de (min)", avisoNoLlegadaMin: "Considerar que no ha llegado tras (min)",
-    avisosActivos: "Avisos que se calculan", recordatorioFichar: "Recordatorio por correo si no fichan", avisoNoLlegadaInmediato: "Avisar a administración al momento de quien no llega",
+    avisosActivos: "Avisos que se calculan", recordatorioFichar: "Recordatorio a quien no ficha a su hora", avisoNoLlegadaInmediato: "Avisar a administración al momento de quien no llega",
     vacacionesDias: "Vacaciones al año (días)", vacacionesTipo: "Las vacaciones se cuentan en días", vacacionesArrastreHasta: "Días del año anterior se pueden disfrutar hasta (dd-mm, vacío = no)",
-    ausenciasAvisoSolapes: "Avisar si coinciden de vacaciones más de (personas del mismo centro)", geolocalizacion: "Ubicación al fichar", canalesFichaje: "Cómo se ficha", intercambiosTurno: "Intercambios de turno entre compañeros"
+    ausenciasAvisoSolapes: "Avisar si coinciden de vacaciones más de (personas del mismo centro)", geolocalizacion: "Ubicación al fichar", canalesFichaje: "Cómo se ficha", intercambiosTurno: "Intercambios de turno entre compañeros",
+    conformidadMensual: "Cada persona confirma su registro al terminar el mes", avisosMovil: "Avisos en el móvil para quien los active"
   };
   const OPCIONES_AJUSTES = {
     saldoPeriodo: [["ANUAL", "Se reinicia cada 1 de enero"], ["CONTINUO", "Se acumula sin reiniciar"]], mostrarSaldoTrabajador: [["SI", "Sí"], ["NO", "No"]],
-    recordatorioFichar: [["NO", "No"], ["SI", "Sí"]], avisoNoLlegadaInmediato: [["NO", "No (va en el resumen diario)"], ["SI", "Sí, por correo al momento"]],
+    recordatorioFichar: [["NO", "No"], ["MOVIL", "Solo aviso en el móvil"], ["SI", "Correo y aviso en el móvil"]], conformidadMensual: [["SI", "Sí"], ["NO", "No"]], avisosMovil: [["SI", "Sí"], ["NO", "No"]], avisoNoLlegadaInmediato: [["NO", "No (va en el resumen diario)"], ["SI", "Sí, por correo al momento"]],
     vacacionesTipo: [["NATURALES", "Naturales"], ["LABORABLES", "Laborables (según horario)"]], geolocalizacion: [["NO", "No se guarda"], ["OPCIONAL", "Si la permiten"], ["OBLIGATORIA", "Obligatoria"]],
     canalesFichaje: [["WEB,TABLETA", "Móvil o tableta del centro"], ["WEB", "Solo móvil u ordenador"], ["TABLETA", "Solo tableta del centro"]], intercambiosTurno: [["NO", "No permitidos"], ["SI", "Permitidos (los valida administración)"]]
   };
@@ -119,13 +121,14 @@
       if (s === "saldos") cargarSaldos();
       if (s === "pendientes") cargarPendientes();
       if (s === "avisos") cargarAvisos();
+      if (s === "planificador") cargarPlan();
     } else pintarOrg();
   }
 
   // ---------- Saldos y cierre ----------
   async function cargarSaldos() {
     const mes = $("#sc-mes").value || mesK();
-    const tb = $("#tabla-saldos tbody"); tb.innerHTML = "<tr><td colspan='9' class='peq'>Calculando...</td></tr>";
+    const tb = $("#tabla-saldos tbody"); tb.innerHTML = "<tr><td colspan='10' class='peq'>Calculando...</td></tr>";
     const r = await llamar(null, "adminSaldos", Object.assign({ mes: mes }, filtros()), null, { timeoutMs: 120000 });
     if (!r) { tb.innerHTML = ""; return; }
     J.saldos = r; tb.innerHTML = "";
@@ -137,13 +140,115 @@
       { class: "num " + (f.acumuladoMin < 0 ? "neg" : f.acumuladoMin > 0 ? "pos" : ""), text: f.sinHorario ? "" : P.saldoATexto(f.acumuladoMin) },
       el("td", {}, [f.incidencias ? chip(f.incidencias + " día(s)", "aviso") : null]),
       el("td", {}, [f.estado === "CERRADO" ? chip("Cerrado", "ok", (f.por || "") + (f.fecha ? " · " + P.fechaCorta(f.fecha) : "")) : f.estado === "REABIERTO" ? chip("Reabierto", "aviso", f.motivo) : chip("Abierto", "neutro")]),
-      el("td", {}, [f.estado === "CERRADO" ? boton("Reabrir", "secundario", b => reabrir(f, b)) : null])
+      el("td", {}, [f.conformidad ? chip(CONFORMIDAD[f.conformidad.estado][0], CONFORMIDAD[f.conformidad.estado][1], (f.conformidad.fecha ? P.fechaCorta(f.conformidad.fecha) : "") + (f.conformidad.comentario ? " · " + f.conformidad.comentario : "")) : null]),
+      el("td", {}, [f.estado === "CERRADO" ? boton("Reabrir", "secundario", b => reabrir(f, b)) : boton("Ajustar saldo", "secundario", () => abrirAjuste(f)), f.ajusteMin ? el("div", { class: "peq", text: "Ajustes: " + P.saldoATexto(f.ajusteMin) }) : null])
     ])));
-    vacia(tb, 9, "No hay personas en esta selección.");
+    vacia(tb, 10, "No hay personas en esta selección.");
     const terminado = mes < mesK();
     $("#btn-sc-cerrar").disabled = !terminado; $("#btn-sc-cerrar").title = terminado ? "" : "Solo se pueden cerrar meses ya terminados.";
     $("#btn-sc-gestoria").classList.toggle("oculto", !global());
   }
+  // ---------- Ajustes del saldo ----------
+  function horasAMin(txt) {
+    const s = String(txt || "").trim().replace(",", ".");
+    const m = s.match(/^([+-]?)(\d{1,4})(?::(\d{1,2}))?$/);
+    if (m) return (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] || 0));
+    const n = Number(s);
+    return isNaN(n) ? NaN : Math.round(n * 60);
+  }
+  function abrirAjuste(f) {
+    J.ajuste = f;
+    $("#sc-aj-nombre").textContent = f.nombre;
+    const mes = (J.saldos && J.saldos.mes) || mesK();
+    const fin = P.claveDia(new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0));
+    $("#sc-aj-fecha").value = fin > hoyK() ? hoyK() : fin;
+    $("#sc-aj-horas").value = f.acumuladoMin > 0 ? "-" + Math.floor(f.acumuladoMin / 60) + ":" + String(f.acumuladoMin % 60).padStart(2, "0") : "";
+    $("#sc-aj-motivo").value = "";
+    $("#sc-aj").classList.remove("oculto");
+    $("#sc-aj-horas").focus();
+  }
+  async function guardarAjuste(btn) {
+    const f = J.ajuste; if (!f) return;
+    const min = horasAMin($("#sc-aj-horas").value);
+    if (!min || isNaN(min)) { err("sc-error", "Escribe las horas del ajuste, por ejemplo -5:30 o 2."); return; }
+    err("sc-error", "");
+    await llamar(btn, "adminAjusteSaldo", { trabajadorId: f.trabajadorId, fecha: $("#sc-aj-fecha").value, minutos: min, motivo: $("#sc-aj-motivo").value.trim() }, () => {
+      P.toast("Ajuste anotado. " + f.nombre + " recibe un correo con el detalle.", 6000);
+      $("#sc-aj").classList.add("oculto"); J.ajuste = null;
+      return cargarSaldos();
+    }, { errorEn: "sc-error" });
+  }
+  async function anularAjuste(a, btn) {
+    const motivo = prompt("Motivo para anular el ajuste de " + P.saldoATexto(a.minutos) + " del " + P.fechaCorta(P.fechaDeClave(a.fecha)) + ":");
+    if (!motivo || motivo.trim().length < 5) { if (motivo !== null) P.toast("Escribe un motivo de al menos 5 letras."); return; }
+    await llamar(btn, "adminAnularAjusteSaldo", { id: a.id, motivo: motivo.trim() }, () => { P.toast("Ajuste anulado."); return cargarHorarioPersona(); });
+  }
+
+  // ---------- Planificador de turnos ----------
+  function lunesDe(k) { const d = P.fechaDeClave(k); const dia = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dia); return P.claveDia(d); }
+  function sumarDias(k, n) { const d = P.fechaDeClave(k); d.setDate(d.getDate() + n); return P.claveDia(d); }
+  async function cargarPlan() {
+    if (!$("#pl-desde").value) $("#pl-desde").value = lunesDe(hoyK());
+    err("pl-error", "");
+    const tabla = $("#tabla-plan");
+    tabla.tBodies[0].innerHTML = "<tr><td class='peq'>Cargando...</td></tr>";
+    const r = await llamar(null, "adminPlanificador", Object.assign({ desde: $("#pl-desde").value, dias: Number($("#pl-dias").value) }, filtros()), null, { timeoutMs: 120000, errorEn: "pl-error" });
+    if (!r) { tabla.tBodies[0].innerHTML = ""; return; }
+    J.plan = r;
+    const th = tabla.tHead; th.innerHTML = "";
+    th.appendChild(el("tr", {}, [el("th", { text: "Persona" })].concat(r.dias.map(k => el("th", { text: P.diaCorto(k) }))).concat([el("th", { class: "num", text: "Horas" })])));
+    const tb = tabla.tBodies[0]; tb.innerHTML = "";
+    r.filas.forEach(f => {
+      tb.appendChild(el("tr", {}, [el("td", { html: "<strong>" + esc(f.nombre) + "</strong>" })].concat(f.dias.map(d => {
+        const clase = d.fueraContrato ? "libre" : d.ausencia ? "ausencia" : d.festivo ? "festivo" : d.min ? "" : "libre";
+        const texto = d.fueraContrato ? "" : d.ausencia || (d.festivo ? "Festivo" + (d.min ? " · " + d.texto : "") : "") || d.texto || (d.sinHorario ? "Sin horario" : "Libre");
+        return el("td", { class: "celda " + clase + (d.cambio ? " cambiado" : ""), style: d.colorAusencia ? "border-left-color:" + d.colorAusencia : d.color && d.min ? "border-left-color:" + d.color : "",
+          title: [d.horario ? "Horario: " + d.horario : "", d.festivo ? "Festivo: " + d.festivo : "", d.cambio ? "Cambio de día: " + d.motivoCambio : ""].filter(Boolean).join("\n"),
+          text: texto, onclick: () => editarCelda(f, d) });
+      })).concat([el("td", { class: "num", text: P.minutosATexto(f.totalMin) })])));
+    });
+    if (!r.filas.length) tb.appendChild(el("tr", {}, [el("td", { colspan: r.dias.length + 2, class: "peq", text: "No hay personas en esta selección." })]));
+    else tb.appendChild(el("tr", { class: "cobertura" }, [el("td", { text: "Personas trabajando" })].concat(r.cobertura.map(n => el("td", { text: String(n) }))).concat([el("td", {})])));
+    $("#pl-copia-destino").value = sumarDias($("#pl-desde").value, 7);
+  }
+  function editarCelda(f, d) {
+    J.planCelda = { f: f, d: d };
+    $("#pl-ed-nombre").textContent = f.nombre;
+    $("#pl-ed-dia").textContent = P.diaCorto(d.fecha);
+    $("#pl-ed-tramos").value = d.min && !d.ausencia ? d.texto : "LIBRE";
+    $("#pl-ed-motivo").value = "";
+    $("#btn-pl-ed-quitar").classList.toggle("oculto", !d.cambio);
+    $("#pl-edit").classList.remove("oculto");
+    $("#pl-ed-tramos").focus();
+  }
+  async function guardarCelda(btn, quitar) {
+    const c = J.planCelda; if (!c) return;
+    const datos = quitar ? { trabajadorId: c.f.trabajadorId, fecha: c.d.fecha, anular: true } : { trabajadorId: c.f.trabajadorId, fecha: c.d.fecha, tramos: $("#pl-ed-tramos").value.trim(), motivo: $("#pl-ed-motivo").value.trim() };
+    await llamar(btn, "adminCambioDia", datos, () => { $("#pl-edit").classList.add("oculto"); J.planCelda = null; P.toast(quitar ? "Vuelve a su horario normal." : "Cambio guardado."); return cargarPlan(); }, { errorEn: "pl-error" });
+  }
+  async function copiarSemana(btn) {
+    const origen = $("#pl-desde").value, destino = $("#pl-copia-destino").value;
+    if (!confirm("Se copiarán los cambios de día de la semana del " + P.fechaCorta(P.fechaDeClave(origen)) + " a la semana del " + P.fechaCorta(P.fechaDeClave(destino)) + " para las personas de la lista. ¿Continuar?")) return;
+    await llamar(btn, "adminCopiarSemana", Object.assign({ origen: origen, destino: destino }, filtros()), r => { P.toast(r.copiados + " día(s) copiados."); }, { errorEn: "pl-error" });
+  }
+
+  // ---------- Avisos en este dispositivo (administración) ----------
+  async function pintarAvisosAdmin() {
+    const b = $("#btn-adm-avisos"); if (!b) return;
+    const activos = await P.avisosActivos();
+    b.textContent = activos ? "Quitar los avisos de este dispositivo" : "Recibir avisos en este dispositivo";
+    $("#adm-avisos-texto").textContent = activos ? "Recibes aquí las solicitudes, ausencias y avisos de presencia." : "";
+  }
+  async function cambiarAvisosAdmin(btn) {
+    P.ocupado(btn, true);
+    try {
+      if (await P.avisosActivos()) { await P.desactivarAvisos(); P.toast("Avisos quitados de este dispositivo."); }
+      else { await P.activarAvisos("adminSuscribirAvisos", { sesion: S() }, "admin.html"); P.toast("Avisos activados en este dispositivo."); }
+    } catch (e) { P.toast(e.message, 8000); }
+    P.ocupado(btn, false);
+    pintarAvisosAdmin();
+  }
+
   async function cerrarMes(btn) {
     const mes = $("#sc-mes").value;
     if (!confirm("Se cerrará " + mesTexto(mes) + " para las personas de la lista. Después no se podrán corregir sus fichajes de ese mes sin reabrirlo con un motivo. ¿Continuar?")) return;
@@ -257,6 +362,14 @@
       ]));
     });
     const v = r.vacaciones;
+    const aj = $("#ht-ajustes"); aj.innerHTML = "";
+    if ((r.ajustesSaldo || []).length) {
+      aj.appendChild(el("p", { html: "<strong>Ajustes del saldo</strong>" }));
+      r.ajustesSaldo.forEach(a => aj.appendChild(el("div", { class: "fila compacta" }, [
+        el("span", { text: P.fechaCorta(P.fechaDeClave(a.fecha)) + " · " + P.saldoATexto(a.minutos) + " · " + a.motivo + (a.anulado ? " (anulado: " + a.anuladoPor + ")" : "") }),
+        a.anulado ? null : boton("Anular", "secundario", b => anularAjuste(a, b))
+      ])));
+    }
     $("#ht-pie").textContent = "Festivos: " + (r.festivos || []).join(", ") + ". Vacaciones " + v.anio + ": " + v.total + " días, " + v.disfrutados + " disfrutados, " + v.pendientes + " pendientes. Pulsa un día para cambiar solo ese día.";
   }
   async function asignarHorarioPersona(btn) {
@@ -625,7 +738,7 @@
   // ---------- Integración con admin.js ----------
   function alAbrir(p) {
     clearInterval(J.timerHoy);
-    if (p === "hoy") { cargarHoy(); J.timerHoy = setInterval(() => { if (!document.hidden) cargarHoy(); }, 60000); }
+    if (p === "hoy") { pintarAvisosAdmin(); cargarHoy(); J.timerHoy = setInterval(() => { if (!document.hidden) cargarHoy(); }, 60000); }
     if (p === "jornada") subpestana("jornada", J.sub.jornada);
     if (p === "ausencias") cargarAusencias();
     if (p === "informes") pintarInformes();
@@ -640,7 +753,7 @@
     const activa = (P.$$(".pestanas button.activa")[0] || {}).dataset;
     const p = activa ? activa.p : "";
     if (p === "hoy") cargarHoy();
-    if (p === "jornada") { AP().cargarJornada(); if (J.sub.jornada === "saldos") cargarSaldos(); if (J.sub.jornada === "avisos") cargarAvisos(); }
+    if (p === "jornada") { AP().cargarJornada(); if (J.sub.jornada === "saldos") cargarSaldos(); if (J.sub.jornada === "avisos") cargarAvisos(); if (J.sub.jornada === "planificador") cargarPlan(); }
     if (p === "ausencias") cargarAusencias();
     if (p === "organizacion" && J.sub.org === "horarios") pintarHorarios();
   }
@@ -656,6 +769,18 @@
     $("#btn-sc-cargar").addEventListener("click", cargarSaldos); $("#sc-mes").addEventListener("change", cargarSaldos);
     $("#btn-sc-cerrar").addEventListener("click", e => cerrarMes(e.currentTarget));
     $("#btn-sc-gestoria").addEventListener("click", e => enviarGestoria(e.currentTarget));
+    $("#btn-sc-aj-guardar").addEventListener("click", e => guardarAjuste(e.currentTarget));
+    $("#btn-sc-aj-cancelar").addEventListener("click", () => { $("#sc-aj").classList.add("oculto"); J.ajuste = null; });
+    $("#pl-desde").addEventListener("change", () => { $("#pl-desde").value = lunesDe($("#pl-desde").value || hoyK()); cargarPlan(); });
+    $("#pl-dias").addEventListener("change", cargarPlan);
+    $("#btn-pl-ant").addEventListener("click", () => { $("#pl-desde").value = sumarDias($("#pl-desde").value || lunesDe(hoyK()), -7); cargarPlan(); });
+    $("#btn-pl-sig").addEventListener("click", () => { $("#pl-desde").value = sumarDias($("#pl-desde").value || lunesDe(hoyK()), 7); cargarPlan(); });
+    $("#btn-pl-imprimir").addEventListener("click", () => window.print());
+    $("#btn-pl-ed-guardar").addEventListener("click", e => guardarCelda(e.currentTarget, false));
+    $("#btn-pl-ed-quitar").addEventListener("click", e => guardarCelda(e.currentTarget, true));
+    $("#btn-pl-ed-cancelar").addEventListener("click", () => { $("#pl-edit").classList.add("oculto"); J.planCelda = null; });
+    $("#btn-pl-copiar").addEventListener("click", e => copiarSemana(e.currentTarget));
+    $("#btn-adm-avisos").addEventListener("click", e => cambiarAvisosAdmin(e.currentTarget));
     $("#btn-av-cargar").addEventListener("click", cargarAvisos); $("#av-revisadas").addEventListener("change", cargarAvisos);
     $("#av-todos").addEventListener("change", e => P.$$(".av-chk").forEach(c => { c.checked = e.target.checked; }));
     $("#btn-av-revisar").addEventListener("click", e => revisarAvisos(e.currentTarget));

@@ -326,3 +326,21 @@ details > summary.btn { display: inline-flex; }
 }
 .fila.compacta > input[type=date], .fila.compacta > input[type=month], .fila.compacta > input[type=text] { width: auto; max-width: 200px; }
 .fila > .btn.peq, .fila > button.btn.peq { flex: 0 0 auto; width: auto; }
+
+/* ---------- 2.1: planificador de turnos y ajustes ---------- */
+.tarjeta-interior { border: 1px solid var(--gris-claro); border-radius: 12px; padding: 14px 16px; margin-top: 14px; background: #FAF8F7; }
+.tarjeta-interior h3 { margin: 0 0 6px; font-size: 1rem; }
+.tabla.plan th, .tabla.plan td { text-align: center; font-size: 0.8rem; padding: 6px 4px; }
+.tabla.plan th:first-child, .tabla.plan td:first-child { text-align: left; white-space: nowrap; }
+.tabla.plan td.celda { cursor: pointer; border-left: 4px solid transparent; min-width: 92px; }
+.tabla.plan td.celda:hover { background: #F4EFEC; }
+.tabla.plan td.libre { color: var(--gris); }
+.tabla.plan td.festivo { background: #FFF6E0; }
+.tabla.plan td.ausencia { background: #EEF4FF; }
+.tabla.plan td.cambiado { font-weight: 700; }
+.tabla.plan tr.cobertura td { font-weight: 700; background: #F4EFEC; }
+.marca-texto { font-weight: 800; font-size: 1.05rem; color: inherit; }
+@media print {
+  .no-imprimir, .subpestanas, #filtros-org { display: none !important; }
+  .tabla.plan td.celda { border-left-width: 2px; }
+}

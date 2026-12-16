@@ -9,7 +9,7 @@
     if (!C.API_URL) {
       throw new Error("La web está en modo demostración: falta API_URL en config.js.");
     }
-    const cuerpo = Object.assign({ action: action, v: C.VERSION || "" }, data || {});
+    const cuerpo = Object.assign({ action: action, v: C.VERSION || "" }, C.EMPRESA ? { empresa: C.EMPRESA } : {}, data || {});
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), (opciones && opciones.timeoutMs) || 60000);
     let resp;
@@ -381,10 +381,12 @@
   }
 
   // ---------- Almacenamiento local sencillo ----------
+  // Cada empresa guarda lo suyo por separado en este navegador.
+  const clave = k => "portal_" + (C.EMPRESA ? C.EMPRESA + "_" : "") + k;
   const almacen = {
-    get(k, def) { try { const v = localStorage.getItem("portal_" + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
-    set(k, v) { try { localStorage.setItem("portal_" + k, JSON.stringify(v)); } catch (e) {} },
-    del(k) { try { localStorage.removeItem("portal_" + k); } catch (e) {} }
+    get(k, def) { try { const v = localStorage.getItem(clave(k)); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
+    set(k, v) { try { localStorage.setItem(clave(k), JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(clave(k)); } catch (e) {} }
   };
 
   function modoDemo() { return !C.API_URL; }
@@ -419,5 +421,81 @@
   }
   document.addEventListener("DOMContentLoaded", pieVersion);
 
-  window.Portal = { api, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, almacen, modoDemo, loginAdmin, alCaducar: null, leerArchivoBase64, descargarBase64, saldoATexto, claveDia, fechaDeClave, diaCorto };
+  // ---------- Varias empresas: nombre y logo de la empresa del enlace ----------
+  function consultaEnlace() {
+    const p = [];
+    if (C.EMPRESA) p.push("empresa=" + encodeURIComponent(C.EMPRESA));
+    if (C.ENTORNO === "PRUEBAS") p.push("entorno=pruebas");
+    return p.length ? "?" + p.join("&") : "";
+  }
+  async function marcaEmpresa() {
+    if (!C.EMPRESA || !C.API_URL) return;
+    const tituloBase = document.title;
+    const poner = n => {
+      const texto = n || "Portal del personal";
+      document.title = tituloBase.replace(C.NOMBRE_COMERCIAL || "\u0000", texto);
+      document.querySelectorAll("img[src*='assets/logo-']").forEach(img => {
+        const sp = document.createElement("span");
+        sp.className = "marca-texto";
+        img.replaceWith(sp);
+      });
+      document.querySelectorAll(".marca-texto").forEach(sp => { sp.textContent = texto; });
+      const pie = document.getElementById("pie-empresa"); if (pie) pie.textContent = texto + " · Portal interno para el personal";
+    };
+    // Sin esperar al servidor: nunca se ve el logo de otra empresa.
+    const guardado = almacen.get("nombreEmpresa", "");
+    poner(guardado);
+    try { const r = await api("empresa"); const n = r.empresa && r.empresa.nombreComercial; if (n && n !== guardado) { almacen.set("nombreEmpresa", n); poner(n); } } catch (e) {}
+  }
+  if (C.EMPRESA) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", marcaEmpresa); else marcaEmpresa(); }
+
+  // ---------- Avisos en el móvil ----------
+  function avisosSoportados() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  function esIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent); }
+  function b64urlABytes(s) {
+    const pad = "=".repeat((4 - s.length % 4) % 4);
+    const bin = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function mismaClave(a, b) {
+    if (!a) return false;
+    const x = new Uint8Array(a);
+    if (x.length !== b.length) return false;
+    for (let i = 0; i < x.length; i++) if (x[i] !== b[i]) return false;
+    return true;
+  }
+  /** Activa los avisos en este dispositivo. accion: suscribirAvisos (persona) o adminSuscribirAvisos. */
+  async function activarAvisos(accion, extra, pagina) {
+    if (!avisosSoportados()) throw new Error(esIOS() ? "En iPhone, primero añade el portal a la pantalla de inicio (botón Compartir, Añadir a pantalla de inicio) y ábrelo desde ese icono." : "Este navegador no permite avisos. Prueba con Chrome o con el portal instalado como aplicación.");
+    const k = await api("claveAvisosMovil");
+    if (!k.clave) throw new Error("Los avisos en el móvil no están activados en tu empresa.");
+    const permiso = await Notification.requestPermission();
+    if (permiso !== "granted") throw new Error("No has dado permiso para los avisos. Puedes cambiarlo en los ajustes del navegador para esta web.");
+    const reg = await navigator.serviceWorker.register("sw.js");
+    await navigator.serviceWorker.ready;
+    const bytes = b64urlABytes(k.clave);
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && !mismaClave(sub.options && sub.options.applicationServerKey, bytes)) { await sub.unsubscribe(); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
+    const r = await api(accion, Object.assign({ endpoint: sub.endpoint, dispositivo: navigator.userAgent.slice(0, 150) }, extra || {}));
+    const c = await caches.open("portal-avisos");
+    await c.put("ajustes-avisos", new Response(JSON.stringify({ api: C.API_URL, empresa: C.EMPRESA || "", id: r.id, clave: r.clave, pagina: pagina || "jornada.html", consulta: consultaEnlace() }), { headers: { "Content-Type": "application/json" } }));
+    almacen.set("avisos", { id: r.id, clave: r.clave });
+    return r;
+  }
+  async function desactivarAvisos() {
+    const a = almacen.get("avisos", null);
+    if (a) { try { await api("bajaAvisos", { id: a.id, clave: a.clave }); } catch (e) {} }
+    try { const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {}
+    try { await caches.delete("portal-avisos"); } catch (e) {}
+    almacen.del("avisos");
+  }
+  async function avisosActivos() {
+    if (!avisosSoportados() || Notification.permission !== "granted" || !almacen.get("avisos", null)) return false;
+    try { const reg = await navigator.serviceWorker.getRegistration(); return !!(reg && await reg.pushManager.getSubscription()); } catch (e) { return false; }
+  }
+
+  window.Portal = { api, avisosSoportados, activarAvisos, desactivarAvisos, avisosActivos, consultaEnlace, esIOS, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, almacen, modoDemo, loginAdmin, alCaducar: null, leerArchivoBase64, descargarBase64, saldoATexto, claveDia, fechaDeClave, diaCorto };
 })();

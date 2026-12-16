@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Fichar · Probikes Morón</title>
   <link rel="icon" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#140609">
   <link rel="apple-touch-icon" href="assets/icono-192.png">
@@ -46,6 +46,30 @@
         <div id="f-aviso" class="aviso-caja info oculto"></div>
         <div id="f-geo" class="peq oculto" style="margin-top:8px"></div>
         <div id="f-saldo" class="kpis oculto" style="margin-top:12px"></div>
+        <p id="f-saldo-ayuda" class="peq oculto"></p>
+      </div>
+
+      <div class="tarjeta oculto" id="conf-caja">
+        <h2 id="conf-titulo">Confirma tu registro del mes</h2>
+        <p class="peq" id="conf-texto"></p>
+        <div id="conf-resumen" class="kpis"></div>
+        <div class="espacio"></div>
+        <div class="fila compacta" id="conf-botones">
+          <button class="btn" id="btn-conf-si">Estoy conforme</button>
+          <button class="btn secundario" id="btn-conf-no">No estoy conforme</button>
+        </div>
+        <div class="oculto" id="conf-no-caja">
+          <div class="campo"><label for="conf-comentario">¿Qué no es correcto? Indica el día y lo que falta o sobra.</label><textarea id="conf-comentario" rows="3" maxlength="800"></textarea></div>
+          <button class="btn secundario" id="btn-conf-enviar">Enviar a administración</button>
+        </div>
+        <div id="conf-error" class="aviso-caja error oculto" role="alert"></div>
+      </div>
+
+      <div class="tarjeta oculto" id="avisos-caja">
+        <h2>Avisos en este móvil</h2>
+        <p class="peq" id="avisos-texto">Recibe aquí los recordatorios para fichar y las respuestas a tus solicitudes. Solo en este dispositivo; puedes quitarlos cuando quieras.</p>
+        <button class="btn secundario" id="btn-avisos">Activar avisos</button>
+        <div id="avisos-error" class="aviso-caja error oculto" role="alert"></div>
       </div>
 
       <div class="tarjeta" id="f-proximos-caja">
@@ -130,9 +154,9 @@
 
   <footer class="pie"><a href="privacidad.html">Información sobre protección de datos</a></footer>
 
-  <script src="config.js?v=4"></script>
-  <script src="common.js?v=3"></script>
-  <script src="jornada.js?v=4"></script>
+  <script src="config.js?v=5"></script>
+  <script src="common.js?v=4"></script>
+  <script src="jornada.js?v=5"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>

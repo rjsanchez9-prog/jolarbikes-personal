@@ -116,9 +116,68 @@
       sal.appendChild(P.el("div", { class: "kpi" }, [P.el("div", { class: "l", text: "Saldo de horas hasta ayer" }), P.el("div", { class: "v " + (x.saldoAcumuladoMin < 0 ? "neg" : "pos"), text: P.saldoATexto(x.saldoAcumuladoMin) }), P.el("div", { class: "s", text: x.saldoPeriodo === "CONTINUO" ? "Acumulado" : "Desde el 1 de enero" })]));
       sal.classList.remove("oculto");
     } else sal.classList.add("oculto");
+    const ay = $("#f-saldo-ayuda");
+    if (x.verSaldo && x.saldoAcumuladoMin > 0) { ay.textContent = "Si quieres librar horas a cambio de tu saldo, pídelo en Vacaciones y ausencias eligiendo Compensación de horas."; ay.classList.remove("oculto"); }
+    else ay.classList.add("oculto");
+    pintarConformidad(x.conformidad);
+    pintarAvisos(x.avisosMovil);
     const tb = $("#f-proximos"); tb.innerHTML = "";
     (x.proximos || []).forEach(d => tb.appendChild(P.el("tr", {}, [P.el("td", { text: P.diaCorto(d.dia) }), P.el("td", { text: d.ausencia || d.festivo || d.texto || (d.sinHorario ? "Sin horario asignado" : "Libre") })])));
     $("#f-proximos-caja").classList.toggle("oculto", !(x.proximos || []).some(d => !d.sinHorario || d.ausencia || d.festivo));
+  }
+
+  // ---------- Conformidad con el registro del mes ----------
+  function mesLargo(m) { return P.fechaDeClave(m + "-01").toLocaleDateString("es-ES", { month: "long", year: "numeric" }); }
+  function pintarConformidad(c) {
+    const caja = $("#conf-caja");
+    if (!c || c.estado === "CONFORME") { caja.classList.add("oculto"); return; }
+    estado.conformidad = c;
+    $("#conf-titulo").textContent = "Tu registro de " + mesLargo(c.mes);
+    $("#conf-texto").textContent = c.estado === "NO_CONFORME" ? "Indicaste que no estabas conforme. Cuando administración lo revise, podrás confirmarlo de nuevo." :
+      c.estado === "DESACTUALIZADA" ? "Tu registro de ese mes se ha corregido después de que lo confirmaras. Revísalo y confírmalo otra vez." :
+      "Revisa tu registro de ese mes (puedes verlo abajo, en Mi mes) y confirma si es correcto. Tu respuesta queda guardada con la fecha.";
+    const k = $("#conf-resumen"); k.innerHTML = "";
+    const kpi = (l, v, cl) => k.appendChild(P.el("div", { class: "kpi" }, [P.el("div", { class: "l", text: l }), P.el("div", { class: "v " + (cl || ""), text: v })]));
+    kpi("Trabajado", P.minutosATexto(c.trabajadoMin));
+    if (c.teoricoMin) kpi("Según tu horario", P.minutosATexto(c.teoricoMin));
+    if (c.cubiertoMin) kpi("Ausencias justificadas", P.minutosATexto(c.cubiertoMin));
+    if (c.teoricoMin && estado.extras.verSaldo !== false) kpi("Saldo del mes", P.saldoATexto(c.saldoMin), c.saldoMin < 0 ? "neg" : "pos");
+    $("#conf-no-caja").classList.add("oculto");
+    caja.classList.remove("oculto");
+  }
+  async function enviarConformidad(conforme, btn) {
+    const err = $("#conf-error"); err.classList.add("oculto");
+    const c = estado.conformidad; if (!c) return;
+    const comentario = $("#conf-comentario").value.trim();
+    if (!conforme && comentario.length < 10) { err.textContent = "Explica qué no es correcto (al menos 10 letras)."; err.classList.remove("oculto"); return; }
+    P.ocupado(btn, true);
+    try {
+      const r = await P.api("firmarConformidad", { sesion: estado.sesion, mes: c.mes, conforme: conforme, comentario: comentario, dispositivo: navigator.userAgent.slice(0, 200) });
+      $("#conf-comentario").value = "";
+      P.toast(conforme ? "Gracias. Queda guardado que estás conforme con " + mesLargo(c.mes) + "." : "Enviado. Administración revisará tu registro.", 6000);
+      pintarConformidad(r.conformidad && r.conformidad.estado === "CONFORME" ? null : Object.assign({}, c, r.conformidad));
+    } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
+    P.ocupado(btn, false);
+  }
+
+  // ---------- Avisos en el móvil ----------
+  async function pintarAvisos(permitidos) {
+    const caja = $("#avisos-caja");
+    if (!permitidos) { caja.classList.add("oculto"); return; }
+    const activos = await P.avisosActivos();
+    $("#btn-avisos").textContent = activos ? "Quitar los avisos de este dispositivo" : "Activar avisos";
+    $("#avisos-texto").textContent = activos ? "Los avisos están activados en este dispositivo." : (!P.avisosSoportados() && P.esIOS() ? "En iPhone, para recibir avisos primero añade el portal a la pantalla de inicio (botón Compartir, Añadir a pantalla de inicio) y ábrelo desde ese icono." : "Recibe aquí los recordatorios para fichar y las respuestas a tus solicitudes. Solo en este dispositivo; puedes quitarlos cuando quieras.");
+    caja.classList.remove("oculto");
+  }
+  async function cambiarAvisos(btn) {
+    const err = $("#avisos-error"); err.classList.add("oculto");
+    P.ocupado(btn, true);
+    try {
+      if (await P.avisosActivos()) { await P.desactivarAvisos(); P.toast("Avisos quitados de este dispositivo."); }
+      else { await P.activarAvisos("suscribirAvisos", { sesion: estado.sesion }, "jornada.html"); P.toast("Avisos activados en este dispositivo."); }
+    } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
+    P.ocupado(btn, false);
+    pintarAvisos(true);
   }
 
   function pintarMes() {
@@ -135,7 +194,7 @@
       P.el("td", { text: d.pausaMin ? P.minutosATexto(d.pausaMin) : "" }),
       P.el("td", { class: "num", text: d.registros ? P.minutosATexto(d.trabajadoMin) : "" }),
       verSaldo ? P.el("td", { class: "num " + (d.saldoMin < 0 ? "neg" : d.saldoMin > 0 ? "pos" : ""), text: d.computa && d.saldoMin ? P.saldoATexto(d.saldoMin) : "" }) : null,
-      P.el("td", {}, [d.incidencia ? P.el("span", { class: "chip aviso", text: d.incidencia }) : null, d.corregido ? P.el("span", { class: "chip neutro", text: "corregido" }) : null])
+      P.el("td", {}, [d.incidencia ? P.el("span", { class: "chip aviso", text: d.incidencia }) : null, d.corregido ? P.el("span", { class: "chip neutro", text: "corregido" }) : null, d.ajusteMin ? P.el("span", { class: "chip neutro", text: "ajuste " + P.saldoATexto(d.ajusteMin) }) : null])
     ])));
     $("#f-mes-total").textContent = "Total del mes: " + P.minutosATexto(m.totalMin || 0) + " en " + (m.dias || []).length + " día(s)." + (verSaldo && m.teoricoMin ? " Según tu horario: " + P.minutosATexto(m.teoricoMin) + " (saldo del mes " + P.saldoATexto(m.saldoMin) + ")." : "") + (estado.extras.cerrado ? " Mes cerrado por administración." : "");
   }
@@ -291,6 +350,10 @@
     $("#aus-desde").addEventListener("change", () => { if (!$("#aus-hasta").value || $("#aus-hasta").value < $("#aus-desde").value) $("#aus-hasta").value = $("#aus-desde").value; });
     $("#btn-aus-enviar").addEventListener("click", e => enviarAusencia(e.currentTarget));
     $("#btn-int-enviar").addEventListener("click", e => proponerIntercambio(e.currentTarget));
+    $("#btn-conf-si").addEventListener("click", e => enviarConformidad(true, e.currentTarget));
+    $("#btn-conf-no").addEventListener("click", () => { $("#conf-no-caja").classList.remove("oculto"); $("#conf-comentario").focus(); });
+    $("#btn-conf-enviar").addEventListener("click", e => enviarConformidad(false, e.currentTarget));
+    $("#btn-avisos").addEventListener("click", e => cambiarAvisos(e.currentTarget));
     if (P.modoDemo()) { $("#id-error").textContent = "La web no está conectada al servidor todavía."; $("#id-error").classList.remove("oculto"); }
   });
 })();

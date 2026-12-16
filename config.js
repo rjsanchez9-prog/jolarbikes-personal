@@ -17,8 +17,20 @@ window.CONFIG = {
   API_URL_PRUEBAS: "https://script.google.com/macros/s/AKfycbyF2rN-DXuZdQTYi_0ITGe57nQmAWoyCKo66YPlmtkP_F3rKQsR8aNNrn42UyWLG892hg/exec",
 
   // Versión de la web (se muestra en el pie y en las evidencias).
-  VERSION: "2.0.0"
+  VERSION: "2.1.0"
 };
+
+// Empresa: una misma instalación puede servir a varias empresas. Se indica con ?empresa=codigo
+// (se recuerda en este navegador) y se quita con ?empresa=principal. Sin código, la empresa principal.
+(function () {
+  var C = window.CONFIG, e = null;
+  try { e = new URLSearchParams(location.search).get("empresa"); } catch (x) {}
+  try {
+    if (e === "principal" || e === "") localStorage.removeItem("empresa");
+    else if (e && /^[a-z0-9-]{2,30}$/i.test(e)) localStorage.setItem("empresa", e.toLowerCase());
+    C.EMPRESA = localStorage.getItem("empresa") || "";
+  } catch (x) { C.EMPRESA = e && /^[a-z0-9-]{2,30}$/i.test(e) ? e.toLowerCase() : ""; }
+})();
 
 (function () {
   var C = window.CONFIG, pedido = null, pruebas = false;

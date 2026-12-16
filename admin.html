@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Administración · Portal del personal</title>
   <link rel="icon" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <header class="cab">
@@ -66,6 +66,8 @@
           <div class="kpis" id="hoy-kpis"></div>
           <div class="espacio"></div>
           <div class="fila compacta" id="hoy-pendientes"></div>
+          <div class="espacio"></div>
+          <div class="fila compacta"><button class="btn secundario peq" id="btn-adm-avisos">Recibir avisos en este dispositivo</button><span class="peq" id="adm-avisos-texto"></span></div>
         </div>
         <div class="tarjeta sin-relleno">
           <div class="tabla-scroll"><table class="tabla" id="tabla-hoy"><thead><tr><th>Persona</th><th>Estado</th><th>Horario</th><th style="min-width:280px">Hoy <span class="peq" id="hoy-escala"></span></th><th class="num">Trabajado</th></tr></thead><tbody></tbody></table></div>
@@ -156,6 +158,7 @@
           <div id="ht-error" class="aviso-caja error oculto"></div>
           <div id="ht-calendario" class="calendario"></div>
           <p class="peq" id="ht-pie"></p>
+          <div id="ht-ajustes" class="peq"></div>
         </div>
         <div class="tarjeta oculto" id="firmas-trab-caja">
           <h2>Documentos firmados de <span id="firmas-trab-nombre"></span></h2>
@@ -272,6 +275,7 @@
         <div class="subpestanas" id="jo-sub">
           <button data-s="registro" class="activa">Registro</button>
           <button data-s="saldos">Saldos y cierre del mes</button>
+          <button data-s="planificador">Planificador de turnos</button>
           <button data-s="pendientes">Pendientes <span id="n-jo-pend" class="chip aviso oculto"></span></button>
           <button data-s="avisos">Avisos</button>
           <button data-s="inspeccion">Inspección y correcciones</button>
@@ -282,13 +286,49 @@
             <div class="fila compacta"><input type="month" id="sc-mes"><button class="btn secundario peq" id="btn-sc-cargar">Ver</button></div>
           </div>
           <p class="peq">Teórico: lo que marca el horario. Cubierto: horas justificadas por ausencias. Saldo: trabajado + cubierto - teórico. Al cerrar el mes se guarda una foto con su huella y ya no se puede corregir sin reabrirlo con motivo.</p>
-          <div class="tabla-scroll"><table class="tabla" id="tabla-saldos"><thead><tr><th>Persona</th><th class="num">Teórico</th><th class="num">Trabajado</th><th class="num">Cubierto</th><th class="num">Saldo del mes</th><th class="num">Acumulado</th><th>Incidencias</th><th>Estado</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div class="tabla-scroll"><table class="tabla" id="tabla-saldos"><thead><tr><th>Persona</th><th class="num">Teórico</th><th class="num">Trabajado</th><th class="num">Cubierto</th><th class="num">Saldo del mes</th><th class="num">Acumulado</th><th>Incidencias</th><th>Estado</th><th>Conformidad</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div class="tarjeta-interior oculto" id="sc-aj">
+            <h3>Ajustar el saldo de <span id="sc-aj-nombre"></span></h3>
+            <p class="peq">Suma o resta horas al saldo sin tocar los fichajes: horas pagadas en nómina, regularizaciones o compensaciones acordadas. La persona recibe un correo con el ajuste. Para librar horas a cambio de saldo, registra la ausencia «Compensación de horas».</p>
+            <div class="fila">
+              <div class="campo"><label for="sc-aj-fecha">Fecha</label><input type="date" id="sc-aj-fecha"></div>
+              <div class="campo"><label for="sc-aj-horas">Horas (negativo resta)</label><input type="text" id="sc-aj-horas" placeholder="-5:30"></div>
+              <div class="campo" style="flex:2"><label for="sc-aj-motivo">Motivo</label><input type="text" id="sc-aj-motivo" maxlength="300" placeholder="Horas pagadas en la nómina de enero"></div>
+            </div>
+            <div class="fila compacta"><button class="btn secundario" id="btn-sc-aj-guardar">Guardar ajuste</button><button class="btn secundario peq" id="btn-sc-aj-cancelar">Cancelar</button></div>
+          </div>
           <div class="espacio"></div>
           <div class="fila compacta">
             <button class="btn" id="btn-sc-cerrar">Cerrar el mes para estas personas</button>
             <button class="btn secundario" id="btn-sc-gestoria">Enviar a la gestoría…</button>
           </div>
           <div id="sc-error" class="aviso-caja error oculto"></div>
+        </div>
+        <div class="tarjeta" data-sub="planificador">
+          <div class="fila" style="justify-content:space-between">
+            <h2 style="margin:0">Planificador de turnos</h2>
+            <div class="fila compacta no-imprimir">
+              <button class="btn secundario peq" id="btn-pl-ant" title="Semana anterior">Anterior</button>
+              <input type="date" id="pl-desde" style="max-width:170px">
+              <select id="pl-dias" style="max-width:140px"><option value="7">1 semana</option><option value="14">2 semanas</option></select>
+              <button class="btn secundario peq" id="btn-pl-sig" title="Semana siguiente">Siguiente</button>
+              <button class="btn secundario peq" id="btn-pl-imprimir">Imprimir</button>
+            </div>
+          </div>
+          <p class="peq no-imprimir">Cada celda es el horario de ese día según la plantilla asignada, con los festivos, las ausencias y los cambios de día. Pulsa una celda para cambiar solo ese día. La última fila cuenta cuántas personas trabajan cada día.</p>
+          <div class="tabla-scroll"><table class="tabla plan" id="tabla-plan"><thead></thead><tbody></tbody></table></div>
+          <div class="tarjeta-interior oculto no-imprimir" id="pl-edit">
+            <h3>Cambiar el <span id="pl-ed-dia"></span> de <span id="pl-ed-nombre"></span></h3>
+            <div class="fila">
+              <div class="campo"><label for="pl-ed-tramos">Horario de ese día</label><input type="text" id="pl-ed-tramos" placeholder="10:00-14:00 o LIBRE"></div>
+              <div class="campo" style="flex:2"><label for="pl-ed-motivo">Motivo</label><input type="text" id="pl-ed-motivo" maxlength="200"></div>
+            </div>
+            <div class="fila compacta"><button class="btn secundario" id="btn-pl-ed-guardar">Guardar</button><button class="btn secundario peq oculto" id="btn-pl-ed-quitar">Volver a su horario normal</button><button class="btn secundario peq" id="btn-pl-ed-cancelar">Cancelar</button></div>
+          </div>
+          <div class="fila compacta no-imprimir">
+            <span class="peq">Copiar los cambios de esta semana a la semana que empieza el</span><input type="date" id="pl-copia-destino" style="max-width:170px"><button class="btn secundario peq" id="btn-pl-copiar">Copiar</button>
+          </div>
+          <div id="pl-error" class="aviso-caja error oculto"></div>
         </div>
         <div class="tarjeta" data-sub="pendientes">
           <h2>Solicitudes de corrección</h2>
@@ -565,9 +605,9 @@
 
   <footer class="pie"></footer>
 
-  <script src="config.js?v=4"></script>
-  <script src="common.js?v=3"></script>
-  <script src="admin.js?v=8"></script>
-  <script src="admin-jornada.js?v=1"></script>
+  <script src="config.js?v=5"></script>
+  <script src="common.js?v=4"></script>
+  <script src="admin.js?v=9"></script>
+  <script src="admin-jornada.js?v=2"></script>
 </body>
 </html>
