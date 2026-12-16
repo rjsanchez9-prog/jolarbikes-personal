@@ -988,13 +988,402 @@
     if (trabajadorId) { P.toast("Elige el archivo firmado de " + (trabajadorPorId(trabajadorId) ? nombreCompleto(trabajadorPorId(trabajadorId)) : "la persona") + ".", 5000); }
   }
 
+  /* === JORNADA === */
+  const JF = { sub: "registro", mes: mesK(), trabajadorId: "", jornada: null, planDesde: lunesDe(hoyK()), planDias: 7, avDesde: sumarDias(hoyK(), -30), avHasta: hoyK(), avRevisadas: false };
+  function descargar(r) { P.descargarBase64(r.nombre, r.mime, r.base64); }
+  function itemBandeja(it) { return el("li", {}, [circulo(it.icono, it.clase), el("div", { class: "que" }, [el("strong", { text: it.quien }), el("span", { text: it.que }), it.fecha ? el("span", { class: "peq cuando", text: hace(/^\d{4}-\d{2}-\d{2}$/.test(it.fecha) ? P.fechaDeClave(it.fecha).toISOString() : it.fecha) }) : null]), el("div", { class: "acciones" }, it.acciones)]); }
+  function subpestanas(lista, actual, alElegir) {
+    const subs = el("div", { class: "subpestanas", role: "tablist" });
+    lista.forEach(s => subs.appendChild(el("button", { type: "button", role: "tab", class: actual === s[0] ? "activa" : "", "aria-selected": actual === s[0] ? "true" : "false", onclick: () => alElegir(s[0]) }, [s[1], s[2] ? el("span", { class: "insignia", text: String(s[2]) }) : null])));
+    return subs;
+  }
+  function pintarJornada(cont, recargando, params) {
+    if (params && params[0]) {
+      JF.sub = params[0];
+      if (JF.sub === "registro") { if (/^\d{4}-\d{2}$/.test(params[1] || "")) JF.mes = params[1]; if (params[2] !== undefined) JF.trabajadorId = params[2]; }
+      else if (JF.sub === "saldos" && /^\d{4}-\d{2}$/.test(params[1] || "")) JF.mes = params[1];
+      else if (JF.sub === "planificador" && /^\d{4}-\d{2}-\d{2}$/.test(params[1] || "")) JF.planDesde = params[1];
+      history.replaceState(null, "", "#jornada/" + JF.sub);
+    }
+    cont.innerHTML = "";
+    const pend = S.presencia && S.presencia.pendientes || {};
+    cont.appendChild(cabecera("Jornada", "Registro de fichajes, saldos, turnos y avisos.", [
+      boton("Registro para inspección", "blanco medio", () => abrirInspeccion({}), "descargar"),
+      boton("Añadir fichaje", "medio", () => abrirFichajeManual({ trabajadorId: JF.trabajadorId, fecha: JF.mes === mesK() ? hoyK() : JF.mes + "-01" }), "reloj-mas")]));
+    cont.appendChild(subpestanas([["registro", "Registro", (pend.solicitudes || 0) + (pend.intercambios || 0)], ["saldos", "Saldos y cierre", 0], ["planificador", "Planificador de turnos", 0], ["avisos", "Avisos", pend.incidencias || 0]], JF.sub, s => { JF.sub = s; history.replaceState(null, "", "#jornada/" + s); pintarJornada(cont, true); }));
+    const caja = el("div"); cont.appendChild(caja);
+    ({ registro: pintarRegistro, saldos: pintarSaldos, planificador: pintarPlanificador, avisos: pintarAvisos }[JF.sub] || pintarRegistro)(caja);
+  }
+  const repintarJornada = () => pintarVista("jornada", true);
+
+  // Solicitudes de corrección e intercambios pendientes
+  async function pintarPendientesJornada(caja) {
+    const r = await conCache("solicitudes", 60000, () => api("adminSolicitudes", { estado: "PENDIENTE" })).catch(() => null);
+    if (!r) return;
+    const sols = (r.solicitudes || []).filter(s => s.estado === "PENDIENTE"), ints = (r.intercambios || []).filter(x => x.estado === "ACEPTADO");
+    if (!sols.length && !ints.length) return;
+    const ul = el("ul", { class: "bandeja" });
+    sols.forEach(s => ul.appendChild(itemBandeja({ icono: "editar", clase: "aviso", quien: s.nombre, que: "Pide corregir el " + P.diaCorto(s.dia) + ": " + s.texto, fecha: s.fecha, acciones: [
+      boton("Añadir fichaje", "mini", () => abrirFichajeManual({ trabajadorId: s.trabajadorId, fecha: s.dia, nota: s.texto, solicitudId: s.id }), "reloj-mas"),
+      boton("Resolver", "mini secundario", b => resolverSolicitud(s, "RESUELTA", b), "check"), boton("Rechazar", "mini blanco", b => resolverSolicitud(s, "RECHAZADA", b), "cerrar")] })));
+    ints.forEach(x => ul.appendChild(itemBandeja({ icono: "intercambio", clase: "azul", quien: x.solicitante + " y " + x.companero, que: "Se cambian el turno: " + P.diaCorto(x.diaSolicitante) + " por " + P.diaCorto(x.diaCompanero) + (x.motivo ? ". " + x.motivo : "."), fecha: x.diaSolicitante, acciones: [
+      boton("Validar", "mini ok", b => validarIntercambio(x, true, b), "check"), boton("Rechazar", "mini blanco", b => validarIntercambio(x, false, b), "cerrar")] })));
+    caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Pendientes de resolver", ayuda("Correcciones que piden las personas desde su móvil e intercambios de turno aceptados entre compañeros. Al añadir el fichaje desde aquí, la solicitud queda resuelta sola.")])]), ul]));
+  }
+
+  // Registro del mes
+  function resumenJornada(res) {
+    return el("div", { class: "resumen-persona" }, [
+      el("div", { class: "mes-dato" }, [el("div", { class: "v", text: P.minutosATexto(res.totalMin) }), el("div", { class: "l", text: "Trabajado" })]),
+      el("div", { class: "mes-dato" }, [el("div", { class: "v", text: res.sinHorario ? "–" : P.minutosATexto(res.teoricoMin) }), el("div", { class: "l", text: "Previsto" })]),
+      el("div", { class: "mes-dato" }, [el("div", { class: "v " + (res.saldoMin < 0 ? "neg" : res.saldoMin > 0 ? "pos" : ""), text: res.sinHorario ? "–" : P.saldoATexto(res.saldoMin) }), el("div", { class: "l", text: "Saldo del mes" + (res.cerrado ? " · cerrado" : "") })])]);
+  }
+  async function pintarRegistro(caja) {
+    const pendCaja = el("div"); caja.appendChild(pendCaja); pintarPendientesJornada(pendCaja);
+    const sel = selector(activos().concat(trabajadores().filter(t => t.estado !== "ACTIVO" && t.id === JF.trabajadorId)).map(t => ({ id: t.id, nombre: nombreCompleto(t) })), JF.trabajadorId, "Todas las personas", { "aria-label": "Persona" });
+    sel.addEventListener("change", () => { JF.trabajadorId = sel.value; repintarJornada(); });
+    const tarjeta = el("div", { class: "tarjeta" });
+    tarjeta.appendChild(el("div", { class: "barra-herramientas" }, [navMes(JF.mes, m => { JF.mes = m; repintarJornada(); }), sel, el("span", { class: "hueco" }),
+      JF.mes < mesK() ? boton("Cerrar el mes", "blanco medio", b => cerrarMes(JF.mes, b, repintarJornada), "candado") : null,
+      boton("Descargar CSV", "blanco medio", () => descargarCsvJornada(), "descargar")]));
+    const cuerpo = el("div"); tarjeta.appendChild(cuerpo); cargandoEn(cuerpo, "Cargando el registro"); caja.appendChild(tarjeta);
+    const r = await conCache("jornada" + JF.mes + "|" + JF.trabajadorId + claveF(), 60000, () => api("adminJornada", Object.assign({ mes: JF.mes, trabajadorId: JF.trabajadorId }, filtros()), { timeoutMs: 120000 })).catch(e => { P.toast(e.message, 7000); return null; });
+    cuerpo.innerHTML = ""; if (!r) return;
+    JF.jornada = r;
+    const lista = (r.resumen || []).filter(res => { const t = trabajadorPorId(res.trabajadorId); return JF.trabajadorId || !t || t.estado === "ACTIVO" || res.totalMin > 0; });
+    if (JF.trabajadorId) {
+      const res = lista[0];
+      if (!res) { cuerpo.appendChild(el("p", { class: "peq", text: "Sin datos de esta persona en " + mesTexto(JF.mes) + "." })); return; }
+      cuerpo.appendChild(resumenJornada(res));
+      cuerpo.appendChild(tablaMes(res, false));
+      cuerpo.appendChild(el("div", { class: "leyenda" }, [el("span", { text: "Pulsa «Añadir fichaje» arriba para corregir un día. La persona recibe un correo con cada corrección." })]));
+      return;
+    }
+    const tb = tabla(["Persona", { text: "Previsto", class: "num" }, { text: "Trabajado", class: "num" }, { text: "Saldo", class: "num" }, { text: "Días fichados", class: "num" }, "Avisos", "Estado"]);
+    lista.forEach(res => {
+      const inc = (res.calendario || res.dias || []).filter(d => d.incidencia).length;
+      const tr = fila([celdaPersona(res.nombre, res.sinHorario ? "Sin horario asignado" : ""), { class: "num", text: res.sinHorario ? "" : P.minutosATexto(res.teoricoMin) }, { class: "num", text: P.minutosATexto(res.totalMin) },
+        { class: "num " + (res.saldoMin < 0 ? "neg" : res.saldoMin > 0 ? "pos" : ""), text: res.sinHorario ? "" : P.saldoATexto(res.saldoMin) }, { class: "num", text: String((res.dias || (res.calendario || []).filter(d => d.registros)).length) },
+        el("td", {}, [inc ? chip(inc + (inc === 1 ? " aviso" : " avisos"), "aviso") : null]), el("td", {}, [res.cerrado ? chip("Cerrado", "ok") : chip("Abierto", "neutro")])], { class: "pulsable", tabindex: "0", role: "button", "aria-label": "Ver el registro de " + res.nombre });
+      const abrir = () => { JF.trabajadorId = res.trabajadorId; repintarJornada(); };
+      tr.addEventListener("click", abrir); tr.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(); } });
+      tb.tBodies[0].appendChild(tr);
+    });
+    vacia(tb.tBodies[0], 7, "No hay personas en esta selección.");
+    cuerpo.appendChild(el("div", { class: "tabla-scroll" }, [tb]));
+    cuerpo.appendChild(el("div", { class: "leyenda" }, [el("span", { text: "Pulsa una persona para ver su mes día a día." })]));
+  }
+  function descargarCsvJornada() {
+    const r = JF.jornada; if (!r) { P.toast("Espera a que cargue el registro."); return; }
+    const filas = [["Persona", "DNI", "Fecha", "Horario", "Entrada", "Salida", "Pausas (min)", "Trabajado (min)", "Saldo (min)", "Incidencia", "Corregido"]];
+    (r.resumen || []).forEach(res => (res.calendario && res.calendario.length ? res.calendario.filter(d => !d.fueraContrato) : res.dias || []).forEach(d => filas.push([res.nombre, res.dni || "", d.fecha.slice(0, 10), d.ausencia || d.festivo || d.tramosTeoricos || "", d.entrada ? P.horaCorta(d.entrada) : "", d.salida ? P.horaCorta(d.salida) : "", Math.round(d.pausaMin || 0), Math.round(d.trabajadoMin || 0), d.computa ? Math.round(d.saldoMin || 0) : "", d.incidencia || "", d.corregido ? "sí" : ""])));
+    descargarTexto("jornada-" + JF.mes + (JF.trabajadorId ? "-" + JF.trabajadorId : "") + ".csv", "﻿" + filas.map(f => f.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(";")).join("\r\n"));
+    P.toast("CSV descargado (" + (filas.length - 1) + " filas).");
+  }
+
+  // Saldos y cierre
+  async function pintarSaldos(caja) {
+    const tarjeta = el("div", { class: "tarjeta" });
+    const terminado = JF.mes < mesK();
+    const btnCerrar = boton("Cerrar el mes", "medio", b => cerrarMes(JF.mes, b, repintarJornada), "candado");
+    if (!terminado) { btnCerrar.disabled = true; btnCerrar.title = "Solo se cierran meses ya terminados."; }
+    tarjeta.appendChild(el("div", { class: "barra-herramientas" }, [navMes(JF.mes, m => { JF.mes = m; repintarJornada(); }),
+      ayuda("Previsto: horas del horario. Trabajado: horas fichadas. Cubierto: horas de ausencias que cuentan como trabajadas. Saldo: diferencia del mes. Acumulado: saldo arrastrado desde el inicio, con los ajustes."),
+      el("span", { class: "hueco" }), global() ? boton("Enviar a la gestoría", "blanco medio", b => enviarGestoria(JF.mes, b), "correo") : null, btnCerrar]));
+    const cuerpo = el("div"); tarjeta.appendChild(cuerpo); cargandoEn(cuerpo, "Calculando los saldos"); caja.appendChild(tarjeta);
+    const r = await conCache("saldos" + JF.mes + claveF(), 120000, () => api("adminSaldos", Object.assign({ mes: JF.mes }, filtros()), { timeoutMs: 120000 })).catch(e => { P.toast(e.message, 7000); return null; });
+    cuerpo.innerHTML = ""; if (!r) return;
+    const filas = r.filas || [];
+    const cerrados = filas.filter(f => f.estado === "CERRADO").length, conformes = filas.filter(f => f.conformidad && f.conformidad.estado === "CONFORME").length, noConf = filas.filter(f => f.conformidad && f.conformidad.estado === "NO_CONFORME").length, neg = filas.filter(f => !f.sinHorario && f.acumuladoMin < 0).length;
+    cuerpo.appendChild(el("div", { class: "resumen-mes" }, [el("span", {}, [el("strong", { text: cerrados + " de " + filas.length }), " meses cerrados"]), el("span", {}, [el("strong", { text: String(conformes) }), " conformes"]), noConf ? el("span", { class: "neg" }, [el("strong", { text: String(noConf) }), " no conformes"]) : null, el("span", {}, [el("strong", { text: String(neg) }), " con saldo acumulado negativo"])]));
+    const tb = tabla(["Persona", { text: "Previsto", class: "num" }, { text: "Trabajado", class: "num" }, { text: "Cubierto", class: "num" }, { text: "Saldo del mes", class: "num" }, { text: "Acumulado", class: "num" }, "Avisos", "Estado", "Conformidad", ""]);
+    filas.forEach(f => {
+      const c = f.conformidad && CONFORMIDAD[f.conformidad.estado] || null;
+      const acciones = [{ texto: "Ver el registro", icono: "jornada", fn: () => { JF.sub = "registro"; JF.trabajadorId = f.trabajadorId; history.replaceState(null, "", "#jornada/registro"); repintarJornada(); } }];
+      if (f.estado === "CERRADO") acciones.push({ texto: "Reabrir el mes", icono: "candado", fn: () => reabrirMes(f) }); else acciones.push({ texto: "Ajustar el saldo", icono: "editar", fn: () => abrirAjusteSaldo(f, repintarJornada) });
+      acciones.push({ texto: "Ver la ficha", icono: "personas", fn: () => { const t = trabajadorPorId(f.trabajadorId); if (t) abrirFicha(t, "jornada"); } });
+      tb.tBodies[0].appendChild(fila([celdaPersona(f.nombre, f.sinHorario ? "Sin horario asignado" : f.ajusteMin ? "Ajustes: " + P.saldoATexto(f.ajusteMin) : ""),
+        { class: "num", text: f.sinHorario ? "" : P.minutosATexto(f.teoricoMin) }, { class: "num", text: P.minutosATexto(f.trabajadoMin) }, { class: "num", text: f.cubiertoMin ? P.minutosATexto(f.cubiertoMin) : "" },
+        { class: "num " + (f.saldoMin < 0 ? "neg" : f.saldoMin > 0 ? "pos" : ""), text: f.sinHorario ? "" : P.saldoATexto(f.saldoMin) }, { class: "num " + (f.acumuladoMin < 0 ? "neg" : f.acumuladoMin > 0 ? "pos" : ""), text: f.sinHorario ? "" : P.saldoATexto(f.acumuladoMin) },
+        el("td", {}, [f.incidencias ? chip(f.incidencias + (f.incidencias === 1 ? " día" : " días"), "aviso") : null]),
+        el("td", {}, [f.estado === "CERRADO" ? chip("Cerrado", "ok", (f.por || "") + (f.fecha ? " · " + P.fechaCorta(f.fecha) : "")) : f.estado === "REABIERTO" ? chip("Reabierto", "aviso", f.motivo) : chip("Abierto", "neutro")]),
+        el("td", {}, [c ? chip(c[0], c[1], (f.conformidad.fecha ? P.fechaCorta(f.conformidad.fecha) : "") + (f.conformidad.comentario ? " · " + f.conformidad.comentario : "")) : null]),
+        el("td", {}, [el("button", { type: "button", class: "btn-icono redondo", "aria-label": "Acciones sobre " + f.nombre, onclick: ev => menuEmergente(ev.currentTarget, acciones, f.nombre) }, [ico("puntos")])])]));
+    });
+    vacia(tb.tBodies[0], 10, "No hay personas en esta selección.");
+    cuerpo.appendChild(el("div", { class: "tabla-scroll" }, [tb]));
+    cuerpo.appendChild(el("div", { class: "leyenda" }, [el("span", { text: "Conformidad: lo que cada persona respondió al revisar su mes en el móvil." }), el("span", { text: "Cerrar el mes bloquea correcciones; se puede reabrir con un motivo." })]));
+  }
+  async function reabrirMes(f) {
+    const motivo = await dialogo.preguntar("Reabrir " + mesTexto(JF.mes), "El mes de " + f.nombre + " vuelve a admitir correcciones. El motivo queda registrado.", { etiqueta: "Motivo", requerido: true, ok: "Reabrir" });
+    if (!motivo) return;
+    if (motivo.trim().length < 5) { P.toast("Escribe un motivo de al menos 5 letras."); return; }
+    await llamar(null, "adminReabrirMes", { mes: JF.mes, trabajadorId: f.trabajadorId, motivo: motivo.trim() }, async () => { P.toast("Mes reabierto."); cacheBorrar("saldos"); cacheBorrar("jornada"); repintarJornada(); });
+  }
+  async function enviarGestoria(mes, btn) {
+    const g = (S.empresa && S.empresa.gestoria) || "la gestoría";
+    if (!await dialogo.confirmar("Enviar a la gestoría", "Se enviará por correo el registro de jornada de " + mesTexto(mes) + " a " + g + ". Este envío es manual y solo debe hacerse con el visto bueno de la dirección. ¿Lo tienes y quieres enviarlo ahora?", { ok: "Sí, enviar" })) return;
+    let r = await llamar(btn, "adminEnviarGestoria", { mes: mes, confirmo: true }, null, { timeoutMs: 180000 });
+    if (r && r.aviso) {
+      if (!await dialogo.confirmar("El mes sigue abierto", r.aviso, { ok: "Enviar igualmente", peligro: true })) return;
+      r = await llamar(btn, "adminEnviarGestoria", { mes: mes, confirmo: true, aunqueAbierto: true }, null, { timeoutMs: 180000 });
+    }
+    if (r && r.enviadoA) P.toast("Enviado a " + r.enviadoA + ".", 8000);
+  }
+  function abrirAjusteSaldo(f, despues) {
+    cajon.abrir({ titulo: "Ajustar el saldo", sub: f.nombre + " · " + mesTexto(JF.mes), icono: "editar", claseIcono: "aviso", pintar: c => {
+      const fF = entrada("date", JF.mes === mesK() ? hoyK() : finMesK(JF.mes)), fH = entrada("text", "", { placeholder: "+2:30 o -1:15", inputmode: "text" }), fM = el("textarea", { placeholder: "Por ejemplo: horas de formación fuera del horario" });
+      const err = el("div", { class: "nota-cajon error oculto", role: "alert" });
+      c.appendChild(el("div", { class: "nota-cajon", text: "Suma o resta horas al saldo acumulado. Queda registrado con tu nombre y el motivo, y se puede anular desde la ficha de la persona (pestaña Horario)." }));
+      c.appendChild(err);
+      c.appendChild(el("div", { class: "dos" }, [campo("Día del ajuste", fF), campo("Horas (con signo)", fH, "Ejemplos: +2:30 suma dos horas y media; -1 resta una hora.")]));
+      c.appendChild(campo("Motivo *", fM));
+      cajon.pie([boton("Cancelar", "secundario", () => cajon.cerrar()), boton("Guardar el ajuste", "", async b => {
+        const min = horasAMin(fH.value);
+        if (!fF.value || isNaN(min) || !min || !fM.value.trim()) { err.textContent = "Indica el día, las horas con signo y el motivo."; err.classList.remove("oculto"); return; }
+        err.classList.add("oculto");
+        await llamar(b, "adminAjusteSaldo", { trabajadorId: f.trabajadorId, fecha: fF.value, minutos: min, motivo: fM.value.trim() }, async () => { P.toast("Ajuste guardado."); cacheBorrar("saldos"); cacheBorrar("jornada"); cajon.cerrar(); if (despues) await despues(); });
+      }, "check")]);
+    } });
+  }
+
+  // Planificador de turnos
+  async function pintarPlanificador(caja) {
+    const tarjeta = el("div", { class: "tarjeta" });
+    const desde = JF.planDesde, hasta = sumarDias(desde, JF.planDias - 1);
+    const nav = el("span", { class: "nav-mes" }, [
+      el("button", { type: "button", class: "btn-icono redondo", "aria-label": "Semana anterior", onclick: () => { JF.planDesde = sumarDias(JF.planDesde, -7); repintarJornada(); } }, [ico("izq")]),
+      el("strong", { text: "Del " + fechaK(desde) + " al " + fechaK(hasta) }),
+      el("button", { type: "button", class: "btn-icono redondo", "aria-label": "Semana siguiente", onclick: () => { JF.planDesde = sumarDias(JF.planDesde, 7); repintarJornada(); } }, [ico("der")])]);
+    const selDias = selector([["7", "1 semana"], ["14", "2 semanas"], ["28", "4 semanas"]], String(JF.planDias), null, { "aria-label": "Días a mostrar" });
+    selDias.addEventListener("change", () => { JF.planDias = Number(selDias.value); repintarJornada(); });
+    tarjeta.appendChild(el("div", { class: "barra-herramientas" }, [nav, selDias, boton("Esta semana", "blanco medio", () => { JF.planDesde = lunesDe(hoyK()); repintarJornada(); }),
+      ayuda("Turnos previstos de cada persona según su horario, con festivos y ausencias. Pulsa un día para cambiar el turno de esa persona solo ese día."),
+      el("span", { class: "hueco" }), boton("Copiar semana", "blanco medio", b => copiarSemana(b), "copiar"), boton("Imprimir", "blanco medio", () => window.print(), "imprimir")]));
+    const cuerpo = el("div"); tarjeta.appendChild(cuerpo); cargandoEn(cuerpo, "Preparando el planificador"); caja.appendChild(tarjeta);
+    const r = await conCache("plan" + desde + "|" + JF.planDias + claveF(), 60000, () => api("adminPlanificador", Object.assign({ desde: desde, dias: JF.planDias }, filtros()), { timeoutMs: 120000 })).catch(e => { P.toast(e.message, 7000); return null; });
+    cuerpo.innerHTML = ""; if (!r) return;
+    const t = el("table", { class: "tabla plan" });
+    t.appendChild(el("thead", {}, [el("tr", {}, [el("th", { text: "Persona" })].concat(r.dias.map(k => { const wd = P.fechaDeClave(k).getDay(); return el("th", { class: (wd === 0 || wd === 6 ? "finde" : "") + (k === hoyK() ? " hoy" : ""), text: P.diaCorto(k) }); })).concat([el("th", { class: "num", text: "Horas" })]))]));
+    const tb = el("tbody");
+    (r.filas || []).forEach(f => {
+      tb.appendChild(el("tr", {}, [el("td", {}, [el("strong", { text: f.nombre })])].concat(f.dias.map(d => {
+        const clase = d.fueraContrato ? "libre" : d.ausencia ? "ausencia" : d.festivo ? "festivo" : d.min ? "" : "libre";
+        const texto = d.fueraContrato ? "" : d.ausencia || (d.festivo ? "Festivo" + (d.min ? " · " + d.texto : "") : "") || d.texto || (d.sinHorario ? "Sin horario" : "Libre");
+        const td = el("td", { class: "celda " + clase + (d.cambio ? " cambiado" : ""), style: d.colorAusencia ? "border-left-color:" + d.colorAusencia : d.color && d.min ? "border-left-color:" + d.color : "", tabindex: "0", role: "button",
+          title: [d.horario ? "Horario: " + d.horario : "", d.festivo ? "Festivo: " + d.festivo : "", d.cambio ? "Cambio de día: " + (d.motivoCambio || "") : ""].filter(Boolean).join("\n") || "Cambiar este día", "aria-label": f.nombre + ", " + P.diaCorto(d.fecha) + ": " + (texto || "fuera de contrato"), text: texto });
+        if (!d.fueraContrato) { td.addEventListener("click", () => abrirCambioDia(f, d)); td.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirCambioDia(f, d); } }); }
+        return td;
+      })).concat([el("td", { class: "num", text: P.minutosATexto(f.totalMin) })])));
+    });
+    if (!(r.filas || []).length) tb.appendChild(el("tr", {}, [el("td", { colspan: r.dias.length + 2, class: "peq", text: "No hay personas en esta selección." })]));
+    else tb.appendChild(el("tr", { class: "cobertura" }, [el("td", { text: "Personas trabajando" })].concat((r.cobertura || []).map(n => el("td", { text: String(n) }))).concat([el("td", {})])));
+    t.appendChild(tb);
+    cuerpo.appendChild(el("div", { class: "tabla-scroll" }, [t]));
+    cuerpo.appendChild(el("div", { class: "leyenda" }, [el("span", {}, [el("span", { class: "muestra", style: "background:#FFF6E0" }), "Festivo"]), el("span", {}, [el("span", { class: "muestra", style: "background:#EEF4FF" }), "Ausencia"]), el("span", { text: "Negrita: día cambiado a mano." }), el("span", { text: "La línea de color de cada día es su plantilla de horario." })]));
+  }
+  function abrirCambioDia(f, d, despues) {
+    cajon.abrir({ titulo: "Cambiar un día", sub: f.nombre + " · " + diaLargo(d.fecha), icono: "calendario", claseIcono: "azul", pintar: c => {
+      const fT = entrada("text", d.min && !d.ausencia ? d.texto : "LIBRE", { placeholder: "09:30-13:30, 17:00-20:00 o LIBRE" }), fM = el("textarea", { placeholder: "Por ejemplo: cubre el turno de un compañero" });
+      const err = el("div", { class: "nota-cajon error oculto", role: "alert" });
+      c.appendChild(el("div", { class: "nota-cajon", text: "Ahora: " + (d.ausencia ? d.ausencia : d.min ? d.texto + (d.horario ? " (" + d.horario + ")" : "") : "libre") + (d.festivo ? " · festivo: " + d.festivo : "") + ". El cambio solo afecta a este día; la persona lo ve en su horario." }));
+      c.appendChild(err);
+      c.appendChild(campo("Tramos de ese día", fT, "Escribe los tramos separados por comas, o LIBRE para que no trabaje."));
+      c.appendChild(campo("Motivo", fM));
+      const fin = async () => { cacheBorrar("plan"); cacheBorrar("jornada"); cacheBorrar("saldos"); cajon.cerrar(); if (despues) await despues(); else repintarJornada(); };
+      cajon.pie([el("div", { class: "izq" }, [d.cambio ? boton("Quitar el cambio", "blanco", async b => { if (!await dialogo.confirmar("Quitar el cambio", f.nombre + " vuelve a su horario normal el " + P.diaCorto(d.fecha) + ".", { ok: "Quitar" })) return; await llamar(b, "adminCambioDia", { trabajadorId: f.trabajadorId, fecha: d.fecha, anular: true }, async () => { P.toast("Vuelve a su horario normal."); await fin(); }); }, "cerrar") : null]),
+        boton("Cancelar", "secundario", () => cajon.cerrar()), boton("Guardar el cambio", "", async b => {
+          if (!fT.value.trim()) { err.textContent = "Escribe los tramos o LIBRE."; err.classList.remove("oculto"); return; }
+          err.classList.add("oculto");
+          await llamar(b, "adminCambioDia", { trabajadorId: f.trabajadorId, fecha: d.fecha, tramos: fT.value.trim(), motivo: fM.value.trim() }, async () => { P.toast("Cambio guardado."); await fin(); });
+        }, "check")]);
+      setTimeout(() => fT.focus(), 50);
+    } });
+  }
+  async function copiarSemana(btn) {
+    const destino = await dialogo.preguntar("Copiar la semana", "Los cambios de día de la semana del " + fechaK(JF.planDesde) + " se copian a la semana que elijas, para las personas de la lista.", { etiqueta: "Lunes de la semana de destino", tipo: "date", valor: sumarDias(JF.planDesde, 7), requerido: true, ok: "Copiar" });
+    if (!destino) return;
+    await llamar(btn, "adminCopiarSemana", Object.assign({ origen: JF.planDesde, destino: destino }, filtros()), r => { P.toast(r.copiados + " día(s) copiados."); cacheBorrar("plan"); repintarJornada(); });
+  }
+
+  // Avisos de jornada
+  async function pintarAvisos(caja) {
+    const tarjeta = el("div", { class: "tarjeta" });
+    const fD = entrada("date", JF.avDesde, { "aria-label": "Desde" }), fH = entrada("date", JF.avHasta, { "aria-label": "Hasta" }), chk = el("input", { type: "checkbox" });
+    chk.checked = JF.avRevisadas;
+    const aplicar = () => { JF.avDesde = fD.value || JF.avDesde; JF.avHasta = fH.value || JF.avHasta; JF.avRevisadas = chk.checked; repintarJornada(); };
+    fD.addEventListener("change", aplicar); fH.addEventListener("change", aplicar); chk.addEventListener("change", aplicar);
+    const btnRev = boton("Marcar como revisados", "medio", b => revisarMarcados(b), "check"); btnRev.disabled = true;
+    tarjeta.appendChild(el("div", { class: "barra-herramientas" }, [el("span", { class: "peq", text: "Del" }), fD, el("span", { class: "peq", text: "al" }), fH, el("label", { class: "chk" }, [chk, " Ver también los revisados"]),
+      ayuda("Avisos que detecta el portal al calcular la jornada: retrasos, salidas sin fichar, jornadas largas o descansos cortos. Márcalos como revisados cuando los hayas visto; la persona no recibe nada."), el("span", { class: "hueco" }), btnRev]));
+    const cuerpo = el("div"); tarjeta.appendChild(cuerpo); cargandoEn(cuerpo, "Buscando avisos"); caja.appendChild(tarjeta);
+    const r = await conCache("incidencias" + JF.avDesde + "|" + JF.avHasta + "|" + JF.avRevisadas + claveF(), 60000, () => api("adminIncidencias", Object.assign({ desde: JF.avDesde, hasta: JF.avHasta, incluirRevisadas: JF.avRevisadas }, filtros()), { timeoutMs: 120000 })).catch(e => { P.toast(e.message, 7000); return null; });
+    cuerpo.innerHTML = ""; if (!r) return;
+    const todos = el("input", { type: "checkbox", "aria-label": "Marcar todos" });
+    const tb = tabla([el("th", {}, [todos]), "Día", "Persona", "Aviso", "Detalle", "Revisado", ""]);
+    const cuenta = () => { const n = $$(".av-chk:checked", tb).length; btnRev.disabled = !n; btnRev.lastChild.textContent = n ? "Marcar como revisados (" + n + ")" : "Marcar como revisados"; };
+    (r.incidencias || []).forEach(i => {
+      const c = i.revisada ? null : el("input", { type: "checkbox", class: "av-chk", value: i.clave, "aria-label": "Marcar el aviso de " + i.nombre, onchange: cuenta });
+      tb.tBodies[0].appendChild(fila([el("td", {}, [c]), P.diaCorto(i.dia), celdaPersona(i.nombre), el("td", {}, [chip(i.titulo, /MAS_9H|SIN_DESCANSO|DESCANSO_12H/.test(i.tipo) ? "error" : "aviso")]), { class: "peq", text: i.texto },
+        { class: "peq", text: i.revisada ? (i.revisada.por || "") + (i.revisada.fecha ? " · " + P.fechaCorta(i.revisada.fecha) : "") + (i.revisada.nota ? " · " + i.revisada.nota : "") : "" },
+        el("td", {}, [boton("Ver el día", "mini blanco", () => { JF.sub = "registro"; JF.mes = i.dia.slice(0, 7); JF.trabajadorId = i.trabajadorId; history.replaceState(null, "", "#jornada/registro"); repintarJornada(); }, "ver"), " ", /SIN_SALIDA|SIN_ENTRADA|RETRASO/.test(i.tipo) ? boton("Añadir fichaje", "mini blanco", () => abrirFichajeManual({ trabajadorId: i.trabajadorId, fecha: i.dia, tipo: /SALIDA/.test(i.tipo) ? "SALIDA" : "ENTRADA" }), "reloj-mas") : null])]));
+    });
+    vacia(tb.tBodies[0], 7, "Sin avisos en este periodo.");
+    todos.addEventListener("change", () => { $$(".av-chk", tb).forEach(c => { c.checked = todos.checked; }); cuenta(); });
+    cuerpo.appendChild(el("div", { class: "tabla-scroll" }, [tb]));
+    async function revisarMarcados(btn) {
+      const claves = $$(".av-chk:checked", tb).map(c => c.value); if (!claves.length) return;
+      const nota = await dialogo.preguntar("Marcar como revisados", claves.length + " aviso(s) quedarán como revisados con tu nombre.", { etiqueta: "Nota (opcional)", ok: "Revisados" });
+      if (nota === null) return;
+      await llamar(btn, "adminRevisarIncidencias", { claves: claves, nota: nota }, async r2 => { P.toast(r2.revisadas + " aviso(s) marcados como revisados."); await trasCambioPendientes(repintarJornada); });
+    }
+  }
+
+  // Registro para la Inspección de Trabajo (cajón)
+  function abrirInspeccion(d) {
+    d = d || {};
+    cajon.abrir({ titulo: "Registro para la Inspección de Trabajo", sub: "Fichajes originales, correcciones y huella encadenada", icono: "descargar", claseIcono: "neutro", pintar: c => {
+      const fD = entrada("date", d.desde || JF.mes + "-01"), fH = entrada("date", d.hasta || (JF.mes === mesK() ? hoyK() : finMesK(JF.mes)));
+      const sT = selector(trabajadores().filter(t => !t.suprimido).map(t => ({ id: t.id, nombre: nombreCompleto(t) + (t.estado !== "ACTIVO" ? " (baja)" : "") })), d.trabajadorId || "", "Todas las personas");
+      const err = el("div", { class: "nota-cajon error oculto", role: "alert" });
+      c.appendChild(el("div", { class: "nota-cajon", text: "Genera el registro tal y como lo pediría la Inspección: cada fichaje original, cada corrección con quién y cuándo la hizo, el resumen por persona y una huella SHA-256 encadenada que permite comprobar que no se ha alterado. Se descarga como CSV." }));
+      c.appendChild(err);
+      c.appendChild(el("div", { class: "dos" }, [campo("Desde", fD), campo("Hasta", fH)]));
+      c.appendChild(campo("Persona", sT));
+      cajon.pie([boton("Cancelar", "secundario", () => cajon.cerrar()), boton("Descargar el registro", "", async b => {
+        if (!fD.value || !fH.value || fD.value > fH.value) { err.textContent = "Indica el periodo: fecha de inicio y de fin."; err.classList.remove("oculto"); return; }
+        err.classList.add("oculto");
+        await llamar(b, "adminJornadaInspeccion", { desde: fD.value, hasta: fH.value, trabajadorId: sT.value }, r => { descargarTexto(r.nombre || "registro-inspeccion.csv", r.csv); P.toast("Registro descargado: " + r.fichajes + " fichajes."); cajon.cerrar(); }, { timeoutMs: 180000 });
+      }, "descargar")]);
+    } });
+  }
+
+  /* === AUSENCIAS === */
+  const AF = { mes: mesK() };
+  function pintarAusencias(cont, recargando, params) {
+    if (params && /^\d{4}-\d{2}$/.test(params[0] || "")) { AF.mes = params[0]; history.replaceState(null, "", "#ausencias"); }
+    cont.innerHTML = "";
+    cont.appendChild(cabecera("Ausencias", "Vacaciones, permisos y bajas del equipo.", [boton("Registrar ausencia", "medio", () => abrirAusenciaNueva({ desde: AF.mes === mesK() ? hoyK() : AF.mes + "-01" }), "mas")]));
+    const caja = el("div"); cont.appendChild(caja); cargarAusenciasVista(caja);
+  }
+  const repintarAusencias = () => pintarVista("ausencias", true);
+  async function cargarAusenciasVista(caja) {
+    cargandoEn(caja, "Cargando las ausencias");
+    const r = await conCache("ausencias" + AF.mes + claveF(), 60000, () => api("adminAusencias", Object.assign({ mes: AF.mes }, filtros()), { timeoutMs: 90000 })).catch(e => { P.toast(e.message, 7000); return null; });
+    caja.innerHTML = ""; if (!r) return;
+    const tipos = {}; (r.tipos || []).forEach(t => { tipos[t.id] = t; });
+    // Pendientes de aprobar
+    const pend = r.pendientes || [];
+    if (pend.length) {
+      const ul = el("ul", { class: "bandeja" });
+      pend.forEach(a => ul.appendChild(itemBandeja({ icono: "ausencias", clase: "aviso", quien: a.nombre, que: a.tipo + ", " + textoFechas(a) + (a.nota ? ". «" + a.nota + "»" : "."), fecha: a.desde, acciones: [
+        boton("Aprobar", "mini ok", b => resolverAusencia(a, "APROBADA", b, repintarAusencias), "check"), boton("Rechazar", "mini blanco", b => resolverAusencia(a, "RECHAZADA", b, repintarAusencias), "cerrar"),
+        boton("Ficha", "mini blanco", () => { const t = trabajadorPorId(a.trabajadorId); if (t) abrirFicha(t, "ausencias"); }, "personas")] })));
+      caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Pendientes de aprobar", ayuda("Solicitudes hechas desde el móvil. Al aprobar o rechazar, la persona recibe un correo.")])]), ul]));
+    }
+    // Calendario del equipo
+    const dias = []; for (let k = r.desde; k <= r.hasta; k = sumarDias(k, 1)) dias.push(k);
+    const porPersona = {};
+    (r.ausencias || []).filter(a => a.estado === "APROBADA" || a.estado === "SOLICITADA").forEach(a => (porPersona[a.trabajadorId] = porPersona[a.trabajadorId] || []).push(a));
+    const cal = el("table", { class: "tabla calendario-aus" });
+    cal.appendChild(el("thead", {}, [el("tr", {}, [el("th", { text: "Persona" })].concat(dias.map(k => { const wd = P.fechaDeClave(k).getDay(); return el("th", { class: "centro" + (wd === 0 || wd === 6 ? " finde" : "") + (r.festivos && r.festivos[k] ? " fest" : "") + (k === hoyK() ? " hoy" : ""), title: (r.festivos && r.festivos[k]) || "", text: String(Number(k.slice(8))) }); })))]));
+    const cuerpo = el("tbody");
+    (r.vacaciones || []).forEach(v => {
+      const lista = porPersona[v.trabajadorId] || [];
+      const nombre = el("td", { class: "nombre" }, [el("button", { type: "button", class: "enlace-plano", text: v.nombre, onclick: () => { const t = trabajadorPorId(v.trabajadorId); if (t) abrirFicha(t, "ausencias"); } })]);
+      cuerpo.appendChild(el("tr", {}, [nombre].concat(dias.map(k => {
+        const wd = P.fechaDeClave(k).getDay(), fest = r.festivos && r.festivos[k];
+        const a = lista.find(x => x.desde <= k && x.hasta >= k);
+        if (!a) return el("td", { class: fest ? "fest" : wd === 0 || wd === 6 ? "finde" : "" });
+        const t = tipos[a.tipoId] || {};
+        const td = el("td", { class: "marca" + (a.estado === "SOLICITADA" ? " solicitada" : ""), style: "background:" + (t.color || "#6B6466"), tabindex: "0", role: "button", title: a.tipo + (a.estado === "SOLICITADA" ? " (pendiente)" : "") + (a.horaDesde ? " · " + a.horaDesde + "-" + a.horaHasta : ""), "aria-label": v.nombre + ", " + P.diaCorto(k) + ": " + a.tipo + (a.estado === "SOLICITADA" ? " (pendiente)" : "") });
+        const menu = ev => menuEmergente(ev.currentTarget, [
+          a.estado === "SOLICITADA" ? { texto: "Aprobar", icono: "check", fn: () => resolverAusencia(a, "APROBADA", null, repintarAusencias) } : null,
+          a.estado === "SOLICITADA" ? { texto: "Rechazar", icono: "cerrar", fn: () => resolverAusencia(a, "RECHAZADA", null, repintarAusencias) } : null,
+          { texto: "Anular la ausencia", icono: "cerrar", clase: "peligro", fn: () => anularAusencia(a, null, repintarAusencias) },
+          { texto: "Ver la ficha", icono: "personas", fn: () => { const tr = trabajadorPorId(v.trabajadorId); if (tr) abrirFicha(tr, "ausencias"); } }].filter(Boolean), v.nombre + " · " + a.tipo + ", " + textoFechas(a));
+        td.addEventListener("click", menu); td.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); menu(e); } });
+        return td;
+      }))));
+    });
+    if (!(r.vacaciones || []).length) cuerpo.appendChild(el("tr", {}, [el("td", { colspan: dias.length + 1, class: "peq", text: "No hay personas en esta selección." })]));
+    cal.appendChild(cuerpo);
+    const ley = el("div", { class: "leyenda" });
+    const usados = {}; (r.ausencias || []).forEach(a => { usados[a.tipoId] = true; });
+    (r.tipos || []).filter(t => usados[t.id]).forEach(t => ley.appendChild(el("span", {}, [el("span", { class: "muestra", style: "background:" + t.color }), t.nombre])));
+    ley.appendChild(el("span", {}, [el("span", { class: "muestra", style: "background:var(--aviso-fondo)" }), "Festivo"]));
+    if (Object.keys(usados).length) ley.appendChild(el("span", { text: "Rayado: pendiente de aprobar. Pulsa una marca para actuar." }));
+    caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", { text: "Calendario del equipo" }), navMes(AF.mes, m => { AF.mes = m; repintarAusencias(); })]), el("div", { class: "tabla-scroll" }, [cal]), ley]));
+    // Lista del mes y vacaciones
+    const tl = tabla(["Persona", "Tipo", "Fechas", "Estado", ""]);
+    (r.ausencias || []).slice().sort((a, b) => a.desde < b.desde ? -1 : 1).forEach(a => { const e = ESTADOS_AUS[a.estado] || [a.estado, "neutro"]; tl.tBodies[0].appendChild(fila([celdaPersona(a.nombre, a.resueltoPor || a.solicitadoPor || ""), { text: a.tipo }, { text: textoFechas(a) }, el("td", {}, [chip(e[0], e[1], a.respuesta || a.nota)]), el("td", {}, [a.estado === "APROBADA" || a.estado === "SOLICITADA" ? boton("Anular", "mini blanco", b => anularAusencia(a, b, repintarAusencias), "cerrar") : null])])); });
+    vacia(tl.tBodies[0], 5, "Sin ausencias en " + mesTexto(AF.mes) + ".");
+    const anio = r.desde.slice(0, 4);
+    const tv = tabla(["Persona", { text: "Derecho", class: "num" }, { text: "Disfrutados", class: "num" }, { text: "Pedidos", class: "num" }, { text: "Pendientes", class: "num" }, ""]);
+    (r.vacaciones || []).forEach(v => tv.tBodies[0].appendChild(fila([celdaPersona(v.nombre, [v.base ? v.base + " base" : "", v.ajustes ? (v.ajustes > 0 ? "+" : "") + v.ajustes + " ajuste" : "", v.arrastre ? "+" + v.arrastre + " del año anterior" + (v.arrastreHasta ? " hasta " + fechaK(v.arrastreHasta) : "") : ""].filter(Boolean).join(" · ")), { class: "num", text: String(v.total) }, { class: "num", text: String(v.disfrutados) }, { class: "num", text: v.solicitados ? String(v.solicitados) : "" }, el("td", { class: "num" + (v.pendientes < 0 ? " neg" : "") }, [el("strong", { text: String(v.pendientes) })]), el("td", {}, [boton("Ajustar", "mini blanco", b => ajustarVacaciones(v, b, repintarAusencias), "editar")])])));
+    vacia(tv.tBodies[0], 6, "No hay personas en esta selección.");
+    caja.appendChild(el("div", { class: "dos-columnas" }, [
+      el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", { text: "Ausencias de " + mesTexto(AF.mes) })]), el("div", { class: "tabla-scroll" }, [tl])]),
+      el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Vacaciones " + anio, ayuda("Derecho: días del año con ajustes y arrastre. Pendientes: lo que queda por disfrutar, descontando lo ya pedido.")])]), el("div", { class: "tabla-scroll" }, [tv])])]));
+  }
+
+  /* === INFORMES === */
+  const IF = { periodo: "mes", desde: mesK() + "-01", hasta: hoyK(), trabajadorId: "", formato: "csv", bajas: false };
+  const INFORMES = [
+    { tipo: "DIARIO", titulo: "Resumen diario", texto: "Horario previsto, fichajes y saldo de cada día del periodo.", icono: "hoy" },
+    { tipo: "MENSUAL", titulo: "Resumen mensual", texto: "Horas previstas, trabajadas y saldo de cada persona.", icono: "calendario" },
+    { tipo: "GESTORIA", titulo: "Paquete para la gestoría", texto: "", icono: "correo", destacado: true },
+    { tipo: "INSPECCION", titulo: "Registro para la Inspección de Trabajo", texto: "Fichajes originales, correcciones y huella encadenada, listo para una inspección.", icono: "candado" },
+    { tipo: "FICHAJES", titulo: "Fichajes en CSV", texto: "Todos los fichajes del periodo, uno por fila, para abrir en una hoja de cálculo.", icono: "tabla" },
+    { tipo: "HORAS", titulo: "Desglose de horas", texto: "Horas ordinarias, de exceso, en festivo y nocturnas por persona.", icono: "jornada" },
+    { tipo: "AUSENCIAS", titulo: "Ausencias", texto: "Ausencias del periodo por persona, fecha y tipo.", icono: "ausencias" },
+    { tipo: "VACACIONES", titulo: "Vacaciones", texto: "Días de vacaciones de cada persona: derecho, disfrutados y pendientes.", icono: "ausencias" },
+    { tipo: "INCIDENCIAS", titulo: "Avisos de jornada", texto: "Retrasos, salidas sin fichar y demás avisos del periodo.", icono: "aviso" },
+    { tipo: "PLANTILLA", titulo: "Plantilla", texto: "Personas con su centro, departamento, horario y datos de contacto.", icono: "personas" }];
+  function pintarInformes(cont) {
+    cont.innerHTML = "";
+    cont.appendChild(cabecera("Informes", "Descarga o envía por correo los informes del periodo que elijas."));
+    const repintar = () => pintarInformes(cont);
+    const fD = entrada("date", IF.desde, { "aria-label": "Desde" }), fH = entrada("date", IF.hasta, { "aria-label": "Hasta" });
+    const cambioFecha = () => { IF.periodo = "otro"; IF.desde = fD.value || IF.desde; IF.hasta = fH.value || IF.hasta; repintar(); };
+    fD.addEventListener("change", cambioFecha); fH.addEventListener("change", cambioFecha);
+    const sT = selector(trabajadores().filter(t => !t.suprimido && (t.estado === "ACTIVO" || IF.bajas)).map(t => ({ id: t.id, nombre: nombreCompleto(t) + (t.estado !== "ACTIVO" ? " (baja)" : "") })), IF.trabajadorId, "Todas las personas", { "aria-label": "Persona" });
+    sT.addEventListener("change", () => { IF.trabajadorId = sT.value; });
+    const chkB = el("input", { type: "checkbox" }); chkB.checked = IF.bajas; chkB.addEventListener("change", () => { IF.bajas = chkB.checked; if (!IF.bajas && IF.trabajadorId && (trabajadorPorId(IF.trabajadorId) || {}).estado !== "ACTIVO") IF.trabajadorId = ""; repintar(); });
+    const chipsPeriodo = el("div", { class: "chips" }, [["mes", "Este mes", mesK() + "-01", hoyK()], ["anterior", "Mes anterior", mesAnterior() + "-01", finMesK(mesAnterior())], ["anio", "Este año", hoyK().slice(0, 4) + "-01-01", hoyK()], ["otro", "Otro periodo"]].map(p => el("button", { type: "button", class: "chip pulsable" + (IF.periodo === p[0] ? " activa" : ""), "aria-pressed": IF.periodo === p[0] ? "true" : "false", text: p[1], onclick: () => { IF.periodo = p[0]; if (p[2]) { IF.desde = p[2]; IF.hasta = p[3]; } repintar(); if (!p[2]) setTimeout(() => $("#if-desde").focus(), 50); } })));
+    fD.id = "if-desde";
+    const chipsFormato = el("div", { class: "chips" }, [["csv", "CSV (hoja de cálculo)"], ["pdf", "PDF"]].map(f => el("button", { type: "button", class: "chip pulsable" + (IF.formato === f[0] ? " activa" : ""), "aria-pressed": IF.formato === f[0] ? "true" : "false", text: f[1], onclick: () => { IF.formato = f[0]; repintar(); } })));
+    cont.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "barra-herramientas" }, [chipsPeriodo, el("span", { class: "peq", text: "Del" }), fD, el("span", { class: "peq", text: "al" }), fH]),
+      el("div", { class: "barra-herramientas", style: "margin-bottom:0" }, [sT, el("label", { class: "chk" }, [chkB, " Incluir personas de baja"]), el("span", { class: "hueco" }), chipsFormato])]));
+    const rejilla = el("div", { class: "informes" });
+    const g = (S.empresa && S.empresa.gestoria) || "la gestoría";
+    INFORMES.forEach(i => {
+      if (i.tipo === "GESTORIA" && !global()) return;
+      const acciones = el("div", { class: "acciones" });
+      let texto = i.texto;
+      if (i.tipo === "GESTORIA") { texto = "Registro de jornada de " + mesTexto(IF.desde.slice(0, 7)) + " para " + g + ". Envío manual: solo con el visto bueno de la dirección."; acciones.appendChild(boton("Enviar a la gestoría", "medio aviso", b => enviarGestoria(IF.desde.slice(0, 7), b), "correo")); }
+      else if (i.tipo === "INSPECCION") acciones.appendChild(boton("Descargar", "medio", () => abrirInspeccion({ desde: IF.desde, hasta: IF.hasta, trabajadorId: IF.trabajadorId }), "descargar"));
+      else { acciones.appendChild(boton("Descargar", "medio", b => informe(b, i.tipo, false), "descargar")); acciones.appendChild(boton("Enviar por correo", "blanco medio", b => informe(b, i.tipo, true), "correo")); }
+      rejilla.appendChild(el("div", { class: "informe" + (i.destacado ? " destacado" : "") }, [el("div", { class: "cab-informe" }, [circulo(i.icono, i.destacado ? "aviso" : "neutro"), el("h3", { text: i.titulo })]), el("p", { text: texto }), acciones]));
+    });
+    cont.appendChild(rejilla);
+    cont.appendChild(el("p", { class: "peq", style: "margin-top:14px", text: "Los informes por correo llegan a tu dirección de administración. El periodo, la persona y el formato de arriba se aplican a todos." }));
+  }
+  async function informe(btn, tipo, enviar) {
+    if (!IF.desde || !IF.hasta || IF.desde > IF.hasta) { P.toast("Indica el periodo: fecha de inicio y de fin."); return; }
+    const f = filtros();
+    const texto = [nombreCentro(f.centroId), nombreDep(f.departamentoId), IF.trabajadorId ? nombreCompleto(trabajadorPorId(IF.trabajadorId) || {}) : ""].filter(Boolean).join(" · ");
+    const d = Object.assign({ tipo: tipo, desde: IF.desde, hasta: IF.hasta, formato: IF.formato, trabajadorId: IF.trabajadorId, incluirBajas: IF.bajas, enviar: !!enviar, filtroTexto: texto }, f);
+    await llamar(btn, "adminInforme", d, r => { if (r.enviado) P.toast("Informe enviado a tu correo (" + r.filas + " filas).", 6000); else { descargar(r); P.toast("Informe descargado (" + r.filas + " filas)."); } }, { timeoutMs: 180000 });
+  }
+
   /* === VISTAS ADICIONALES === */
   function pintarPendiente(nombre) { return cont => { cont.innerHTML = ""; cont.appendChild(cabecera(nombre)); cont.appendChild(el("div", { class: "tarjeta" }, [el("p", { class: "peq", text: "Este apartado se construye en la siguiente fase de la propuesta." })])); }; }
   async function cerrarMes(mes, btn, despues) {
     if (!await dialogo.confirmar("Cerrar " + mesTexto(mes), "Se cerrará el mes para las personas de la selección actual. Después no se podrán corregir sus fichajes sin reabrirlo con un motivo.", { ok: "Cerrar el mes" })) return;
     await llamar(btn, "adminCerrarMes", Object.assign({ mes: mes }, filtros()), async r => { P.toast(r.cerrados + " persona(s) cerradas."); cacheBorrar("saldos"); if (despues) await despues(); else pintarVista(S.vista, true); }, { timeoutMs: 120000 });
   }
-  const VISTAS = { inicio: pintarInicio, hoy: pintarHoy, personas: pintarPersonas, jornada: pintarPendiente("Jornada"), ausencias: pintarPendiente("Ausencias"), documentos: pintarDocumentos, informes: pintarPendiente("Informes"), organizacion: pintarPendiente("Organización") };
+  const VISTAS = { inicio: pintarInicio, hoy: pintarHoy, personas: pintarPersonas, jornada: pintarJornada, ausencias: pintarAusencias, documentos: pintarDocumentos, informes: pintarInformes, organizacion: pintarPendiente("Organización") };
 
   // ---------- Buscador de personas ----------
   function buscador() {
