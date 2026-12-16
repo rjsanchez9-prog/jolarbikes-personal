@@ -108,7 +108,7 @@
     const h = x.horarioHoy || {};
     $("#f-horario").textContent = h.ausencia ? "Hoy: " + h.ausencia + "." : h.festivo ? "Hoy es festivo: " + h.festivo + "." : h.texto ? "Tu horario de hoy: " + h.texto + "." : h.libre ? "Hoy no tienes horario de trabajo." : "";
     const g = $("#f-geo");
-    if (x.geolocalizacion === "OPCIONAL" || x.geolocalizacion === "OBLIGATORIA") { g.textContent = "Al fichar se guarda tu ubicación en ese momento" + (x.geolocalizacion === "OBLIGATORIA" ? " (obligatorio en tu centro)" : "") + ". No se sigue tu ubicación en ningún otro momento."; g.classList.remove("oculto"); }
+    if (x.geolocalizacion === "OPCIONAL" || x.geolocalizacion === "OBLIGATORIA") { g.textContent = x.geolocalizacion === "OBLIGATORIA" ? "Para fichar hay que permitir la ubicación y estar cerca de tu centro; si el fichaje se rechaza por distancia, espera a que el móvil afine y vuelve a intentarlo. Solo se guarda la ubicación en el momento de fichar, no se sigue en ningún otro momento." : "Al fichar se guarda tu ubicación en ese momento, si la permites. No se sigue tu ubicación en ningún otro momento."; g.classList.remove("oculto"); }
     else g.classList.add("oculto");
     const sal = $("#f-saldo");
     if (x.verSaldo && typeof x.saldoAcumuladoMin === "number") {
@@ -203,7 +203,9 @@
     const modo = estado.extras.geolocalizacion;
     if (modo !== "OPCIONAL" && modo !== "OBLIGATORIA") return Promise.resolve(null);
     if (!navigator.geolocation) return Promise.resolve(null);
-    return new Promise(ok => navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lon: p.coords.longitude, precision: p.coords.accuracy }), () => ok(null), { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }));
+    // Con ubicación obligatoria se pide una posición nueva (sin caché) y se espera más, para que el móvil afine.
+    const obligatoria = modo === "OBLIGATORIA";
+    return new Promise(ok => navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lon: p.coords.longitude, precision: p.coords.accuracy }), () => ok(null), { enableHighAccuracy: true, timeout: obligatoria ? 15000 : 10000, maximumAge: obligatoria ? 0 : 60000 }));
   }
 
   // ---------- Vacaciones y ausencias ----------

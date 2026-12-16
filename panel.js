@@ -538,7 +538,7 @@
     f.departamentoId = selector((org.departamentos || []).filter(x => x.activo || x.id === t.departamentoId), V("departamentoId"), "Sin departamento");
     f.jornada = selector([["COMPLETA", "Completa"], ["PARCIAL", "Parcial"], ["REDUCIDA", "Reducida"]], V("jornada"), "Sin indicar"); f.porcentaje = entrada("number", V("porcentaje"), { min: 1, max: 100, placeholder: "100" }); f.vacacionesDias = entrada("number", V("vacacionesDias"), { placeholder: "Los de la empresa" }); f.codigo = entrada("text", V("codigo"), { placeholder: "Para la tableta" });
     const aj = t.ajustes || {};
-    f.canales = selector([["WEB,TABLETA", "Móvil o tableta"], ["WEB", "Solo su móvil u ordenador"], ["TABLETA", "Solo la tableta del centro"]], aj.canalesFichaje || "", "Como su centro"); f.geo = selector([["NO", "No se guarda"], ["OPCIONAL", "Si la permite"], ["OBLIGATORIA", "Obligatoria"]], aj.geolocalizacion || "", "Como su centro"); f.saldo = selector([["SI", "Sí"], ["NO", "No"]], aj.mostrarSaldoTrabajador || "", "Como su centro"); f.rec = selector([["SI", "Sí"], ["NO", "No"]], aj.recordatorioFichar || "", "Como su centro"); f.fest = entrada("text", aj.festivosCalendarios || "", { placeholder: "Los de su centro" });
+    f.canales = selector([["WEB,TABLETA", "Móvil o tableta"], ["WEB", "Solo su móvil u ordenador"], ["TABLETA", "Solo la tableta del centro"]], aj.canalesFichaje || "", "Como su centro"); f.geo = selector([["NO", "Puede fichar sin ubicación (remoto o sin centro fijo)"], ["OPCIONAL", "Se guarda si la permite"], ["OBLIGATORIA", "Obligatoria: solo cerca de su centro"]], aj.geolocalizacion || "", "Como su centro"); f.saldo = selector([["SI", "Sí"], ["NO", "No"]], aj.mostrarSaldoTrabajador || "", "Como su centro"); f.rec = selector([["SI", "Sí"], ["NO", "No"]], aj.recordatorioFichar || "", "Como su centro"); f.fest = entrada("text", aj.festivosCalendarios || "", { placeholder: "Los de su centro" });
     const error = el("div", { class: "nota-cajon error oculto", role: "alert" });
     c.appendChild(error);
     if (t.suprimido) c.appendChild(el("div", { class: "nota-cajon", text: "Expediente suprimido: los datos personales se han borrado y la ficha ya no se puede editar." }));
@@ -548,10 +548,11 @@
     c.appendChild(el("div", { class: "dos" }, [campo("Móvil", f.movil), campo("Puesto *", f.puesto)]));
     c.appendChild(el("div", { class: "dos" }, [hayCentros() ? campo("Centro", f.centroId) : campo("Centro", f.centro), campo("Departamento", f.departamentoId)]));
     c.appendChild(el("div", { class: "tres" }, [campo("Fecha de alta", f.fechaAlta), campo("Estado", f.estado), campo("Fecha de baja", f.fechaBaja)]));
+    c.appendChild(campo("Ubicación al fichar", f.geo, "A quien trabaje en remoto, se mueva entre clientes o no tenga centro fijo, márcale «Puede fichar sin ubicación». Con «Como su centro» se aplica lo que tenga configurado su centro (si es obligatoria, solo podrá fichar cerca de él)."));
     c.appendChild(el("details", { class: "avanzado" }, [el("summary", { text: "Jornada, vacaciones y ajustes" }),
       el("div", { class: "tres", style: "margin-top:10px" }, [campo("Tipo de jornada", f.jornada), campo("Porcentaje", f.porcentaje), campo("Vacaciones al año", f.vacacionesDias)]),
       el("div", { class: "dos" }, [campo("Código de fichaje", f.codigo, "Número corto para fichar en la tableta."), campo("Cómo ficha", f.canales)]),
-      el("div", { class: "tres" }, [campo("Ubicación al fichar", f.geo), campo("Ve su saldo", f.saldo), campo("Recordatorio", f.rec)]),
+      el("div", { class: "dos" }, [campo("Ve su saldo", f.saldo), campo("Recordatorio", f.rec)]),
       campo("Calendarios de festivos", f.fest, "Separados por comas. Vacío: los de su centro.")]));
     const guardar = boton("Guardar", "", async b => {
       const d = { id: t.id || "", nombre: f.nombre.value.trim(), apellidos: f.apellidos.value.trim(), dni: f.dni.value.trim().toUpperCase(), email: f.email.value.trim().toLowerCase(), movil: f.movil.value.trim(), puesto: f.puesto.value.trim(), centro: f.centro.value.trim(), fechaAlta: f.fechaAlta.value, estado: f.estado.value, fechaBaja: f.fechaBaja.value, departamentoId: f.departamentoId.value, jornada: f.jornada.value, porcentaje: f.porcentaje.value, vacacionesDias: f.vacacionesDias.value, codigo: f.codigo.value.trim(), ajustes: { canalesFichaje: f.canales.value, geolocalizacion: f.geo.value, mostrarSaldoTrabajador: f.saldo.value, recordatorioFichar: f.rec.value, festivosCalendarios: f.fest.value.trim() } };
@@ -1383,7 +1384,7 @@
     horarioPorDefecto: "Horario por defecto de la empresa", festivosPorDefecto: "Calendarios de festivos por defecto", inicioSaldos: "Los saldos cuentan desde",
     saldoPeriodo: "Saldo de horas", mostrarSaldoTrabajador: "Las personas ven su saldo", margenFlexibilidadMin: "Margen de cortesía en entradas y salidas (min)",
     avisoExcesoDiarioMin: "Avisar de exceso diario a partir de (min)", avisoExcesoSemanalMin: "Avisar de exceso semanal a partir de (min)", avisoNoLlegadaMin: "Considerar que no ha llegado tras (min)",
-    avisosActivos: "Avisos que se calculan", recordatorioFichar: "Recordatorio a quien no ficha a su hora", avisoNoLlegadaInmediato: "Avisar a administración al momento de quien no llega",
+    avisosActivos: "Avisos que se calculan", recordatorioFichar: "Recordatorio a quien no ficha a su hora", avisoFinJornadaMin: "Avisar en el móvil antes de que termine la jornada (min, 0 = no)", avisoNoLlegadaInmediato: "Avisar a administración al momento de quien no llega",
     vacacionesDias: "Vacaciones al año (días)", vacacionesTipo: "Las vacaciones se cuentan en días", vacacionesArrastreHasta: "Días del año anterior se pueden disfrutar hasta (dd-mm)",
     ausenciasAvisoSolapes: "Avisar si coinciden de vacaciones más de (personas)", geolocalizacion: "Ubicación al fichar", canalesFichaje: "Cómo se ficha", intercambiosTurno: "Intercambios de turno entre compañeros",
     conformidadMensual: "Cada persona confirma su registro al terminar el mes", avisosMovil: "Avisos en el móvil para quien los active"
@@ -1391,11 +1392,11 @@
   const OPCIONES_AJUSTES = {
     saldoPeriodo: [["ANUAL", "Se reinicia cada 1 de enero"], ["CONTINUO", "Se acumula sin reiniciar"]], mostrarSaldoTrabajador: [["SI", "Sí"], ["NO", "No"]],
     recordatorioFichar: [["NO", "No"], ["MOVIL", "Solo aviso en el móvil"], ["SI", "Correo y aviso en el móvil"]], conformidadMensual: [["SI", "Sí"], ["NO", "No"]], avisosMovil: [["SI", "Sí"], ["NO", "No"]], avisoNoLlegadaInmediato: [["NO", "No (va en el resumen diario)"], ["SI", "Sí, por correo al momento"]],
-    vacacionesTipo: [["NATURALES", "Naturales"], ["LABORABLES", "Laborables (según horario)"]], geolocalizacion: [["NO", "No se guarda"], ["OPCIONAL", "Si la permiten"], ["OBLIGATORIA", "Obligatoria"]],
+    vacacionesTipo: [["NATURALES", "Naturales"], ["LABORABLES", "Laborables (según horario)"]], geolocalizacion: [["NO", "No se guarda"], ["OPCIONAL", "Se guarda si la permiten (no bloquea)"], ["OBLIGATORIA", "Obligatoria: solo se ficha cerca del centro"]],
     canalesFichaje: [["WEB,TABLETA", "Móvil o tableta del centro"], ["WEB", "Solo móvil u ordenador"], ["TABLETA", "Solo tableta del centro"]], intercambiosTurno: [["NO", "No permitidos"], ["SI", "Permitidos (los valida administración)"]]
   };
   const GRUPOS_AJUSTES = [["Horario y saldos", ["horarioPorDefecto", "festivosPorDefecto", "inicioSaldos", "saldoPeriodo", "mostrarSaldoTrabajador", "margenFlexibilidadMin"]],
-    ["Avisos", ["avisosActivos", "avisoExcesoDiarioMin", "avisoExcesoSemanalMin", "avisoNoLlegadaMin", "avisoNoLlegadaInmediato", "recordatorioFichar", "avisosMovil", "conformidadMensual"]],
+    ["Avisos", ["avisosActivos", "avisoExcesoDiarioMin", "avisoExcesoSemanalMin", "avisoNoLlegadaMin", "avisoNoLlegadaInmediato", "recordatorioFichar", "avisoFinJornadaMin", "avisosMovil", "conformidadMensual"]],
     ["Vacaciones y ausencias", ["vacacionesDias", "vacacionesTipo", "vacacionesArrastreHasta", "ausenciasAvisoSolapes", "intercambiosTurno"]],
     ["Fichaje", ["canalesFichaje", "geolocalizacion"]]];
   const OPCIONES_CENTRO = [["canalesFichaje", "Cómo se ficha"], ["geolocalizacion", "Ubicación al fichar"], ["mostrarSaldoTrabajador", "Las personas ven su saldo"], ["recordatorioFichar", "Recordatorio a quien no ficha"], ["intercambiosTurno", "Intercambios de turno"]];
@@ -1425,7 +1426,7 @@
     (o.centros || []).forEach(c => tb.tBodies[0].appendChild(filaPulsable([
       el("td", {}, [el("strong", { text: c.nombre }), c.activo === false ? chip("inactivo", "neutro") : null, el("div", { class: "peq", text: [c.direccion, c.localidad].filter(Boolean).join(", ") })]),
       { text: nombreHorario(c.horarioId) || "El de la empresa" }, { class: "peq", text: c.festivos || "Los de la empresa" },
-      el("td", {}, [c.latitud !== "" && c.latitud !== undefined && c.latitud !== null ? chip("Sí · " + (c.radioM || 150) + " m", "ok") : chip("No", "neutro")]),
+      el("td", {}, [c.latitud !== "" && c.latitud !== undefined && c.latitud !== null ? chip("Sí · " + (c.radioM || 250) + " m", "ok") : chip("No", "neutro")]),
       { class: "num", text: String(personasEn("centroId", c.id)) },
       el("td", {}, [boton("Editar", "mini blanco", () => abrirCentro(c), "editar")])], () => abrirCentro(c), "Editar el centro " + c.nombre)));
     vacia(tb.tBodies[0], 6, "Sin centros. Crea al menos uno para organizar a las personas por tienda o taller.");
@@ -1440,12 +1441,13 @@
     if (n === null) return;
     await llamar(null, "adminGuardarDepartamento", { departamento: { id: d.id, nombre: n.trim() || d.nombre, activo: !!n.trim() } }, async () => { P.toast(n.trim() ? "Departamento guardado." : "Departamento desactivado."); await repintarOrg(); });
   }
+  function aj0(c) { return (c && c.ajustes) || {}; }
   function abrirCentro(c) {
     const nuevo = !c; c = c || { activo: true, ajustes: {} };
     cajon.abrir({ titulo: nuevo ? "Nuevo centro" : c.nombre, sub: nuevo ? "Tienda, taller u oficina" : "Centro de trabajo", icono: "centro", claseIcono: "azul", pintar: cu => {
       const fN = entrada("text", c.nombre || ""), fDir = entrada("text", c.direccion || ""), fLoc = entrada("text", c.localidad || ""), fProv = entrada("text", c.provincia || "");
       const fH = selector((S.org.horarios || []).filter(h => h.activo || h.id === c.horarioId), c.horarioId || "", "El de la empresa"), fFest = entrada("text", c.festivos || "", { placeholder: "Nacional, Andalucía, Morón de la Frontera" });
-      const fLat = entrada("text", c.latitud === undefined || c.latitud === null ? "" : c.latitud, { placeholder: "37.1221", inputmode: "decimal" }), fLon = entrada("text", c.longitud === undefined || c.longitud === null ? "" : c.longitud, { placeholder: "-5.4537", inputmode: "decimal" }), fRad = entrada("number", c.radioM || "", { placeholder: "150", min: "20" });
+      const fLat = entrada("text", c.latitud === undefined || c.latitud === null ? "" : c.latitud, { placeholder: "37.1221", inputmode: "decimal" }), fLon = entrada("text", c.longitud === undefined || c.longitud === null ? "" : c.longitud, { placeholder: "-5.4537", inputmode: "decimal" }), fRad = entrada("number", c.radioM || "", { placeholder: "250", min: "20" }), fFin = entrada("number", aj0(c).avisoFinJornadaMin || "", { placeholder: "Como la empresa", min: "0" });
       const aj = c.ajustes || {}, selAj = {};
       const err = el("div", { class: "nota-cajon error oculto", role: "alert" });
       cu.appendChild(err);
@@ -1454,22 +1456,33 @@
       cu.appendChild(campo("Horario por defecto del centro", fH, "Se aplica a quien no tenga una plantilla propia."));
       cu.appendChild(campo("Calendarios de festivos", fFest, "Nombres de los calendarios separados por comas. Vacío: los de la empresa."));
       cu.appendChild(el("h3", { text: "Ubicación para el fichaje" }));
-      cu.appendChild(el("div", { class: "nota-cajon", text: "Si pones la ubicación, el portal comprueba que la persona ficha cerca del centro (según el ajuste de ubicación). Sin ubicación no se comprueba nada." }));
-      cu.appendChild(el("div", { class: "tres" }, [campo("Latitud", fLat), campo("Longitud", fLon), campo("Radio (m)", fRad)]));
-      cu.appendChild(boton("Usar mi ubicación actual", "blanco", b => {
+      cu.appendChild(el("div", { class: "nota-cajon", text: "Con la ubicación del centro, cada fichaje desde el móvil guarda a qué distancia se hizo. Si la ubicación al fichar es obligatoria (ajuste de la empresa, del centro o de la persona), no se puede fichar fuera del radio: el portal lo rechaza y pide acercarse o avisar a administración. Si es opcional, solo queda anotado como aviso. Sin coordenadas no se comprueba nada. Radio recomendado: 250 m." }));
+      cu.appendChild(el("div", { class: "tres" }, [campo("Latitud", fLat), campo("Longitud", fLon), campo("Radio (m)", fRad, "Vacío: 250 m")]));
+      cu.appendChild(el("div", { class: "acciones-linea" }, [boton("Buscar en el mapa por la dirección", "blanco", async b => {
+        const dir = fDir.value.trim(), loc = fLoc.value.trim();
+        if (!dir && !loc) { P.toast("Escribe antes la dirección y la localidad del centro."); return; }
+        P.ocupado(b, true, "Buscando");
+        try {
+          const g = await api("adminGeocodificarCentro", { direccion: dir, localidad: loc, provincia: fProv.value.trim() });
+          fLat.value = g.latitud; fLon.value = g.longitud; if (!fRad.value) fRad.value = 250;
+          P.ocupado(b, false); P.toast("Encontrado: " + (g.direccion || "coordenadas tomadas") + (g.aproximado ? " (posición aproximada, compruébala en el mapa)." : "."), 7000);
+        } catch (e) { P.ocupado(b, false); P.toast(e.message, 7000); }
+      }, "buscar"), boton("Usar mi ubicación actual", "blanco", b => {
         if (!navigator.geolocation) { P.toast("Este navegador no da la ubicación."); return; }
         P.ocupado(b, true, "Localizando");
-        navigator.geolocation.getCurrentPosition(p => { fLat.value = p.coords.latitude.toFixed(6); fLon.value = p.coords.longitude.toFixed(6); if (!fRad.value) fRad.value = 150; P.ocupado(b, false); P.toast("Ubicación tomada (precisión " + Math.round(p.coords.accuracy) + " m)."); },
-          e => { P.ocupado(b, false); P.toast("No se pudo obtener la ubicación: " + e.message, 6000); }, { enableHighAccuracy: true, timeout: 15000 });
-      }, "centro"));
+        navigator.geolocation.getCurrentPosition(p => { fLat.value = p.coords.latitude.toFixed(6); fLon.value = p.coords.longitude.toFixed(6); if (!fRad.value) fRad.value = 250; P.ocupado(b, false); P.toast("Ubicación tomada (precisión " + Math.round(p.coords.accuracy) + " m)."); },
+          e => { P.ocupado(b, false); P.toast("No se pudo obtener la ubicación: " + e.message, 6000); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+      }, "centro")]));
       const det = el("details", { class: "avanzado" }, [el("summary", { text: "Ajustes propios de este centro" }), el("p", { class: "peq", text: "Por defecto cada centro usa los ajustes de la empresa. Cambia aquí solo lo que sea distinto." })]);
       OPCIONES_CENTRO.forEach(op => { const s = selector(OPCIONES_AJUSTES[op[0]], aj[op[0]] || "", "Como la empresa"); selAj[op[0]] = s; det.appendChild(campo(op[1], s)); });
+      det.appendChild(campo("Avisar en el móvil antes de que termine la jornada (min)", fFin, "Minutos antes de la hora de fin de cada tramo. 0 = sin aviso. Vacío: como la empresa."));
       cu.appendChild(det);
       const chkA = el("input", { type: "checkbox" }); chkA.checked = c.activo !== false;
       if (!nuevo) cu.appendChild(el("label", { class: "chk" }, [chkA, " Centro activo"]));
       cajon.pie([boton("Cancelar", "secundario", () => cajon.cerrar()), boton(nuevo ? "Crear el centro" : "Guardar", "", async b => {
         const x = { id: c.id || "", nombre: fN.value.trim(), direccion: fDir.value.trim(), localidad: fLoc.value.trim(), provincia: fProv.value.trim(), festivos: fFest.value.trim(), horarioId: fH.value, latitud: fLat.value.trim(), longitud: fLon.value.trim(), radioM: fRad.value, activo: chkA.checked, ajustes: {} };
         OPCIONES_CENTRO.forEach(op => { x.ajustes[op[0]] = selAj[op[0]].value; });
+        x.ajustes.avisoFinJornadaMin = fFin.value.trim();
         if (!x.nombre) { err.textContent = "Escribe el nombre del centro."; err.classList.remove("oculto"); return; }
         if ((x.latitud && !x.longitud) || (!x.latitud && x.longitud)) { err.textContent = "Indica latitud y longitud, o ninguna de las dos."; err.classList.remove("oculto"); return; }
         err.classList.add("oculto");

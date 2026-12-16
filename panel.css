@@ -376,3 +376,6 @@ dialog.dialogo .botones { display: flex; gap: 10px; justify-content: flex-end; m
   .contenido { padding: 0; max-width: none; }
   .tarjeta { box-shadow: none; border: 1px solid #ddd; }
 }
+
+/* 2.2: botones en línea dentro del cajón (ubicación del centro) */
+.cajon .acciones-linea { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
