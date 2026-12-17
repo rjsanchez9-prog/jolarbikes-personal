@@ -460,12 +460,32 @@
     P.ocupado(btn, false);
   }
   const ESTADOS_SOL = { PENDIENTE: ["Pendiente", "aviso"], RESUELTA: ["Resuelta", "ok"], RECHAZADA: ["Rechazada", "error"] };
+  // Corrección validada con un ajuste de administración: la persona ve lo propuesto y lo aplicado y da (o no) su conformidad.
+  const TEXTO_CONF = { CONFORME: "Diste tu conformidad al ajuste.", NO_CONFORME: "Dijiste que no estás de acuerdo con el ajuste." };
+  function cajaAjuste(x) {
+    const aj = x.ajuste;
+    const caja = P.el("div", { class: "peq", style: "margin-top:6px" }, [P.el("strong", { text: "Ajustada por administración." }), P.el("div", { text: "Propusiste: " + aj.propuesta }), P.el("div", { text: "Se aplicó: " + aj.aplicado })]);
+    if (aj.conformidad !== "PENDIENTE") { caja.appendChild(P.el("div", { text: TEXTO_CONF[aj.conformidad] || "" })); return caja; }
+    const si = P.el("button", { class: "btn mini ok", type: "button", text: "Estoy de acuerdo" });
+    const no = P.el("button", { class: "btn mini blanco", type: "button", text: "No estoy de acuerdo" });
+    const responder = async (conforme, btn) => {
+      let comentario = "";
+      if (!conforme) { comentario = (window.prompt("Explica en qué no estás de acuerdo (le llega a administración):") || "").trim(); if (comentario.length < 5) return; }
+      P.ocupado(btn, true);
+      try { await P.api("conformidadAjusteCorreccion", { sesion: estado.sesion, id: x.id, conforme: conforme, comentario: comentario }); P.toast(conforme ? "Gracias, queda anotado." : "Enviado a administración. Si quieres, propón otra corrección.", 6000); cargarSolicitudes(); }
+      catch (e) { P.toast(e.message, 6000); P.ocupado(btn, false); }
+    };
+    si.addEventListener("click", () => responder(true, si));
+    no.addEventListener("click", () => responder(false, no));
+    caja.appendChild(P.el("div", { style: "margin-top:4px;display:flex;gap:6px;flex-wrap:wrap" }, [si, no]));
+    return caja;
+  }
   async function cargarSolicitudes() {
     const tb = $("#sol-lista"); if (!tb) return;
     try {
       const r = await P.api("misCorrecciones", { sesion: estado.sesion });
       tb.innerHTML = "";
-      (r.solicitudes || []).forEach(x => { const e = ESTADOS_SOL[x.estado] || [x.estado, "neutro"]; tb.appendChild(P.el("tr", {}, [P.el("td", { text: x.dia ? P.diaCorto(x.dia) : "" }), P.el("td", { class: "peq", text: x.texto }), P.el("td", {}, [P.el("span", { class: "chip " + e[1], text: e[0] }), x.respuesta ? P.el("div", { class: "peq", text: x.respuesta }) : null])])); });
+      (r.solicitudes || []).forEach(x => { const e = ESTADOS_SOL[x.estado] || [x.estado, "neutro"]; tb.appendChild(P.el("tr", {}, [P.el("td", { text: x.dia ? P.diaCorto(x.dia) : "" }), P.el("td", { class: "peq", text: x.texto }), P.el("td", {}, [P.el("span", { class: "chip " + e[1], text: e[0] }), x.respuesta ? P.el("div", { class: "peq", text: x.respuesta }) : null, x.ajuste ? cajaAjuste(x) : null])])); });
       if (!tb.children.length) tb.appendChild(P.el("tr", {}, [P.el("td", { colspan: 3, class: "peq", text: "No has enviado solicitudes." })]));
     } catch (e) { tb.innerHTML = ""; }
   }

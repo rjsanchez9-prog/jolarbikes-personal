@@ -91,12 +91,24 @@
       if (e.preparada && e.activa) acciones.push(el("a", { class: "btn mini blanco", href: "panel.html" + consulta(e.codigo), target: "_blank", rel: "noopener", text: "Abrir su panel" }));
       if (e.activa && e.preparada) acciones.push(U.boton("Suspender", "mini blanco", b => cambiarEstado(b, e, "SUSPENDER"), "cerrar"));
       if (!e.activa && e.preparada) acciones.push(U.boton("Reactivar", "mini secundario", b => cambiarEstado(b, e, "REACTIVAR"), "check"));
+      if (e.preparada) acciones.push(U.boton("Exportar jornada", "mini blanco", b => exportarJornada(b, e), "descargar"));
       tb.tBodies[0].appendChild(U.fila([el("td", {}, [el("strong", { text: e.nombre }), el("div", { class: "peq", text: e.codigo + (e.cif ? " · " + e.cif : "") })]), el("td", {}, [U.chip(est[0], est[1])]), { text: (PLANES.find(p => p[0] === e.plan) || ["", e.plan || "–"])[1] },
         { class: "num", text: e.personas === null || e.personas === undefined ? "–" : String(e.personas) }, { text: e.ultimoAccesoAdmin ? P.fechaCorta(e.ultimoAccesoAdmin) : "–" }, { class: "num", text: Math.round((e.consumoSegundos || 0) / 6) / 10 + " min" }, el("td", {}, [el("div", { class: "chips" }, acciones)])]));
     });
     U.vacia(tb.tBodies[0], 7, "Todavía no hay clientes. Pulsa «Nuevo cliente» para dar el primero de alta.");
     caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "tabla-scroll" }, [tb])]));
-    caja.appendChild(el("p", { class: "peq", text: "Baja de un cliente: suspéndelo, exporta su hoja y su carpeta, entrégaselas y bórralas a los 30 días salvo obligación de conservación (ver el manual de operación)." }));
+    caja.appendChild(el("p", { class: "peq", text: "Baja de un cliente: suspéndelo, exporta su registro de jornada, su hoja y su carpeta, entrégaselas y bórralo todo a los 30 días (también copias, papelera y propiedades) con su certificado de supresión, salvo obligación de conservación (ver el manual de operación)." }));
+  }
+  // Registro de jornada completo, con su huella; funciona también con el cliente suspendido (solo lectura).
+  async function exportarJornada(btn, e) {
+    const A = PA();
+    const hoy = new Date().toISOString().slice(0, 10);
+    const desde = await A.dialogo.preguntar("Exportar el registro de jornada de " + e.nombre, "Desde qué día (AAAA-MM-DD). Se exporta hasta hoy, con la huella SHA-256 del contenido.", { etiqueta: "Desde", requerido: true, ok: "Exportar", tipo: "date", valor: (e.creada || hoy).slice(0, 10) });
+    if (!desde) return;
+    const r = await A.llamar(btn, "superEmpresaExportar", { codigo: e.codigo, desde: String(desde).trim(), hasta: hoy });
+    if (!r) return;
+    P.descargarBase64(r.nombre || ("registro-jornada-" + e.codigo + ".csv"), "text/csv", btoa(unescape(encodeURIComponent(r.csv || ""))));
+    P.toast("Registro exportado (" + (r.fichajes || 0) + " fichajes). Huella " + String(r.huella || "").slice(0, 16) + "…", 7000);
   }
   function dato(v, l, s) { return el("div", { class: "mes-dato" }, [el("div", { class: "v", text: v }), el("div", { class: "l", text: l }), el("div", { class: "s", text: s })]); }
   async function cambiarEstado(btn, e, accion) {

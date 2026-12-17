@@ -660,7 +660,7 @@
     cuerpo.appendChild(el("div", { class: "conta-rejilla" }, [
       el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", { text: "Próximos plazos" })]), listaPlazos(r.plazos)]),
       el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", { text: "Paquete para " + ((S().empresa && S().empresa.gestoria) || r.gestoria || "la gestoría") })]),
-        el("p", { class: "peq", text: "Genera el Excel del trimestre con las facturas recibidas y emitidas, el banco y el resumen de los modelos, con enlace a cada documento. El envío por correo a la gestoría es manual: solo con el visto bueno de Lorena o José Mari." }),
+        el("p", { class: "peq", text: "Genera el Excel del trimestre con las facturas recibidas y emitidas, el banco y el resumen de los modelos, con enlace a cada documento. El envío por correo a la gestoría es manual: solo con el visto bueno de la dirección." }),
         el("div", { class: "chips", style: "margin-top:10px" }, [boton("Generar paquete para la gestoría", "medio", () => abrirPaquete(), "paquete")])])]));
   }
   function abrirPaquete() {
@@ -672,11 +672,11 @@
       cu.appendChild(el("label", { class: "chk bloque" }, [nomina, el("span", {}, ["Incluir las incidencias de nómina del trimestre", el("span", { class: "peq", text: "Desmarcado por defecto. Añade una pestaña por mes con horas, ausencias y avisos de cada persona." })])]));
       const enviar = el("input", { type: "checkbox" });
       cu.appendChild(el("label", { class: "chk bloque" }, [enviar, el("span", {}, ["Enviar por correo a la gestoría y a administración", el("span", { class: "peq", text: "Desmarcado por defecto. Si lo marcas, la gestoría recibe el Excel y acceso a la carpeta de documentos." })])]));
-      cu.appendChild(nota("El envío a la gestoría se hace solo con el visto bueno de Lorena o José Mari. Si no lo tienes, genera el paquete sin enviarlo: queda en Drive para revisarlo.", "aviso"));
+      cu.appendChild(nota("El envío a la gestoría se hace solo con el visto bueno de la dirección. Si no lo tienes, genera el paquete sin enviarlo: queda en Drive para revisarlo.", "aviso"));
       const res = el("div", { class: "oculto" }); cu.appendChild(res);
       cajon().pie([boton("Cancelar", "secundario", () => cajon().cerrar()), boton("Generar el paquete", "", async b => {
-        if (enviar.checked && !await dialogo().confirmar("Enviar a la gestoría", "El paquete del " + trimLargo(K.trimestre) + " se enviará por correo a la gestoría y a administración. Confirma que tienes el visto bueno de Lorena o José Mari.", { ok: "Sí, enviar" })) return;
-        await llamar(b, "contaPaquete", { trimestre: K.trimestre, enviar: enviar.checked, incluirNomina: nomina.checked }, rr => {
+        if (enviar.checked && !await dialogo().confirmar("Enviar a la gestoría", "El paquete del " + trimLargo(K.trimestre) + " se enviará por correo a la gestoría y a administración. Confirma que tienes el visto bueno de la dirección.", { ok: "Sí, enviar" })) return;
+        await llamar(b, "contaPaquete", { trimestre: K.trimestre, enviar: enviar.checked, confirmo: enviar.checked, incluirNomina: nomina.checked }, rr => {
           res.innerHTML = ""; res.classList.remove("oculto");
           res.appendChild(nota(rr.enviadoA ? "Paquete generado y enviado a: " + rr.enviadoA : "Paquete generado. No se ha enviado por correo.", "ok"));
           res.appendChild(el("div", { class: "chips" }, [rr.excelUrl ? el("a", { class: "btn blanco medio", href: rr.excelUrl, target: "_blank", rel: "noopener" }, [ico("descargar"), "Descargar el Excel"]) : null, el("a", { class: "btn blanco medio", href: rr.hojaUrl, target: "_blank", rel: "noopener" }, [ico("tabla"), "Hoja en línea"]), el("a", { class: "btn blanco medio", href: rr.carpetaUrl, target: "_blank", rel: "noopener" }, [ico("archivo"), "Carpeta en Drive"])].filter(Boolean)));

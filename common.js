@@ -450,6 +450,7 @@
         else x.textContent = texto;
       });
       const pie = document.getElementById("pie-empresa"); if (pie) pie.textContent = texto + " · Portal interno para el personal";
+      document.querySelectorAll(".nombre-marca").forEach(x => { x.textContent = texto; });
     };
     // Sin esperar al servidor: nunca se ve el logo de otra empresa.
     const guardado = almacen.get("nombreEmpresa", "");

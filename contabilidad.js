@@ -467,7 +467,7 @@
     const btn = $("#i-paquete"); if (!confirm("Se generará el Excel del trimestre " + C.trimestre + ($("#i-enviar").checked ? " y se enviará por email a la gestoría" : "") + ". ¿Continuar?")) return;
     P.ocupado(btn, true, "Generando"); errorEn("i-paquete-res", "");
     try {
-      const r = await api("contaPaquete", { trimestre: C.trimestre, enviar: $("#i-enviar").checked });
+      const r = await api("contaPaquete", { trimestre: C.trimestre, enviar: $("#i-enviar").checked, confirmo: $("#i-enviar").checked });
       const caja = $("#i-paquete-res"); caja.innerHTML = ""; caja.classList.remove("oculto");
       caja.appendChild(el("div", {}, ["Paquete generado. ", el("a", { href: r.excelUrl || r.hojaUrl, target: "_blank", text: "Descargar Excel" }), " · ", el("a", { href: r.hojaUrl, target: "_blank", text: "Hoja en línea" }), " · ", el("a", { href: r.carpetaUrl, target: "_blank", text: "Carpeta en Drive" }), r.enviadoA ? el("div", { class: "peq", text: "Enviado a: " + r.enviadoA }) : el("div", { class: "peq", text: "No enviado por email." })]));
     } catch (e) { P.toast(e.message, "error"); }

@@ -40,9 +40,9 @@
       el("p", { text: "Horas, ausencias y avisos del mes de cada persona, para la gestoría. Se descarga o te llega a ti; a la gestoría solo va con el envío mensual y el visto bueno de la dirección." }),
       el("div", { class: "dos" }, [U.campo("Mes", fMes), U.campo("Formato", sFmt)]), acciones]));
   }
-  async function pedir(btn, formato, enviar) {
+  async function pedir(btn, formato, enviar, previa) {
     const A = PA(), f = A.datos.filtros();
-    const datos = Object.assign({ mes: N.mes }, f, enviar ? { enviar: true } : {});
+    const datos = Object.assign({ mes: N.mes }, f, enviar ? { enviar: true } : {}, previa ? { vistaPrevia: true } : {});
     if (formato === "GENERICO") return A.llamar(btn, "adminNominaDatos", datos, null, { timeoutMs: 180000 });
     return A.llamar(btn, "adminNominaFichero", Object.assign({ formato: formato }, datos), null, { timeoutMs: 180000 });
   }
@@ -77,13 +77,13 @@
   }
   async function vistaPrevia(btn) {
     const A = PA(), U = A.ui;
-    const r = await pedir(btn, "GENERICO"); if (!r) return;
+    const r = await pedir(btn, "GENERICO", false, true); if (!r) return;
     let fichero = null;
-    if (N.formato !== "GENERICO") fichero = await pedir(null, N.formato);
+    if (N.formato !== "GENERICO") fichero = await pedir(null, N.formato, false, true);
     A.cajon.abrir({ titulo: "Incidencias de " + A.fechas.mesTexto(r.mes), sub: FORMATOS.find(f => f[0] === N.formato)[1], icono: "nomina", claseIcono: "aviso", pintar: cu => {
       if ((r.avisos || []).length) cu.appendChild(el("div", { class: "nota-cajon aviso" }, [el("strong", { text: "Revisa antes de usarlo" }), el("ul", { class: "lista-avisos" }, r.avisos.map(t => el("li", { text: t })))]));
       const tb = U.tabla(["Persona", { text: "Laborables", class: "num" }, { text: "Trabajadas", class: "num" }, { text: "Exceso", class: "num" }, { text: "Vacaciones", class: "num" }, { text: "IT", class: "num" }, "Avisos"]);
-      r.personas.forEach(p => tb.tBodies[0].appendChild(U.fila([{ text: p.nombre + (p.codigoNomina ? " (" + p.codigoNomina + ")" : "") }, { class: "num", text: String(p.dias.laborables) }, { class: "num", text: String(p.horas.trabajadas).replace(".", ",") }, { class: "num", text: String(p.horas.exceso).replace(".", ",") }, { class: "num", text: String((p.ausencias.VACACIONES || {}).diasNaturales || "") }, { class: "num", text: String(((p.ausencias.IT_COMUN || {}).diasNaturales || 0) + ((p.ausencias.IT_ACCIDENTE || {}).diasNaturales || 0) || "") }, { class: "peq", text: p.avisos.join("; ") }])));
+      r.personas.forEach(p => tb.tBodies[0].appendChild(U.fila([{ text: p.nombre + (p.codigoNomina ? " (" + p.codigoNomina + ")" : "") }, { class: "num", text: String(p.dias.laborables) }, { class: "num", text: String(p.horas.trabajadas).replace(".", ",") }, { class: "num", text: String(p.horas.exceso).replace(".", ",") }, { class: "num", text: String((p.ausencias.VACACIONES || {}).dias || (p.ausencias.VACACIONES || {}).diasNaturales || "") }, { class: "num", text: String(((p.ausencias.IT_COMUN || {}).diasNaturales || 0) + ((p.ausencias.IT_ACCIDENTE || {}).diasNaturales || 0) || "") }, { class: "peq", text: p.avisos.join("; ") }])));
       U.vacia(tb.tBodies[0], 7, "No hay personas en alta ese mes en esta selección.");
       cu.appendChild(el("div", { class: "tabla-scroll" }, [tb]));
       if (fichero && fichero.faltan) cu.appendChild(el("div", { class: "nota-cajon error" }, [el("strong", { text: "No se puede generar el fichero todavía" }), el("ul", { class: "lista-avisos" }, fichero.faltan.map(t => el("li", { text: t })))]));
@@ -155,6 +155,16 @@
     const fSage = U.entrada("text", sage.codigo, { "aria-label": "Columnas de la plantilla de Sage" });
     caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Mapa de conceptos", U.ayuda("Cada línea es un dato del portal y el código que tiene en el programa de la gestoría. Una línea sin código solo sale en el Excel genérico.")])]), el("div", { class: "tabla-scroll" }, [tm]),
       el("div", { style: "padding:0 18px 14px" }, [U.campo("Columnas de la plantilla de Sage, en orden", fSage, "Separadas por comas. Posibles: EMPRESA, EMPLEADO, NOMBRE, DNI, ANIO, MES, CONCEPTO, DESCRIPCION, CUANTIA, PRECIO, IMPORTE.")])]));
+    // Códigos de centro (a3nom): se guardan en el mapa como CENTRO:<id del centro>, con el id tal cual.
+    const tc = U.tabla(["Centro", "Código del centro en el programa"]);
+    const ctrlCentros = [];
+    (r.centros || []).forEach(c => {
+      const e = U.entrada("text", c.codigo || "", { maxlength: "5", inputmode: "numeric", "aria-label": "Código de nómina del centro " + c.nombre, placeholder: "Hasta 5 cifras" });
+      ctrlCentros.push(() => ({ clave: "CENTRO:" + c.id, codigo: e.value.trim(), descripcion: "Centro " + c.nombre, programa: "A3NOM", unidad: "" }));
+      tc.tBodies[0].appendChild(U.fila([{ text: c.nombre }, el("td", {}, [e])]));
+    });
+    U.vacia(tc.tBodies[0], 2, "No hay centros dados de alta.");
+    caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Código de cada centro", U.ayuda("Para el fichero de a3nom: el código del centro de trabajo en el programa de la gestoría. Si se deja vacío, las líneas salen con el centro 00000.")])]), el("div", { class: "tabla-scroll" }, [tc])]));
     const tp = U.tabla(["Persona", "Centro", "Código de nómina"]);
     const cods = [];
     r.personas.forEach(p => { const c = U.entrada("text", p.codigoNomina, { maxlength: "12", "aria-label": "Código de nómina de " + p.nombre }); cods.push({ p, c }); tp.tBodies[0].appendChild(U.fila([{ text: p.nombre }, { text: A.datos.nombreCentro(p.centroId) || "" }, el("td", {}, [c])])); });
@@ -164,7 +174,7 @@
       "Qué programa de nóminas usan y qué versión.", "Si prefieren teclear desde un Excel, importar un fichero o pegar en su plantilla.", "El código de la empresa, de cada centro y de cada persona en su programa.",
       "Los códigos de concepto para horas de exceso, festivas, nocturnas y descuentos por ausencias no retribuidas, y si se informan en horas, días o importe.", "Para a3nom: que carguen el fichero con «Simular» antes de procesarlo.", "Para Sage: la plantilla de conceptos que genera su programa."].map(t => el("li", { text: t })))]));
     caja.appendChild(el("div", { class: "barra-herramientas", style: "justify-content:flex-end" }, [U.boton("Guardar", "", async b => {
-      const mapa = ctrl.map(f => f()).concat([{ clave: "SAGE_COLUMNAS", codigo: fSage.value.trim(), descripcion: "Columnas de la plantilla de Sage, en orden", programa: "SAGE" }]);
+      const mapa = ctrl.map(f => f()).concat(ctrlCentros.map(f => f())).concat([{ clave: "SAGE_COLUMNAS", codigo: fSage.value.trim(), descripcion: "Columnas de la plantilla de Sage, en orden", programa: "SAGE" }]);
       const ok = await A.llamar(b, "adminGuardarNominaMapa", { programa: sProg.value, codigoEmpresa: fEmp.value.trim(), adjuntarEnGestoria: chkAdj.checked, mapa: mapa });
       if (!ok) return;
       const cambiados = cods.filter(x => x.c.value.trim() !== (x.p.codigoNomina || ""));

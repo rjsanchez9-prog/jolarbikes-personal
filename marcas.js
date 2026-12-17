@@ -89,8 +89,16 @@
     (document.head || raiz).appendChild(st);
   }
   if (id !== "jolar") {
-    try { if (/Portal del personal/.test(document.title)) document.title = document.title.replace("Portal del personal", M.nombre); } catch (e) {}
+    // 2.4.1: el nombre fijo de la marca por defecto (títulos, textos alternativos de los logos y pies) se cambia por el de esta marca.
+    var NOMBRE_DEFECTO = MARCAS.jolar.nombre;
+    try { document.title = document.title.replace(NOMBRE_DEFECTO, M.nombre); } catch (e) {}
     if (M.favicon) { var ic = document.querySelector("link[rel='icon']"); if (ic) ic.href = M.favicon; }
+    var nombrar = function () {
+      document.querySelectorAll("img[alt]").forEach(function (im) { if (im.alt === NOMBRE_DEFECTO) im.alt = M.nombre; });
+      document.querySelectorAll(".nombre-marca").forEach(function (x) { x.textContent = M.nombre; });
+      var pie = document.getElementById("pie-empresa"); if (pie) pie.textContent = pie.textContent.replace(NOMBRE_DEFECTO, M.nombre);
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", nombrar); else nombrar();
   }
 
   // ---------- Marca de la empresa del enlace, guardada en el servidor (2.4.0) ----------

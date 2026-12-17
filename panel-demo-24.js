@@ -187,11 +187,12 @@
   A.adminNominaMapa = function () {
     return { programa: NOM.programa, codigoEmpresa: NOM.codigoEmpresa, adjuntarEnGestoria: NOM.adjuntar, mapa: mapa(), clases: CLASES,
       tipos: D.org.tiposAusencia.map(function (t) { return { id: t.id, nombre: t.nombre, clase: claseDe(t), claseGuardada: t.clase || "", codigoNomina: t.codigoNomina || "", activo: t.activo }; }),
+      centros: ((D.org && D.org.centros) || []).map(function (c) { return { id: c.id, nombre: c.nombre, codigo: (NOM.centros || {})[c.id] || "" }; }),
       personas: activos.map(function (t) { return { id: t.id, nombre: D.nombreDe(t), centroId: t.centroId, codigoNomina: NOM.codigos[t.id] || "" }; }) };
   };
   A.adminGuardarNominaMapa = function (d) {
     if (d.programa) NOM.programa = d.programa; if (d.codigoEmpresa !== undefined) NOM.codigoEmpresa = String(d.codigoEmpresa || ""); if (d.adjuntarEnGestoria !== undefined) NOM.adjuntar = d.adjuntarEnGestoria ? "SI" : "NO";
-    (d.mapa || []).forEach(function (x) { var m = mapa().filter(function (y) { return y.clave === x.clave; })[0]; if (m) { m.codigo = x.codigo || ""; if (x.unidad) m.unidad = x.unidad; m.activo = x.activo !== false; } });
+    (d.mapa || []).forEach(function (x) { if (/^CENTRO:/.test(x.clave)) { NOM.centros = NOM.centros || {}; NOM.centros[x.clave.slice(7)] = x.codigo || ""; return; } var m = mapa().filter(function (y) { return y.clave === x.clave; })[0]; if (m) { m.codigo = x.codigo || ""; if (x.unidad) m.unidad = x.unidad; m.activo = x.activo !== false; } });
     return { guardados: (d.mapa || []).length };
   };
   A.adminCodigoNomina = function (d) { NOM.codigos[d.trabajadorId] = String(d.codigo || ""); return {}; };
@@ -259,6 +260,7 @@
     var base = "https://ejemplo.es/portal/";
     return { comprobaciones: auto.concat(man), enlaces: e.preparada ? { index: base + "index.html?empresa=" + e.codigo, panel: base + "panel.html?empresa=" + e.codigo, jornada: base + "jornada.html?empresa=" + e.codigo, tableta: base + "tableta.html?empresa=" + e.codigo } : null, empresa: e };
   };
+  A.superEmpresaExportar = function (d) { return { nombre: "registro-jornada-" + d.codigo + ".csv", csv: "Registro de jornada (demostración)\r\n", huella: "0".repeat(64), fichajes: 0 }; };
   A.superEmpresaEstado = function (d) {
     var e = emp(d.codigo), a = String(d.accion || "").toUpperCase();
     if (a === "SUSPENDER") { if (String(d.motivo || "").trim().length < 5) throw new Error("Explica el motivo de la suspensión."); e.activa = false; e.estado = "SUSPENDIDA"; }
