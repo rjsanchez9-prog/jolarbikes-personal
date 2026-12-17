@@ -439,13 +439,28 @@
         sp.className = "marca-texto";
         img.replaceWith(sp);
       });
-      document.querySelectorAll(".marca-texto").forEach(sp => { sp.textContent = texto; });
+      // 2.4.0: logo de la empresa guardado en el servidor (si lo tiene); si no, su nombre en texto.
+      const logo = window.MARCA_EMPRESA && window.MARCA_EMPRESA.logo;
+      document.querySelectorAll(".marca-texto, img.marca-logo-empresa").forEach(x => {
+        if (logo) {
+          const img = x.tagName === "IMG" ? x : document.createElement("img");
+          img.className = "marca-logo-empresa"; img.alt = texto; img.src = logo;
+          if (img !== x) x.replaceWith(img);
+        } else if (x.tagName === "IMG") { const sp = document.createElement("span"); sp.className = "marca-texto"; sp.textContent = texto; x.replaceWith(sp); }
+        else x.textContent = texto;
+      });
       const pie = document.getElementById("pie-empresa"); if (pie) pie.textContent = texto + " · Portal interno para el personal";
     };
     // Sin esperar al servidor: nunca se ve el logo de otra empresa.
     const guardado = almacen.get("nombreEmpresa", "");
     poner(guardado);
-    try { const r = await api("empresa"); const n = r.empresa && r.empresa.nombreComercial; if (n && n !== guardado) { almacen.set("nombreEmpresa", n); poner(n); } } catch (e) {}
+    try {
+      const r = await api("empresa"); const n = r.empresa && r.empresa.nombreComercial;
+      const antes = JSON.stringify(window.MARCA_EMPRESA || null);
+      if (window.aplicarMarcaEmpresa && r.empresa) window.aplicarMarcaEmpresa(C.EMPRESA, r.empresa.marca || null);
+      if (n && n !== guardado) almacen.set("nombreEmpresa", n);
+      if ((n && n !== guardado) || antes !== JSON.stringify(window.MARCA_EMPRESA || null)) poner(n || guardado);
+    } catch (e) {}
   }
   if (C.EMPRESA) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", marcaEmpresa); else marcaEmpresa(); }
 

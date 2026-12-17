@@ -668,13 +668,15 @@
     cajon().abrir({ titulo: "Paquete para la gestoría", sub: trimLargo(K.trimestre).replace(/^./, c => c.toUpperCase()), icono: "paquete", claseIcono: "aviso", pintar: (cu, pie) => {
       cu.appendChild(el("dl", { class: "mov-resumen" }, [el("dt", { text: "Trimestre" }), el("dd", { text: trimCorto(K.trimestre) }), el("dt", { text: "Facturas recibidas" }), el("dd", { text: String(x ? x.nRecibidas : r.recibidas.n) }), el("dt", { text: "Facturas emitidas" }), el("dd", { text: String(x ? x.nEmitidas : r.emitidas.n) }), x ? el("dt", { text: "Resultado 303" }) : null, x ? el("dd", { text: eur(x.m303.resultado) }) : null].filter(Boolean)));
       cu.appendChild(el("p", { class: "peq", text: "Se crea una hoja de cálculo y un Excel en la carpeta de Drive del trimestre con el resumen de modelos, las facturas (con enlace a cada documento) y los movimientos del banco." }));
+      const nomina = el("input", { type: "checkbox" });
+      cu.appendChild(el("label", { class: "chk bloque" }, [nomina, el("span", {}, ["Incluir las incidencias de nómina del trimestre", el("span", { class: "peq", text: "Desmarcado por defecto. Añade una pestaña por mes con horas, ausencias y avisos de cada persona." })])]));
       const enviar = el("input", { type: "checkbox" });
       cu.appendChild(el("label", { class: "chk bloque" }, [enviar, el("span", {}, ["Enviar por correo a la gestoría y a administración", el("span", { class: "peq", text: "Desmarcado por defecto. Si lo marcas, la gestoría recibe el Excel y acceso a la carpeta de documentos." })])]));
       cu.appendChild(nota("El envío a la gestoría se hace solo con el visto bueno de Lorena o José Mari. Si no lo tienes, genera el paquete sin enviarlo: queda en Drive para revisarlo.", "aviso"));
       const res = el("div", { class: "oculto" }); cu.appendChild(res);
       cajon().pie([boton("Cancelar", "secundario", () => cajon().cerrar()), boton("Generar el paquete", "", async b => {
         if (enviar.checked && !await dialogo().confirmar("Enviar a la gestoría", "El paquete del " + trimLargo(K.trimestre) + " se enviará por correo a la gestoría y a administración. Confirma que tienes el visto bueno de Lorena o José Mari.", { ok: "Sí, enviar" })) return;
-        await llamar(b, "contaPaquete", { trimestre: K.trimestre, enviar: enviar.checked }, rr => {
+        await llamar(b, "contaPaquete", { trimestre: K.trimestre, enviar: enviar.checked, incluirNomina: nomina.checked }, rr => {
           res.innerHTML = ""; res.classList.remove("oculto");
           res.appendChild(nota(rr.enviadoA ? "Paquete generado y enviado a: " + rr.enviadoA : "Paquete generado. No se ha enviado por correo.", "ok"));
           res.appendChild(el("div", { class: "chips" }, [rr.excelUrl ? el("a", { class: "btn blanco medio", href: rr.excelUrl, target: "_blank", rel: "noopener" }, [ico("descargar"), "Descargar el Excel"]) : null, el("a", { class: "btn blanco medio", href: rr.hojaUrl, target: "_blank", rel: "noopener" }, [ico("tabla"), "Hoja en línea"]), el("a", { class: "btn blanco medio", href: rr.carpetaUrl, target: "_blank", rel: "noopener" }, [ico("archivo"), "Carpeta en Drive"])].filter(Boolean)));

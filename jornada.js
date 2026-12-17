@@ -24,7 +24,7 @@
       $("#pin").value = "";
       pintar(r);
       mostrar("p-fichar");
-      cargarAusencias();
+      cargarAusencias(); cargarCalendario(); cargarSolicitudes();
       if (r.extras && r.extras.intercambios) cargarIntercambios(); else $("#int-caja").classList.add("oculto");
     } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
     P.ocupado(btn, false);
@@ -197,6 +197,7 @@
       P.el("td", {}, [d.incidencia ? P.el("span", { class: "chip aviso", text: d.incidencia }) : null, d.corregido ? P.el("span", { class: "chip neutro", text: "corregido" }) : null, d.ajusteMin ? P.el("span", { class: "chip neutro", text: "ajuste " + P.saldoATexto(d.ajusteMin) }) : null])
     ])));
     $("#f-mes-total").textContent = "Total del mes: " + P.minutosATexto(m.totalMin || 0) + " en " + (m.dias || []).length + " día(s)." + (verSaldo && m.teoricoMin ? " Según tu horario: " + P.minutosATexto(m.teoricoMin) + " (saldo del mes " + P.saldoATexto(m.saldoMin) + ")." : "") + (estado.extras.cerrado ? " Mes cerrado por administración." : "");
+    pintarCalendario();
   }
 
   function ubicacion() {
@@ -305,6 +306,7 @@
     try {
       const r = await P.api("miJornada", { sesion: estado.sesion, mes: mes });
       estado.mes = r.mes; if (r.extras) estado.extras = r.extras; pintarMes();
+      cargarCalendario();
     } catch (e) { P.toast(e.message, 6000); }
   }
 
@@ -331,11 +333,145 @@
       await P.api("solicitarCorreccion", { sesion: estado.sesion, fecha: fecha, texto: texto });
       $("#c-texto").value = "";
       P.toast("Solicitud enviada. Recibirás un acuse por email.", 6000);
+      cargarSolicitudes();
     } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
     P.ocupado(btn, false);
   }
 
+  // ---------- Mi calendario ----------
+  const DIAS_SEM = ["L", "M", "X", "J", "V", "S", "D"];
+  const hoyClave = () => P.claveDia(new Date());
+  async function cargarCalendario() {
+    const mes = $("#f-mes").value || mesActual();
+    try { estado.cal = await P.api("miCalendario", { sesion: estado.sesion, mes: mes }); } catch (e) { estado.cal = null; }
+    pintarCalendario();
+  }
+  function solicitadaEn(k) { return ((estado.cal && estado.cal.solicitadas) || []).find(a => a.desde <= k && a.hasta >= k); }
+  function pintarCalendario() {
+    const m = estado.mes, caja = $("#cal-rejilla");
+    if (!caja) return;
+    caja.innerHTML = "";
+    if (!m || !m.calendario || !m.calendario.length) return;
+    DIAS_SEM.forEach(d => caja.appendChild(P.el("div", { class: "cal-cab", role: "columnheader", text: d })));
+    const primero = P.fechaDeClave(m.calendario[0].fecha);
+    for (let i = 0; i < (primero.getDay() + 6) % 7; i++) caja.appendChild(P.el("div", { class: "cal-vacia" }));
+    const hoy = hoyClave(), comp = (estado.cal && estado.cal.companeros) || {};
+    let hayComp = false;
+    m.calendario.forEach(d => {
+      const sol = solicitadaEn(d.fecha), libre = !d.teoricoMin && !d.festivo && !d.ausencia && !d.registros;
+      const clases = ["cal-celda"];
+      if (libre) clases.push("libre"); if (d.festivo) clases.push("festivo"); if (d.ausencia) clases.push("ausencia"); if (sol) clases.push("solicitada");
+      if (d.registros) clases.push("fichado"); if (d.incidencia) clases.push("incidencia"); if (d.fecha === hoy) clases.push("hoy"); if (d.fecha > hoy) clases.push("futura");
+      const texto = d.ausencia || d.festivo || (sol ? sol.tipo + " (pendiente)" : "") || d.tramosTeoricos || (libre ? "Libre" : "");
+      const nombres = comp[d.fecha] || [];
+      if (nombres.length) hayComp = true;
+      const etiqueta = P.diaCorto(d.fecha) + ": " + [texto, d.registros ? "fichado " + P.minutosATexto(d.trabajadoMin) : "", d.incidencia, nombres.length ? "ausentes de tu centro: " + nombres.join(", ") : ""].filter(Boolean).join(", ");
+      const b = P.el("button", { type: "button", class: clases.join(" "), "aria-label": etiqueta, title: etiqueta, style: d.ausencia && d.colorAusencia ? "--c:" + d.colorAusencia : sol ? "--c:" + sol.color : null, onclick: () => abrirDia(d) }, [
+        P.el("span", { class: "n", text: String(Number(d.fecha.slice(8))) }),
+        P.el("span", { class: "t", text: texto }),
+        P.el("span", { class: "marcas" }, [d.registros ? P.el("span", { class: "punto fichado", title: "Con fichajes" }) : null, d.incidencia ? P.el("span", { class: "punto incidencia", title: d.incidencia }) : null, nombres.length ? P.el("span", { class: "punto equipo", title: nombres.length + " ausente(s) de tu centro" }) : null])
+      ]);
+      caja.appendChild(b);
+    });
+    const ley = $("#cal-leyenda"); ley.innerHTML = "";
+    [["ausencia", "Ausencia aprobada"], ["solicitada", "Pedida, sin aprobar"], ["festivo", "Festivo"], ["libre", "Libre"], ["fichado", "Con fichajes"], ["incidencia", "Con aviso"]].concat(hayComp ? [["equipo", "Compañeros ausentes"]] : [])
+      .forEach(x => ley.appendChild(P.el("span", {}, [P.el("span", { class: "muestra " + x[0] }), x[1]])));
+  }
+  function abrirDia(d) {
+    const caja = $("#cal-dia"), hoy = hoyClave();
+    const sol = solicitadaEn(d.fecha), nombres = ((estado.cal && estado.cal.companeros) || {})[d.fecha] || [];
+    caja.innerHTML = "";
+    const filas = [["Horario", d.festivo ? "Festivo: " + d.festivo : d.tramosTeoricos || (d.flexible ? P.minutosATexto(d.teoricoMin) : "Libre")]];
+    if (d.ausencia) filas.push(["Ausencia", d.ausencia]);
+    if (sol) filas.push(["Pedida", sol.tipo + ", pendiente de aprobar"]);
+    if (d.registros) filas.push(["Fichado", (d.entrada ? P.horaCorta(d.entrada) : "") + (d.salida ? " a " + P.horaCorta(d.salida) : "") + " · " + P.minutosATexto(d.trabajadoMin)]);
+    if (d.incidencia) filas.push(["Aviso", d.incidencia]);
+    if (nombres.length) filas.push(["Ausentes de tu centro", nombres.join(", ")]);
+    caja.appendChild(P.el("h3", { text: P.fechaLarga(P.fechaDeClave(d.fecha)).split(" a las")[0] }));
+    caja.appendChild(P.el("dl", { class: "cal-datos" }, [].concat.apply([], filas.map(f => [P.el("dt", { text: f[0] }), P.el("dd", { text: f[1] })]))));
+    const acciones = P.el("div", { class: "fila" });
+    acciones.appendChild(P.el("button", { type: "button", class: "btn secundario peq", text: "Pedir ausencia este día", onclick: () => { $("#aus-desde").value = d.fecha; $("#aus-hasta").value = d.fecha; $("#aus-form-caja").open = true; $("#aus-caja").scrollIntoView({ behavior: "smooth" }); $("#aus-tipo").focus(); } }));
+    if (d.fecha <= hoy) acciones.appendChild(P.el("button", { type: "button", class: "btn secundario peq", text: "Corregir fichajes de este día", onclick: () => { $("#c-fecha").value = d.fecha; $("#corr-caja").scrollIntoView({ behavior: "smooth" }); cargarDiaCorreccion(); } }));
+    caja.appendChild(acciones);
+    caja.classList.remove("oculto");
+  }
+
+  // ---------- Corregir fichajes con horas ----------
+  const CORR = { dia: null, nuevas: [], controles: [] };
+  async function cargarDiaCorreccion(btn) {
+    const fecha = $("#c-fecha").value, err = $("#corr-error");
+    err.classList.add("oculto");
+    if (!fecha) { err.textContent = "Elige el día."; err.classList.remove("oculto"); return; }
+    if (btn) P.ocupado(btn, true, "Cargando");
+    try { CORR.dia = await P.api("misFichajesDia", { sesion: estado.sesion, fecha: fecha }); CORR.nuevas = []; pintarCorreccion(); }
+    catch (e) { err.textContent = e.message; err.classList.remove("oculto"); $("#corr-editor").innerHTML = ""; }
+    if (btn) P.ocupado(btn, false);
+  }
+  function pintarCorreccion() {
+    const d = CORR.dia, ed = $("#corr-editor");
+    ed.innerHTML = ""; CORR.controles = [];
+    if (!d) return;
+    ed.appendChild(P.el("p", { class: "peq", text: "Horario previsto: " + (d.festivo ? "festivo (" + d.festivo + ")" : d.horario || "libre") + (d.ausencia ? " · " + d.ausencia : "") + ". Trabajado según tus fichajes: " + P.minutosATexto(d.trabajadoMin) + "." }));
+    if (d.pendiente) ed.appendChild(P.el("div", { class: "aviso-caja aviso", text: "Ya tienes una solicitud pendiente para este día. Espera a que administración la resuelva." }));
+    const tb = P.el("tbody");
+    d.marcas.forEach(m => {
+      const hora = P.el("input", { type: "time", value: m.hora, "aria-label": "Hora de " + (TIPOS[m.tipo] || m.tipo).toLowerCase() });
+      const quitar = P.el("input", { type: "checkbox", "aria-label": "Quitar " + (TIPOS[m.tipo] || m.tipo).toLowerCase() + " de las " + m.hora });
+      quitar.addEventListener("change", () => { hora.disabled = quitar.checked; });
+      CORR.controles.push({ m, hora, quitar });
+      tb.appendChild(P.el("tr", {}, [P.el("td", { text: TIPOS[m.tipo] || m.tipo }), P.el("td", {}, [hora]), P.el("td", {}, [P.el("label", { class: "check" }, [quitar, P.el("span", { text: "Quitar" })])])]));
+    });
+    CORR.nuevas.forEach((n, i) => tb.appendChild(P.el("tr", { class: "nueva" }, [P.el("td", { text: (TIPOS[n.tipo] || n.tipo) + " (nuevo)" }), P.el("td", { text: n.hora }), P.el("td", {}, [P.el("button", { type: "button", class: "btn secundario peq", text: "Deshacer", onclick: () => { CORR.nuevas.splice(i, 1); pintarCorreccion(); } })])])));
+    if (!tb.children.length) tb.appendChild(P.el("tr", {}, [P.el("td", { colspan: 3, class: "peq", text: "No hay fichajes ese día. Añade los que faltan." })]));
+    ed.appendChild(P.el("div", { class: "tabla-scroll" }, [P.el("table", { class: "tabla" }, [P.el("thead", {}, [P.el("tr", {}, [P.el("th", { text: "Fichaje" }), P.el("th", { text: "Hora" }), P.el("th", { text: "" })])]), tb])]));
+    const sTipo = P.el("select", { "aria-label": "Fichaje que falta" }, Object.keys(TIPOS).map(k => P.el("option", { value: k, text: TIPOS[k] })));
+    const hNueva = P.el("input", { type: "time", "aria-label": "Hora del fichaje que falta" });
+    ed.appendChild(P.el("div", { class: "fila corr-anadir" }, [P.el("div", { class: "campo" }, [P.el("label", { text: "Falta un fichaje" }), sTipo]), P.el("div", { class: "campo" }, [P.el("label", { text: "Hora" }), hNueva]),
+      P.el("div", { class: "campo", style: "align-self:flex-end" }, [P.el("button", { type: "button", class: "btn secundario", text: "Añadir", onclick: () => { if (!/^\d{2}:\d{2}$/.test(hNueva.value)) { hNueva.focus(); return; } CORR.nuevas.push({ tipo: sTipo.value, hora: hNueva.value }); pintarCorreccion(); } })])]));
+    const motivo = P.el("textarea", { id: "corr-motivo", maxlength: "400", placeholder: "Por ejemplo: entré a las 9:00 y el móvil no tenía cobertura." });
+    ed.appendChild(P.el("div", { class: "campo" }, [P.el("label", { for: "corr-motivo", text: "Motivo" }), motivo]));
+    const previa = P.el("div", { class: "aviso-caja info oculto", "aria-live": "polite" });
+    ed.appendChild(previa);
+    ed.appendChild(P.el("div", { class: "fila" }, [
+      P.el("button", { type: "button", class: "btn secundario", text: "Ver cómo queda", onclick: ev => enviarCorreccion(ev.currentTarget, true, previa) }),
+      P.el("button", { type: "button", class: "btn", text: "Enviar a administración", disabled: d.pendiente ? "disabled" : null, onclick: ev => enviarCorreccion(ev.currentTarget, false, previa) })]));
+  }
+  function leerCambios() {
+    const cambios = [];
+    CORR.controles.forEach(c => {
+      if (c.quitar.checked) cambios.push({ accion: "QUITAR", registroId: c.m.id });
+      else if (c.hora.value && c.hora.value !== c.m.hora) cambios.push({ accion: "CAMBIAR", registroId: c.m.id, hora: c.hora.value });
+    });
+    CORR.nuevas.forEach(n => cambios.push({ accion: "ANADIR", tipo: n.tipo, hora: n.hora }));
+    return cambios;
+  }
+  async function enviarCorreccion(btn, simular, previa) {
+    const err = $("#corr-error"); err.classList.add("oculto");
+    const cambios = leerCambios(), motivo = ($("#corr-motivo").value || "").trim();
+    if (!cambios.length) { err.textContent = "No has cambiado nada: cambia una hora, marca «Quitar» o añade el fichaje que falta."; err.classList.remove("oculto"); return; }
+    if (!simular && motivo.length < 5) { err.textContent = "Explica el motivo de la corrección."; err.classList.remove("oculto"); $("#corr-motivo").focus(); return; }
+    P.ocupado(btn, true, simular ? "Calculando" : "Enviando");
+    try {
+      const r = await P.api("proponerCorreccion", { sesion: estado.sesion, fecha: CORR.dia.fecha, cambios: cambios, motivo: motivo, simular: simular });
+      previa.textContent = r.resumen + ". Trabajado: " + P.minutosATexto(r.antes.trabajadoMin) + " ahora, " + P.minutosATexto(r.despues.trabajadoMin) + " con la corrección. Fichajes: " + r.despues.marcas.map(m => (TIPOS[m.tipo] || m.tipo) + " " + m.hora).join(", ") + ".";
+      previa.classList.remove("oculto");
+      if (!simular) { P.toast("Corrección enviada. Te avisaremos cuando la validen.", 6000); CORR.dia = null; $("#corr-editor").innerHTML = ""; cargarSolicitudes(); }
+    } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
+    P.ocupado(btn, false);
+  }
+  const ESTADOS_SOL = { PENDIENTE: ["Pendiente", "aviso"], RESUELTA: ["Resuelta", "ok"], RECHAZADA: ["Rechazada", "error"] };
+  async function cargarSolicitudes() {
+    const tb = $("#sol-lista"); if (!tb) return;
+    try {
+      const r = await P.api("misCorrecciones", { sesion: estado.sesion });
+      tb.innerHTML = "";
+      (r.solicitudes || []).forEach(x => { const e = ESTADOS_SOL[x.estado] || [x.estado, "neutro"]; tb.appendChild(P.el("tr", {}, [P.el("td", { text: x.dia ? P.diaCorto(x.dia) : "" }), P.el("td", { class: "peq", text: x.texto }), P.el("td", {}, [P.el("span", { class: "chip " + e[1], text: e[0] }), x.respuesta ? P.el("div", { class: "peq", text: x.respuesta }) : null])])); });
+      if (!tb.children.length) tb.appendChild(P.el("tr", {}, [P.el("td", { colspan: 3, class: "peq", text: "No has enviado solicitudes." })]));
+    } catch (e) { tb.innerHTML = ""; }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    $("#btn-corr-cargar").addEventListener("click", e => cargarDiaCorreccion(e.currentTarget));
     $("#btn-olvide").addEventListener("click", e => olvide(e.currentTarget));
     $("#btn-corregir").addEventListener("click", e => corregir(e.currentTarget));
     $("#c-fecha").value = new Date().toISOString().slice(0, 10);

@@ -93,6 +93,52 @@
     if (M.favicon) { var ic = document.querySelector("link[rel='icon']"); if (ic) ic.href = M.favicon; }
   }
 
+  // ---------- Marca de la empresa del enlace, guardada en el servidor (2.4.0) ----------
+  // Solo colores #RRGGBB (aplicados con style.setProperty, sin CSS libre) y logos https o imagen en base64.
+  // Se aplica antes de pintar con la copia de este navegador (localStorage "marca|codigo") y se refresca
+  // cuando common.js recibe la respuesta de la acción "empresa".
+  var HEX = /^#[0-9A-Fa-f]{6}$/;
+  var rgb = function (h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); };
+  var hex = function (c) { return "#" + c.map(function (x) { x = Math.max(0, Math.min(255, Math.round(x))); return (x < 16 ? "0" : "") + x.toString(16); }).join("").toUpperCase(); };
+  var mezclar = function (h, otro, t) { var a = rgb(h), b = rgb(otro); return hex(a.map(function (x, i) { return x + (b[i] - x) * t; })); };
+  function marcaValida(m) {
+    if (!m || typeof m !== "object") return null;
+    var logo = String(m.logo || "");
+    return { color: HEX.test(m.color || "") ? m.color : "", colorOscuro: HEX.test(m.colorOscuro || "") ? m.colorOscuro : "",
+      logo: logo.length <= 40000 && (/^https:\/\/[^\s"'<>]+$/.test(logo) || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(logo)) ? logo : "" };
+  }
+  var colEmpresa = ["--rojo", "--rojo-oscuro", "--crema"];
+  function coloresEmpresa(m) {
+    if (!m || !m.color) { colEmpresa.forEach(function (k) { raiz.style.removeProperty(k); }); return; }
+    raiz.style.setProperty("--rojo", m.color);
+    raiz.style.setProperty("--rojo-oscuro", m.colorOscuro || mezclar(m.color, "#000000", 0.22));
+    raiz.style.setProperty("--crema", mezclar(m.color, "#FFFFFF", 0.9));
+    raiz.setAttribute("data-marca", "empresa");
+  }
+  var codigoEmpresa = "";
+  try { var qe = Q ? Q.get("empresa") : null; codigoEmpresa = String(qe !== null && qe !== "" ? qe : localStorage.getItem("empresa") || "").toLowerCase(); } catch (e) {}
+  if (!/^[a-z0-9-]{2,30}$/.test(codigoEmpresa) || codigoEmpresa === "principal") codigoEmpresa = "";
+  var conMarcaEmpresa = !!codigoEmpresa && id === "jolar" && !demo;
+  window.MARCA_EMPRESA = null;
+  if (conMarcaEmpresa) { try { window.MARCA_EMPRESA = marcaValida(JSON.parse(localStorage.getItem("marca|" + codigoEmpresa) || "null")); } catch (e) {} coloresEmpresa(window.MARCA_EMPRESA); }
+  /** La llama common.js con la marca que devuelve el servidor para la empresa del enlace. */
+  window.aplicarMarcaEmpresa = function (codigo, m) {
+    if (!conMarcaEmpresa || String(codigo || "").toLowerCase() !== codigoEmpresa) return null;
+    m = marcaValida(m);
+    try { if (m && (m.color || m.logo)) localStorage.setItem("marca|" + codigoEmpresa, JSON.stringify(m)); else localStorage.removeItem("marca|" + codigoEmpresa); } catch (e) {}
+    window.MARCA_EMPRESA = m && (m.color || m.logo) ? m : null;
+    coloresEmpresa(window.MARCA_EMPRESA);
+    return window.MARCA_EMPRESA;
+  };
+  /** Vista previa sin guardar (asistente de alta de clientes): colores en un elemento concreto. */
+  window.coloresMarcaEn = function (nodo, m) {
+    m = marcaValida(m); if (!nodo || !m || !m.color) return;
+    nodo.style.setProperty("--rojo", m.color);
+    nodo.style.setProperty("--rojo-oscuro", m.colorOscuro || mezclar(m.color, "#000000", 0.22));
+    nodo.style.setProperty("--crema", mezclar(m.color, "#FFFFFF", 0.9));
+  };
+  window.oscurecerColor = function (h, t) { return HEX.test(h || "") ? mezclar(h, "#000000", t === undefined ? 0.22 : t) : ""; };
+
   // ---------- Logotipos, nombre y nota de demostración (cuando existe el DOM) ----------
   function aplicarDom() {
     if (window.CONFIG && id !== "jolar") window.CONFIG.NOMBRE_COMERCIAL = M.nombre;

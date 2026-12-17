@@ -725,6 +725,10 @@
   };
   Object.keys(CONTA).forEach(function (k) { A[k] = CONTA[k]; });
 
+  // 2.4.0: datos para las respuestas de demostración de las pantallas nuevas (panel-demo-24.js).
+  window.DEMO_24 = { empresa: "bikephy", A: A, trabajadores: trabajadores, org: org, ausencias: ausencias, HOY: HOY, nombreDe: nombreDe, trab: trab, nombreCentro: nombreCentro, nombreDep: nombreDep,
+    visibles: visibles, diaPersona: diaPersona, tipoAus: tipoAus, sumarK: sumarK, finMes: finMes, iso: iso, cierres: cierres, id: id, RD: RD };
+
   // ---------- Sustitución de fetch ----------
   var fetchReal = window.fetch;
   window.fetch = function (url, op) {

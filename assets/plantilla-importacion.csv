@@ -1,0 +1,3 @@
+﻿nombre;apellidos;dni;email;movil;puesto;centro;departamento;fechaAlta;jornada;porcentaje;vacacionesDias;codigoNomina
+Laura;Ejemplo Inventado;00000000T;laura.ejemplo@ejemplo.es;600000000;Dependienta;Tienda Centro;Ventas;2027-01-15;COMPLETA;100;30;000101
+Mario;Prueba Ficticio;X0000000T;mario.prueba@ejemplo.es;;Mecánico;Tienda Centro;Taller;2027-02-01;PARCIAL;50;30;000102

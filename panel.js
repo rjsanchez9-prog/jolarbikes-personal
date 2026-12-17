@@ -12,6 +12,10 @@
   const CLASE_DOC = { OK: "ok", PENDIENTE_EMPRESA: "aviso", FALTA: "error", CADUCADO: "error", VERSION_ANTIGUA: "error", NO_APLICA: "neutro" };
   const GRUPOS = { TRABAJANDO: ["Trabajando", "ok"], EN_PAUSA: ["En pausa", "aviso"], NO_HA_LLEGADO: ["No ha llegado", "error"], PENDIENTE: ["Aún no empieza", "neutro"], TERMINADO: ["Ha terminado", "neutro"], AUSENTE: ["Ausente", "azul"], LIBRE: ["Libre hoy", "neutro"] };
   const CONFORMIDAD = { PENDIENTE: ["Pendiente", "neutro"], CONFORME: ["Conforme", "ok"], NO_CONFORME: ["No conforme", "error"], DESACTUALIZADA: ["Por reconfirmar", "aviso"] };
+  // Puntos de enganche para los módulos que se cargan aparte (panel-ausencias.js, panel-nominas.js, panel-clientes.js).
+  // Sin módulos, las listas están vacías y el panel se comporta igual que antes.
+  const GANCHOS = { ausencias: [], pendientesJornada: [], informes: [], menuSesion: [], trasEntrar: [], organizacion: [] };
+  const conGanchos = (nombre, fn) => GANCHOS[nombre].forEach(g => { try { fn(g); } catch (e) { console.error(e); } });
   const ESTADOS_AUS = { SOLICITADA: ["Pendiente", "aviso"], APROBADA: ["Aprobada", "ok"], RECHAZADA: ["Rechazada", "error"], ANULADA: ["Anulada", "neutro"] };
   const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
   const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -196,6 +200,7 @@
     pintarFiltros();
     await recargar();
     enrutar();
+    conGanchos("trasEntrar", g => Promise.resolve(g(S)).catch(e => console.error(e)));
   }
   async function reanudar() {
     const s = P.almacen.get("adminSesion", null);
@@ -363,7 +368,9 @@
     const items = [];
     const recargarBandeja = () => cargarBandeja(c);
     const despues = async () => { pintarKpis($(".kpis-inicio")); await recargarBandeja(); };
-    (sol && sol.solicitudes || []).forEach(s => items.push({ fecha: s.fecha, icono: "editar", clase: "aviso", quien: s.nombre, que: "Pide corregir el " + P.diaCorto(s.dia) + ": " + s.texto, acciones: [boton("Corregir", "mini", () => abrirFichajeManual({ trabajadorId: s.trabajadorId, fecha: s.dia, nota: "Solicitud del trabajador: " + String(s.texto).slice(0, 150), solicitudId: s.id }, despues), "reloj-mas"), boton("Ya está", "mini secundario", b => resolverSolicitud(s, "RESUELTA", b, despues), "check"), boton("Rechazar", "mini blanco", b => resolverSolicitud(s, "RECHAZADA", b, despues), "cerrar")] }));
+    const extra = await Promise.all(GANCHOS.pendientesJornada.map(g => Promise.resolve(g({ despues: despues, inicio: true })).catch(() => [])));
+    extra.forEach(l => (l || []).forEach(it => items.push(it)));
+    (sol && sol.solicitudes || []).filter(s => !(s.tienePropuesta && GANCHOS.pendientesJornada.length)).forEach(s => items.push({ fecha: s.fecha, icono: "editar", clase: "aviso", quien: s.nombre, que: "Pide corregir el " + P.diaCorto(s.dia) + ": " + s.texto, acciones: [boton("Corregir", "mini", () => abrirFichajeManual({ trabajadorId: s.trabajadorId, fecha: s.dia, nota: "Solicitud del trabajador: " + String(s.texto).slice(0, 150), solicitudId: s.id }, despues), "reloj-mas"), boton("Ya está", "mini secundario", b => resolverSolicitud(s, "RESUELTA", b, despues), "check"), boton("Rechazar", "mini blanco", b => resolverSolicitud(s, "RECHAZADA", b, despues), "cerrar")] }));
     (sol && sol.intercambios || []).filter(x => x.estado === "ACEPTADO").forEach(x => items.push({ fecha: x.creado || hoyK(), icono: "intercambio", clase: "azul", quien: x.solicitante + " y " + x.companero, que: "Se cambian el turno: " + P.diaCorto(x.diaSolicitante) + " por " + P.diaCorto(x.diaCompanero) + (x.motivo ? ". " + x.motivo : ""), acciones: [boton("Validar", "mini ok", b => validarIntercambio(x, true, b, despues), "check"), boton("Rechazar", "mini blanco", b => validarIntercambio(x, false, b, despues), "cerrar")] }));
     (aus && aus.pendientes || []).forEach(a => items.push({ fecha: a.creado || a.desde, icono: "ausencias", clase: "azul", quien: a.nombre, que: a.tipo + " " + textoFechas(a) + (a.nota ? ". " + a.nota : ""), acciones: [boton("Aprobar", "mini ok", b => resolverAusencia(a, "APROBADA", b, despues), "check"), boton("Rechazar", "mini blanco", b => resolverAusencia(a, "RECHAZADA", b, despues), "cerrar")] }));
     const porPersona = {};
@@ -379,7 +386,7 @@
     lista.innerHTML = "";
     if (!items.length) { lista.appendChild(vacio("Todo al día. No hay nada pendiente de atender.")); return; }
     const ul = el("ul", { class: "bandeja" });
-    items.forEach(it => ul.appendChild(el("li", {}, [circulo(it.icono, it.clase), el("div", { class: "que" }, [el("strong", { text: it.quien }), el("span", { text: it.que }), el("span", { class: "peq cuando", text: hace(/^\d{4}-\d{2}-\d{2}$/.test(it.fecha) ? P.fechaDeClave(it.fecha).toISOString() : it.fecha) })]), el("div", { class: "acciones" }, it.acciones)])));
+    items.forEach(it => ul.appendChild(el("li", {}, [circulo(it.icono, it.clase), el("div", { class: "que" }, [el("strong", { text: it.quien }), el("span", { text: it.que }), it.detalle || null, el("span", { class: "peq cuando", text: hace(/^\d{4}-\d{2}-\d{2}$/.test(it.fecha) ? P.fechaDeClave(it.fecha).toISOString() : it.fecha) })]), el("div", { class: "acciones" }, it.acciones)])));
     lista.appendChild(ul);
   }
   function pintarHoyCompacto(c) {
@@ -536,7 +543,7 @@
     f.fechaAlta = entrada("date", String(V("fechaAlta")).slice(0, 10)); f.estado = selector([["ACTIVO", "En activo"], ["BAJA", "Baja"]], V("estado", "ACTIVO"), null); f.fechaBaja = entrada("date", String(V("fechaBaja")).slice(0, 10));
     f.centroId = selector((org.centros || []).filter(x => x.activo || x.id === t.centroId), V("centroId"), "Sin centro"); f.centro = entrada("text", V("centro"));
     f.departamentoId = selector((org.departamentos || []).filter(x => x.activo || x.id === t.departamentoId), V("departamentoId"), "Sin departamento");
-    f.jornada = selector([["COMPLETA", "Completa"], ["PARCIAL", "Parcial"], ["REDUCIDA", "Reducida"]], V("jornada"), "Sin indicar"); f.porcentaje = entrada("number", V("porcentaje"), { min: 1, max: 100, placeholder: "100" }); f.vacacionesDias = entrada("number", V("vacacionesDias"), { placeholder: "Los de la empresa" }); f.codigo = entrada("text", V("codigo"), { placeholder: "Para la tableta" });
+    f.jornada = selector([["COMPLETA", "Completa"], ["PARCIAL", "Parcial"], ["REDUCIDA", "Reducida"]], V("jornada"), "Sin indicar"); f.porcentaje = entrada("number", V("porcentaje"), { min: 1, max: 100, placeholder: "100" }); f.vacacionesDias = entrada("number", V("vacacionesDias"), { placeholder: "Los de la empresa" }); f.codigo = entrada("text", V("codigo"), { placeholder: "Para la tableta" }); f.codigoNomina = entrada("text", V("codigoNomina"), { placeholder: "El de la gestoría", maxlength: "12" });
     const aj = t.ajustes || {};
     f.canales = selector([["WEB,TABLETA", "Móvil o tableta"], ["WEB", "Solo su móvil u ordenador"], ["TABLETA", "Solo la tableta del centro"]], aj.canalesFichaje || "", "Como su centro"); f.geo = selector([["NO", "Puede fichar sin ubicación (remoto o sin centro fijo)"], ["OPCIONAL", "Se guarda si la permite"], ["OBLIGATORIA", "Obligatoria: solo cerca de su centro"]], aj.geolocalizacion || "", "Como su centro"); f.saldo = selector([["SI", "Sí"], ["NO", "No"]], aj.mostrarSaldoTrabajador || "", "Como su centro"); f.rec = selector([["SI", "Sí"], ["NO", "No"]], aj.recordatorioFichar || "", "Como su centro"); f.avHora = selector([["SI", "Sí"], ["NO", "No"]], aj.avisoHoraFichaje || "", "Como su centro"); f.fest = entrada("text", aj.festivosCalendarios || "", { placeholder: "Los de su centro" });
     const error = el("div", { class: "nota-cajon error oculto", role: "alert" });
@@ -552,11 +559,12 @@
     c.appendChild(el("details", { class: "avanzado" }, [el("summary", { text: "Jornada, vacaciones y ajustes" }),
       el("div", { class: "tres", style: "margin-top:10px" }, [campo("Tipo de jornada", f.jornada), campo("Porcentaje", f.porcentaje), campo("Vacaciones al año", f.vacacionesDias)]),
       el("div", { class: "dos" }, [campo("Código de fichaje", f.codigo, "Número corto para fichar en la tableta."), campo("Cómo ficha", f.canales)]),
+      campo("Código en el programa de nóminas", f.codigoNomina, "Lo facilita la gestoría. Se usa en la exportación de incidencias para nóminas."),
       el("div", { class: "dos" }, [campo("Ve su saldo", f.saldo), campo("Recordatorio", f.rec)]),
       campo("Aviso a la hora de fichar", f.avHora, "Le llega al móvil a la hora de su entrada, pausa, vuelta y salida según su horario, si tiene los avisos activados en su dispositivo."),
       campo("Calendarios de festivos", f.fest, "Separados por comas. Vacío: los de su centro.")]));
     const guardar = boton("Guardar", "", async b => {
-      const d = { id: t.id || "", nombre: f.nombre.value.trim(), apellidos: f.apellidos.value.trim(), dni: f.dni.value.trim().toUpperCase(), email: f.email.value.trim().toLowerCase(), movil: f.movil.value.trim(), puesto: f.puesto.value.trim(), centro: f.centro.value.trim(), fechaAlta: f.fechaAlta.value, estado: f.estado.value, fechaBaja: f.fechaBaja.value, departamentoId: f.departamentoId.value, jornada: f.jornada.value, porcentaje: f.porcentaje.value, vacacionesDias: f.vacacionesDias.value, codigo: f.codigo.value.trim(), ajustes: Object.assign({}, aj, { canalesFichaje: f.canales.value, geolocalizacion: f.geo.value, mostrarSaldoTrabajador: f.saldo.value, recordatorioFichar: f.rec.value, avisoHoraFichaje: f.avHora.value, festivosCalendarios: f.fest.value.trim() }) };
+      const d = { id: t.id || "", nombre: f.nombre.value.trim(), apellidos: f.apellidos.value.trim(), dni: f.dni.value.trim().toUpperCase(), email: f.email.value.trim().toLowerCase(), movil: f.movil.value.trim(), puesto: f.puesto.value.trim(), centro: f.centro.value.trim(), fechaAlta: f.fechaAlta.value, estado: f.estado.value, fechaBaja: f.fechaBaja.value, departamentoId: f.departamentoId.value, jornada: f.jornada.value, porcentaje: f.porcentaje.value, vacacionesDias: f.vacacionesDias.value, codigo: f.codigo.value.trim(), codigoNomina: f.codigoNomina.value.trim(), ajustes: Object.assign({}, aj, { canalesFichaje: f.canales.value, geolocalizacion: f.geo.value, mostrarSaldoTrabajador: f.saldo.value, recordatorioFichar: f.rec.value, avisoHoraFichaje: f.avHora.value, festivosCalendarios: f.fest.value.trim() }) };
       if (hayCentros()) d.centroId = f.centroId.value;
       if (!d.nombre || !d.apellidos || !d.dni || !d.email || !d.puesto) { error.textContent = "Faltan campos obligatorios: nombre, apellidos, DNI, email y puesto."; error.classList.remove("oculto"); return; }
       error.classList.add("oculto"); P.ocupado(b, true, "Guardando");
@@ -993,7 +1001,7 @@
   /* === JORNADA === */
   const JF = { sub: "registro", mes: mesK(), trabajadorId: "", jornada: null, planDesde: lunesDe(hoyK()), planDias: 7, avDesde: sumarDias(hoyK(), -30), avHasta: hoyK(), avRevisadas: false };
   function descargar(r) { P.descargarBase64(r.nombre, r.mime, r.base64); }
-  function itemBandeja(it) { return el("li", {}, [circulo(it.icono, it.clase), el("div", { class: "que" }, [el("strong", { text: it.quien }), el("span", { text: it.que }), it.fecha ? el("span", { class: "peq cuando", text: hace(/^\d{4}-\d{2}-\d{2}$/.test(it.fecha) ? P.fechaDeClave(it.fecha).toISOString() : it.fecha) }) : null]), el("div", { class: "acciones" }, it.acciones)]); }
+  function itemBandeja(it) { return el("li", {}, [circulo(it.icono, it.clase), el("div", { class: "que" }, [el("strong", { text: it.quien }), el("span", { text: it.que }), it.detalle || null, it.fecha ? el("span", { class: "peq cuando", text: hace(/^\d{4}-\d{2}-\d{2}$/.test(it.fecha) ? P.fechaDeClave(it.fecha).toISOString() : it.fecha) }) : null]), el("div", { class: "acciones" }, it.acciones)]); }
   function subpestanas(lista, actual, alElegir) {
     const subs = el("div", { class: "subpestanas", role: "tablist" });
     lista.forEach(s => subs.appendChild(el("button", { type: "button", role: "tab", class: actual === s[0] ? "activa" : "", "aria-selected": actual === s[0] ? "true" : "false", onclick: () => alElegir(s[0]) }, [s[1], s[2] ? el("span", { class: "insignia", text: String(s[2]) }) : null])));
@@ -1022,9 +1030,12 @@
   async function pintarPendientesJornada(caja) {
     const r = await conCache("solicitudes", 60000, () => api("adminSolicitudes", { estado: "PENDIENTE" })).catch(() => null);
     if (!r) return;
-    const sols = (r.solicitudes || []).filter(s => s.estado === "PENDIENTE"), ints = (r.intercambios || []).filter(x => x.estado === "ACEPTADO");
-    if (!sols.length && !ints.length) return;
+    const sols = (r.solicitudes || []).filter(s => s.estado === "PENDIENTE" && !(s.tienePropuesta && GANCHOS.pendientesJornada.length)), ints = (r.intercambios || []).filter(x => x.estado === "ACEPTADO");
+    const extra = [];
+    (await Promise.all(GANCHOS.pendientesJornada.map(g => Promise.resolve(g({ despues: null, inicio: false })).catch(() => [])))).forEach(l => (l || []).forEach(it => extra.push(it)));
+    if (!sols.length && !ints.length && !extra.length) return;
     const ul = el("ul", { class: "bandeja" });
+    extra.forEach(it => ul.appendChild(itemBandeja(it)));
     sols.forEach(s => ul.appendChild(itemBandeja({ icono: "editar", clase: "aviso", quien: s.nombre, que: "Pide corregir el " + P.diaCorto(s.dia) + ": " + s.texto, fecha: s.fecha, acciones: [
       boton("Añadir fichaje", "mini", () => abrirFichajeManual({ trabajadorId: s.trabajadorId, fecha: s.dia, nota: s.texto, solicitudId: s.id }), "reloj-mas"),
       boton("Resolver", "mini secundario", b => resolverSolicitud(s, "RESUELTA", b), "check"), boton("Rechazar", "mini blanco", b => resolverSolicitud(s, "RECHAZADA", b), "cerrar")] })));
@@ -1283,7 +1294,11 @@
         boton("Ficha", "mini blanco", () => { const t = trabajadorPorId(a.trabajadorId); if (t) abrirFicha(t, "ausencias"); }, "personas")] })));
       caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Pendientes de aprobar", ayuda("Solicitudes hechas desde el móvil. Al aprobar o rechazar, la persona recibe un correo.")])]), ul]));
     }
-    // Calendario del equipo
+    // Calendario del equipo (si hay un módulo enganchado, pinta él el calendario)
+    if (GANCHOS.ausencias.length) {
+      const cajaCal = el("div"); caja.appendChild(cajaCal);
+      conGanchos("ausencias", g => g(cajaCal, { mes: AF.mes, respuesta: r, cambiarMes: m => { AF.mes = m; repintarAusencias(); }, repintar: repintarAusencias }));
+    }
     const dias = []; for (let k = r.desde; k <= r.hasta; k = sumarDias(k, 1)) dias.push(k);
     const porPersona = {};
     (r.ausencias || []).filter(a => a.estado === "APROBADA" || a.estado === "SOLICITADA").forEach(a => (porPersona[a.trabajadorId] = porPersona[a.trabajadorId] || []).push(a));
@@ -1315,7 +1330,7 @@
     (r.tipos || []).filter(t => usados[t.id]).forEach(t => ley.appendChild(el("span", {}, [el("span", { class: "muestra", style: "background:" + t.color }), t.nombre])));
     ley.appendChild(el("span", {}, [el("span", { class: "muestra", style: "background:var(--aviso-fondo)" }), "Festivo"]));
     if (Object.keys(usados).length) ley.appendChild(el("span", { text: "Rayado: pendiente de aprobar. Pulsa una marca para actuar." }));
-    caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", { text: "Calendario del equipo" }), navMes(AF.mes, m => { AF.mes = m; repintarAusencias(); })]), el("div", { class: "tabla-scroll" }, [cal]), ley]));
+    if (!GANCHOS.ausencias.length) caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", { text: "Calendario del equipo" }), navMes(AF.mes, m => { AF.mes = m; repintarAusencias(); })]), el("div", { class: "tabla-scroll" }, [cal]), ley]));
     // Lista del mes y vacaciones
     const tl = tabla(["Persona", "Tipo", "Fechas", "Estado", ""]);
     (r.ausencias || []).slice().sort((a, b) => a.desde < b.desde ? -1 : 1).forEach(a => { const e = ESTADOS_AUS[a.estado] || [a.estado, "neutro"]; tl.tBodies[0].appendChild(fila([celdaPersona(a.nombre, a.resueltoPor || a.solicitadoPor || ""), { text: a.tipo }, { text: textoFechas(a) }, el("td", {}, [chip(e[0], e[1], a.respuesta || a.nota)]), el("td", {}, [a.estado === "APROBADA" || a.estado === "SOLICITADA" ? boton("Anular", "mini blanco", b => anularAusencia(a, b, repintarAusencias), "cerrar") : null])])); });
@@ -1368,6 +1383,7 @@
       else { acciones.appendChild(boton("Descargar", "medio", b => informe(b, i.tipo, false), "descargar")); acciones.appendChild(boton("Enviar por correo", "blanco medio", b => informe(b, i.tipo, true), "correo")); }
       rejilla.appendChild(el("div", { class: "informe" + (i.destacado ? " destacado" : "") }, [el("div", { class: "cab-informe" }, [circulo(i.icono, i.destacado ? "aviso" : "neutro"), el("h3", { text: i.titulo })]), el("p", { text: texto }), acciones]));
     });
+    conGanchos("informes", g => g(rejilla, { periodo: IF, repintar: repintar }));
     cont.appendChild(rejilla);
     cont.appendChild(el("p", { class: "peq", style: "margin-top:14px", text: "Los informes por correo llegan a tu dirección de administración. El periodo, la persona y el formato de arriba se aplican a todos." }));
   }
@@ -1408,10 +1424,13 @@
     if (params && params[0]) { OF.sub = params[0]; history.replaceState(null, "", "#organizacion/" + OF.sub); }
     cont.innerHTML = "";
     cont.appendChild(cabecera("Organización", "Centros, horarios, festivos, tipos de ausencia, ajustes y accesos."));
-    cont.appendChild(subpestanas([["centros", "Centros y departamentos"], ["horarios", "Horarios"], ["festivos", "Festivos"], ["tipos", "Tipos de ausencia"], ["ajustes", "Ajustes"], ["accesos", "Accesos"], ["empresa", "Empresa y seguridad"]], OF.sub, s => { OF.sub = s; history.replaceState(null, "", "#organizacion/" + s); pintarOrganizacion(cont, true); }));
+    const extraOrg = []; conGanchos("organizacion", g => { const x = g(); if (x) [].concat(x).forEach(p => extraOrg.push(p)); });
+    cont.appendChild(subpestanas([["centros", "Centros y departamentos"], ["horarios", "Horarios"], ["festivos", "Festivos"], ["tipos", "Tipos de ausencia"]].concat(extraOrg.map(p => [p.id, p.texto])).concat([["ajustes", "Ajustes"], ["accesos", "Accesos"], ["empresa", "Empresa y seguridad"]]), OF.sub, s => { OF.sub = s; history.replaceState(null, "", "#organizacion/" + s); pintarOrganizacion(cont, true); }));
     const caja = el("div"); cont.appendChild(caja);
     if (!S.org) { cargandoEn(caja, "Cargando la organización"); cargarOrg().then(() => pintarOrganizacion(cont, true)).catch(e => { caja.innerHTML = ""; P.toast(e.message, 7000); }); return; }
-    ({ centros: pintarCentros, horarios: pintarHorarios, festivos: pintarFestivos, tipos: pintarTipos, ajustes: pintarAjustes, accesos: pintarAccesos, empresa: pintarEmpresa }[OF.sub] || pintarCentros)(caja);
+    const pinOrg = { centros: pintarCentros, horarios: pintarHorarios, festivos: pintarFestivos, tipos: pintarTipos, ajustes: pintarAjustes, accesos: pintarAccesos, empresa: pintarEmpresa };
+    extraOrg.forEach(p => { pinOrg[p.id] = p.pintar; });
+    (pinOrg[OF.sub] || pintarCentros)(caja);
   }
   function filaPulsable(celdas, abrir, etiqueta) {
     const tr = fila(celdas, { class: "pulsable", tabindex: "0", role: "button", "aria-label": etiqueta });
@@ -1616,6 +1635,7 @@
   }
 
   // Tipos de ausencia
+  const CLASES_NOMINA = [["VACACIONES", "Vacaciones"], ["IT_COMUN", "IT por enfermedad común"], ["IT_ACCIDENTE", "IT por accidente de trabajo"], ["NACIMIENTO", "Nacimiento y cuidado de menor"], ["PERMISO_RETRIBUIDO", "Permiso retribuido"], ["PERMISO_NO_RETRIBUIDO", "Permiso no retribuido"], ["COMPENSACION", "Compensación de horas"], ["OTRO", "Otra"]];
   const PROPS_TIPO = [["validacion", "Necesita aprobación", "La persona lo solicita y administración lo aprueba o rechaza."], ["descuentaVacaciones", "Descuenta vacaciones", "Resta días del saldo de vacaciones."], ["retribuido", "Retribuido", "Se cobra."], ["cubre", "Cuenta como trabajado", "Las horas previstas de esos días se dan por cubiertas en el saldo."], ["porHoras", "Puede ser por horas", "Permite indicar hora de inicio y fin."], ["justificante", "Pide justificante", "La persona debe adjuntar un documento."], ["activo", "Activo", "Si se desactiva, deja de poder elegirse."]];
   function pintarTipos(caja) {
     const si = v => v ? chip("Sí", "ok") : el("span", { class: "peq", text: "No" });
@@ -1628,7 +1648,7 @@
     caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Tipos de ausencia", ayuda("Vacaciones, permisos, bajas... Cada tipo decide si necesita aprobación, si descuenta vacaciones y si cuenta como horas trabajadas.")]), boton("Nuevo tipo", "medio", () => abrirTipo(null), "mas")]), el("div", { class: "tabla-scroll" }, [tb])]));
   }
   function abrirTipo(t) {
-    const nuevo = !t; t = t || { nombre: "", color: "#6B6466", validacion: true, descuentaVacaciones: false, retribuido: true, cubre: true, porHoras: false, justificante: false, activo: true, diasReferencia: "" };
+    const nuevo = !t; t = t || { nombre: "", color: "#6B6466", validacion: true, descuentaVacaciones: false, retribuido: true, cubre: true, porHoras: false, justificante: false, activo: true, diasReferencia: "", claseGuardada: "", codigoNomina: "" };
     cajon.abrir({ titulo: nuevo ? "Nuevo tipo de ausencia" : t.nombre, sub: "Tipo de ausencia", icono: "ausencias", claseIcono: "azul", pintar: cu => {
       const fN = entrada("text", t.nombre || ""), fC = entrada("color", t.color || "#6B6466"), fD = entrada("number", t.diasReferencia === undefined ? "" : t.diasReferencia, { placeholder: "Opcional", min: "0" });
       const chks = {};
@@ -1636,9 +1656,12 @@
       cu.appendChild(err);
       cu.appendChild(el("div", { class: "tres" }, [campo("Nombre *", fN), campo("Color", fC), campo("Días de referencia", fD, "Orientativo, por ejemplo 15 para matrimonio.")]));
       cu.appendChild(el("h3", { text: "Cómo funciona" }));
+      const sClase = selector(CLASES_NOMINA, t.claseGuardada || "", "Deducir de lo de arriba" + (t.clase ? " (ahora: " + (CLASES_NOMINA.find(c => c[0] === t.clase) || ["", t.clase])[1].toLowerCase() + ")" : "")), fCod = entrada("text", t.codigoNomina || "", { placeholder: "El de la gestoría", maxlength: "12" });
       PROPS_TIPO.forEach(p => { if (p[0] === "activo" && nuevo) return; const c = el("input", { type: "checkbox" }); c.checked = !!t[p[0]]; chks[p[0]] = c; cu.appendChild(el("label", { class: "chk bloque" }, [c, el("span", {}, [el("strong", { text: p[1] }), el("span", { class: "peq", text: p[2] })])])); });
+      cu.appendChild(el("h3", { text: "Para nóminas" }));
+      cu.appendChild(el("div", { class: "dos" }, [campo("Clase para nóminas", sClase, "Si quieres separar el accidente de trabajo de la enfermedad común, crea un tipo propio con la clase «IT por accidente de trabajo»."), campo("Código en el programa de nóminas", fCod, "Opcional. Lo facilita la gestoría.")]));
       cajon.pie([boton("Cancelar", "secundario", () => cajon.cerrar()), boton(nuevo ? "Crear el tipo" : "Guardar", "", async b => {
-        const x = { id: t.id || "", nombre: fN.value.trim(), color: fC.value, diasReferencia: fD.value };
+        const x = { id: t.id || "", nombre: fN.value.trim(), color: fC.value, diasReferencia: fD.value, clase: sClase.value, codigoNomina: fCod.value.trim() };
         PROPS_TIPO.forEach(p => { x[p[0]] = chks[p[0]] ? chks[p[0]].checked : !!t[p[0]]; });
         if (nuevo) x.activo = true;
         if (!x.nombre) { err.textContent = "Escribe el nombre."; err.classList.remove("oculto"); return; }
@@ -1793,9 +1816,10 @@
     menuEmergente(btn, [
       { texto: activos ? "Quitar los avisos de este dispositivo" : "Recibir avisos en este dispositivo", icono: "movil", fn: () => cambiarAvisos(activos) },
       { texto: "Administración clásica", icono: "tabla", href: "admin.html?clasico=1" },
-      { texto: "Guía de administración", icono: "ayuda", href: "guia-administracion.html" },
+      { texto: "Guía de administración", icono: "ayuda", href: "guia-administracion.html" }
+    ].concat((() => { const x = []; conGanchos("menuSesion", g => { const r = g(); if (r) [].concat(r).forEach(i => x.push(i)); }); return x; })()).concat([
       "-", { texto: "Salir", icono: "salir", clase: "peligro", fn: salir }
-    ], S.email || "Sesión de administración");
+    ]), S.email || "Sesión de administración");
   }
   async function cambiarAvisos(activos) {
     try {
@@ -1824,5 +1848,13 @@
     await reanudar();
   });
 
-  window.PanelAdmin = { S, api, llamar, ir, cajon, dialogo, menuEmergente, recargar };
+  window.PanelAdmin = {
+    S, api, llamar, ir, cajon, dialogo, menuEmergente, recargar,
+    ui: { boton, chip, ico, circulo, avatar, ayuda, campo, entrada, selector, tabla, fila, vacia, vacio, cargandoEn, celdaPersona, navMes, cabecera, itemBandeja, subpestanas, descargar, descargarTexto, barraDia, escalaDia, textoFechas, nombreCompleto },
+    datos: { trabajadores, trabajadorPorId, activos, filtros, nombreCentro, nombreDep, global, conCache, cacheBorrar },
+    fechas: { hoyK, mesK, mesAnterior, mesSiguiente, sumarDias, finMesK, mesTexto, fechaK, diaLargo },
+    acciones: { abrirFicha, abrirAusenciaNueva, abrirFichajeManual, resolverAusencia, anularAusencia, resolverSolicitud, trasCambioPendientes },
+    ganchos: GANCHOS,
+    registrarVista: (nombre, fn) => { VISTAS[nombre] = fn; }
+  };
 })();

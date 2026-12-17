@@ -6,7 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Fichar · Probikes Morón</title>
   <link rel="icon" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
+  <script src="marcas.js?v=2"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#140609">
   <link rel="apple-touch-icon" href="assets/icono-192.png">
@@ -92,18 +93,38 @@
         <label class="check"><input type="checkbox" id="f-mes-todos"><span>Ver todos los días del mes (también libres, festivos y ausencias)</span></label>
         <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Día</th><th>Horario</th><th>Entrada</th><th>Salida</th><th>Pausas</th><th class="num">Trabajado</th><th class="num" id="f-col-saldo">Saldo</th><th></th></tr></thead><tbody id="f-mes-tabla"></tbody></table></div>
         <p class="peq" id="f-mes-total"></p>
-        <p class="peq">Este registro se conserva cuatro años y está a tu disposición. Si detectas un error, pide la corrección en un plazo de 48 horas: quedará anotada con su motivo y el registro original se conserva.</p>
+        <p class="peq">Este registro se conserva cuatro años y está a tu disposición. Si detectas un error, propón la corrección desde «Corregir fichajes»: quedará anotada con su motivo y el registro original se conserva.</p>
       </div>
 
-      <div class="tarjeta">
-        <h2>Solicitar una corrección</h2>
-        <p class="peq">Si olvidaste fichar o registraste algo por error, explícalo aquí. Administración recibe tu solicitud por email y tú recibes un acuse.</p>
+      <div class="tarjeta" id="cal-caja">
+        <h2>Mi calendario</h2>
+        <p class="peq">El mes elegido arriba. Pulsa un día para ver el detalle, pedir una ausencia o corregir tus fichajes.</p>
+        <div class="cal-mes" id="cal-rejilla" role="grid" aria-label="Calendario del mes"></div>
+        <div class="cal-leyenda peq" id="cal-leyenda"></div>
+        <div class="cal-dia oculto" id="cal-dia" aria-live="polite"></div>
+      </div>
+
+      <div class="tarjeta" id="corr-caja">
+        <h2>Corregir fichajes</h2>
+        <p class="peq">Si olvidaste fichar o una hora no es correcta, propón el cambio aquí. Administración lo valida y el registro original se conserva junto a la corrección.</p>
         <div class="fila">
           <div class="campo"><label for="c-fecha">Día</label><input type="date" id="c-fecha"></div>
+          <div class="campo" style="align-self:flex-end"><button class="btn secundario" id="btn-corr-cargar" type="button">Ver los fichajes de ese día</button></div>
         </div>
-        <div class="campo"><label for="c-texto">Qué hay que corregir</label><textarea id="c-texto" maxlength="500" placeholder="Por ejemplo: entré a las 9:00 y no lo registré."></textarea></div>
-        <div id="c-error" class="aviso-caja error oculto" role="alert"></div>
-        <button class="btn secundario" id="btn-corregir">Enviar solicitud</button>
+        <div id="corr-editor"></div>
+        <div id="corr-error" class="aviso-caja error oculto" role="alert"></div>
+        <details class="corr-otro">
+          <summary class="peq">Otro problema con mi registro</summary>
+          <p class="peq">Si no se arregla cambiando horas, explícalo aquí. Administración recibe tu solicitud por email y tú recibes un acuse.</p>
+          <div class="campo"><label for="c-texto">Qué hay que corregir</label><textarea id="c-texto" maxlength="500" placeholder="Por ejemplo: ese día estuve en una feria fuera de la tienda."></textarea></div>
+          <div id="c-error" class="aviso-caja error oculto" role="alert"></div>
+          <button class="btn secundario" id="btn-corregir">Enviar solicitud</button>
+        </details>
+      </div>
+
+      <div class="tarjeta" id="sol-caja">
+        <h2>Mis solicitudes</h2>
+        <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Día</th><th>Qué pediste</th><th>Estado</th></tr></thead><tbody id="sol-lista"></tbody></table></div>
       </div>
 
       <div class="tarjeta" id="aus-caja">
@@ -154,9 +175,9 @@
 
   <footer class="pie"><a href="privacidad.html">Información sobre protección de datos</a></footer>
 
-  <script src="config.js?v=7"></script>
-  <script src="common.js?v=4"></script>
-  <script src="jornada.js?v=6"></script>
+  <script src="config.js?v=8"></script>
+  <script src="common.js?v=6"></script>
+  <script src="jornada.js?v=7"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>

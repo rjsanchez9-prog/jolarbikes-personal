@@ -493,3 +493,70 @@ dialog.dialogo .botones { display: flex; gap: 10px; justify-content: flex-end; m
 @media print {
   .conta-nav, .lateral .grupo-sub { display: none !important; }
 }
+
+/* 2.4.0 · Calendario del equipo agrupado, cobertura, solapes y correcciones de fichajes */
+.cab-tarjeta .acciones-cab { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cab-tarjeta .acciones-cab select { max-width: 230px; }
+.calendario-equipo tr.grupo-cab th { text-align: left; background: var(--crema); padding: 6px 10px; font-size: 0.8rem; position: sticky; left: 0; }
+.calendario-equipo td.libre { background: repeating-linear-gradient(0deg, var(--fondo) 0 100%); color: var(--gris); }
+.calendario-equipo td.fuera { background: var(--gris-claro); }
+.calendario-equipo td.vacia-pulsable { cursor: pointer; }
+.calendario-equipo td.vacia-pulsable:hover { background: var(--ok-fondo); }
+.calendario-equipo td.vacia-pulsable:focus-visible, .calendario-equipo td.marca:focus-visible { outline: 2px solid var(--naranja); outline-offset: -2px; }
+.calendario-equipo tr.fila-cobertura td { font-weight: 700; color: var(--gris); border-top: 1px solid var(--gris-claro); background: var(--blanco); }
+.calendario-equipo tr.fila-cobertura td.alerta { background: #FCE3CF; color: #8A3D00; }
+.muestra.libre { background: var(--fondo); border: 1px solid var(--gris-claro); }
+.muestra.rayada { background: repeating-linear-gradient(45deg, #9FB8D6 0 3px, #fff 3px 6px); }
+.muestra.alerta { background: #FCE3CF; border: 1px solid #E8731B; }
+.aviso-solapes { margin: 0 18px 12px; padding: 10px 14px; border-radius: 10px; background: #FFF1E6; border-left: 4px solid var(--naranja); font-size: 0.86rem; }
+.aviso-solapes summary { cursor: pointer; font-weight: 700; }
+.aviso-solapes ul { margin: 8px 0 0; padding-left: 18px; }
+.comparacion { display: grid; gap: 4px; margin: 6px 0 2px; max-width: 520px; }
+.comp-fila { display: grid; grid-template-columns: 74px 1fr 68px; gap: 8px; align-items: center; font-size: 0.78rem; }
+.comp-fila .comp-et { color: var(--gris); }
+.comp-fila .comp-min { text-align: right; font-weight: 700; }
+.comparacion .lt-ahora { display: none; }
+
+/* 2.4.0 · Nóminas */
+.lista-avisos { margin: 6px 0 0; padding-left: 18px; font-size: 0.84rem; }
+.lista-avisos li { margin: 2px 0; }
+.fichero-a3 { background: var(--fondo); border-radius: 10px; padding: 10px 12px; font-size: 0.74rem; overflow-x: auto; white-space: pre; line-height: 1.6; }
+.fichero-a3 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+/* 2.4.0 · Clientes y asistente de alta */
+.rejilla-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.rejilla-datos.capacidad.aviso .mes-dato:first-child { background: var(--aviso-fondo); }
+.pasos-alta { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0 0 14px; counter-reset: none; }
+.pasos-alta li { display: flex; align-items: center; gap: 6px; padding: 6px 10px 6px 6px; border-radius: 999px; background: var(--fondo); font-size: 0.8rem; color: var(--gris); }
+.pasos-alta li .num { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: #fff; font-weight: 800; font-size: 0.74rem; }
+.pasos-alta li.hecho { color: var(--tinta); }
+.pasos-alta li.hecho .num { background: var(--ok-fondo, #E6F4EA); color: var(--ok); }
+.pasos-alta li.actual { background: var(--rojo); color: #fff; font-weight: 700; }
+.pasos-alta li.actual .num { color: var(--rojo); }
+.pasos-alta li.pulsable { cursor: pointer; }
+.pasos-alta li.pulsable:focus-visible { outline: 3px solid var(--naranja); outline-offset: 2px; }
+.paso-alta .cuerpo-paso { padding: 0 18px 8px; }
+.paso-alta .cuerpo-paso h3 { margin: 16px 0 6px; font-size: 0.95rem; }
+.paso-alta .pie-paso { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 12px 18px 16px; border-top: 1px solid var(--gris-claro); }
+.resumen-alta { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 10px; font-size: 0.9rem; }
+.resumen-alta dt { color: var(--gris); }
+.resumen-alta dd { margin: 0; font-weight: 600; }
+.fila-color { display: flex; gap: 8px; align-items: center; }
+.fila-color input[type="color"] { width: 48px; height: 38px; padding: 2px; border-radius: 8px; }
+.vista-marca { display: grid; grid-template-columns: 170px 1fr; border-radius: 12px; overflow: hidden; border: 1px solid var(--gris-claro); max-width: 520px; margin: 8px 0; }
+.vm-lateral { background: var(--negro); color: #fff; padding: 12px 8px; display: grid; gap: 4px; align-content: start; }
+.vm-logo { padding: 4px 8px 10px; min-height: 42px; }
+.vm-logo img { max-height: 40px; max-width: 140px; background: #fff; border-radius: 6px; padding: 3px; }
+.vm-item { padding: 7px 10px; border-radius: 8px; font-size: 0.82rem; color: rgba(255, 255, 255, 0.8); }
+.vm-item.activa { color: #fff; box-shadow: inset 3px 0 0 var(--rojo); background: rgba(255, 255, 255, 0.08); }
+.vm-cuerpo { background: var(--fondo); padding: 14px; display: grid; gap: 8px; align-content: start; justify-items: start; }
+.vm-titulo { font-weight: 800; font-size: 1.1rem; }
+.lista-comprobacion { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 6px; }
+.lista-comprobacion li { display: flex; gap: 8px; align-items: flex-start; font-size: 0.88rem; }
+.lista-comprobacion li.ok .ico { color: var(--ok); }
+.lista-comprobacion li.falta .ico { color: var(--error); }
+.hoja-entrega { background: var(--fondo); border-radius: 10px; padding: 10px 12px; font-size: 0.8rem; white-space: pre-wrap; word-break: break-all; }
+tr.fila-error td { background: #FFF6F5; }
+.opciones-horario { display: grid; gap: 6px; margin: 8px 0; }
+.lateral .logo img.marca-logo-empresa { height: 42px; width: auto; max-width: 180px; background: #fff; border-radius: 8px; padding: 4px; object-fit: contain; }
+@media (max-width: 640px) { .vista-marca { grid-template-columns: 1fr; } .pasos-alta li .txt { display: none; } .pasos-alta li.actual .txt { display: inline; } }

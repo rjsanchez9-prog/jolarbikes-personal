@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Panel de administración · Portal del personal</title>
   <link rel="icon" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=5">
-  <link rel="stylesheet" href="panel.css?v=6">
-  <script src="marcas.js?v=1"></script>
+  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="panel.css?v=7">
+  <script src="marcas.js?v=2"></script>
 </head>
 <body class="panel">
   <!-- Iconos de línea propios (SVG), sin librerías externas -->
@@ -62,6 +62,8 @@
       <symbol id="i-porcentaje" viewBox="0 0 24 24"><path d="M18 6 6 18"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></symbol>
       <symbol id="i-chispa" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></symbol>
       <symbol id="i-paquete" viewBox="0 0 24 24"><path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5 12 11.5l8.5-4M12 11.5v9"/></symbol>
+      <symbol id="i-nomina" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/><path d="M15.5 15.5h1.5a1 1 0 0 1 0 2h-1a1 1 0 0 0 0 2h1.5"/></symbol>
+      <symbol id="i-cliente" viewBox="0 0 24 24"><path d="M4 20V8.5L12 4l8 4.5V20"/><path d="M9 20v-5h6v5"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></symbol>
       <symbol id="i-archivo" viewBox="0 0 24 24"><path d="M4 6.5a1.5 1.5 0 0 1 1.5-1.5H10l2 2h6.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/></symbol>
     </defs>
   </svg>
@@ -117,6 +119,7 @@
         </div>
       </nav>
       <nav class="pie-menu" aria-label="Otros">
+        <a href="#clientes" data-vista="clientes" id="menu-clientes" class="oculto"><svg class="ico"><use href="#i-cliente"/></svg><span class="texto">Clientes</span></a>
         <a href="#organizacion" data-vista="organizacion" id="menu-org"><svg class="ico"><use href="#i-organizacion"/></svg><span class="texto">Organización</span></a>
         <button type="button" id="btn-salir"><svg class="ico"><use href="#i-salir"/></svg><span class="texto">Salir</span></button>
         <div class="version" id="version"></div>
@@ -151,6 +154,7 @@
         <section class="vista" id="v-informes" data-vista="informes" aria-label="Informes"></section>
         <section class="vista" id="v-organizacion" data-vista="organizacion" aria-label="Organización"></section>
         <section class="vista" id="v-contabilidad" data-vista="contabilidad" aria-label="Contabilidad"></section>
+        <section class="vista" id="v-clientes" data-vista="clientes" aria-label="Clientes"></section>
       </main>
     </div>
   </div>
@@ -176,12 +180,16 @@
   </dialog>
 
   <script src="vendor/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
-  <script src="config.js?v=7"></script>
-  <script src="panel-demo.js?v=4"></script>
-  <script src="panel-demo-bikephy.js?v=2"></script>
-  <script src="common.js?v=5"></script>
+  <script src="config.js?v=8"></script>
+  <script src="panel-demo.js?v=5"></script>
+  <script src="panel-demo-bikephy.js?v=3"></script>
+  <script src="panel-demo-24.js?v=1"></script>
+  <script src="common.js?v=6"></script>
   <script src="extraccion.js?v=5"></script>
-  <script src="panel.js?v=8"></script>
-  <script src="panel-contabilidad.js?v=6"></script>
+  <script src="panel.js?v=9"></script>
+  <script src="panel-contabilidad.js?v=7"></script>
+  <script src="panel-ausencias.js?v=1"></script>
+  <script src="panel-nominas.js?v=1"></script>
+  <script src="panel-clientes.js?v=1"></script>
 </body>
 </html>

@@ -344,3 +344,43 @@ details > summary.btn { display: inline-flex; }
   .no-imprimir, .subpestanas, #filtros-org { display: none !important; }
   .tabla.plan td.celda { border-left-width: 2px; }
 }
+
+/* 2.4.0 · Mi calendario y corrección de fichajes (página de fichar) */
+.cal-mes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+.cal-cab { text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--gris); padding: 2px 0; }
+.cal-celda { position: relative; min-height: 64px; border: 1px solid var(--gris-claro); border-radius: 8px; background: var(--blanco); padding: 4px 5px; text-align: left; font: inherit; color: var(--tinta); cursor: pointer; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+.cal-celda:focus-visible { outline: 3px solid var(--rojo); outline-offset: 1px; }
+.cal-celda .n { font-weight: 800; font-size: 0.9rem; }
+.cal-celda .t { font-size: 0.66rem; line-height: 1.2; color: var(--gris); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cal-celda .marcas { position: absolute; right: 4px; top: 5px; display: flex; gap: 3px; }
+.cal-celda.libre { background: var(--fondo); }
+.cal-celda.festivo { background: var(--aviso-fondo); }
+.cal-celda.ausencia { background: color-mix(in srgb, var(--c, #6B6466) 22%, white); border-color: var(--c, #6B6466); }
+.cal-celda.solicitada { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c, #6B6466) 18%, white) 0 6px, white 6px 12px); border-style: dashed; border-color: var(--c, #6B6466); }
+.cal-celda.hoy { box-shadow: inset 0 0 0 2px var(--rojo); }
+.cal-celda.futura .n { color: var(--gris); }
+.punto { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.punto.fichado, .muestra.fichado { background: var(--ok); }
+.punto.incidencia, .muestra.incidencia { background: var(--error); }
+.punto.equipo, .muestra.equipo { background: var(--naranja); }
+.cal-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; }
+.cal-leyenda > span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-leyenda .muestra { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--gris-claro); display: inline-block; }
+.cal-leyenda .muestra.fichado, .cal-leyenda .muestra.incidencia, .cal-leyenda .muestra.equipo { border-radius: 50%; width: 10px; height: 10px; border: 0; }
+.muestra.ausencia { background: color-mix(in srgb, #2E86DE 22%, white); border-color: #2E86DE; }
+.muestra.solicitada { background: repeating-linear-gradient(135deg, #d9e6f5 0 3px, white 3px 6px); border-style: dashed; }
+.muestra.festivo { background: var(--aviso-fondo); }
+.muestra.libre { background: var(--fondo); }
+.cal-dia { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--crema); }
+.cal-dia h3 { margin: 0 0 6px; font-size: 1rem; }
+.cal-datos { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 10px; font-size: 0.9rem; }
+.cal-datos dt { color: var(--gris); }
+.cal-datos dd { margin: 0; }
+#corr-editor input[type=time] { max-width: 130px; }
+#corr-editor tr.nueva td { background: var(--ok-fondo); }
+.corr-otro { margin-top: 14px; }
+.corr-otro summary { cursor: pointer; font-weight: 700; }
+@media (max-width: 420px) { .cal-celda { min-height: 52px; padding: 3px; } .cal-celda .t { display: none; } }
+
+/* 2.4.0 · Logo de la empresa del enlace (marca guardada en el servidor) */
+img.marca-logo-empresa { height: 42px; width: auto; max-width: 200px; object-fit: contain; }
