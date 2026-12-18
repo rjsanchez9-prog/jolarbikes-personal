@@ -19,8 +19,8 @@
 
   function arrancar() {
     const A = PA(); if (!A || !A.ganchos) return;
-    A.ganchos.informes.push(tarjetaInformes);
-    A.ganchos.organizacion.push(() => A.datos.global() ? { id: "nominas", texto: "Nóminas", pintar: pintarOrganizacion } : null);
+    A.ganchos.informes.push((...x) => A.datos.tiene("NOMINAS") ? tarjetaInformes(...x) : null);
+    A.ganchos.organizacion.push(() => A.datos.global() && A.datos.tiene("NOMINAS") ? { id: "nominas", texto: "Nóminas", pintar: pintarOrganizacion } : null);
   }
 
   // ---------- Informes ----------

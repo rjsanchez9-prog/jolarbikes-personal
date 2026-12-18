@@ -3,8 +3,8 @@
    al servidor (script.google.com) nunca se guardan: siempre van a la red.
    Avisos: el servidor manda un aviso sin contenido; aquí se pide el texto al portal con la clave de
    este dispositivo y se muestra. Ningún dato personal pasa por el servicio de avisos del navegador. */
-const CACHE = "portal-v2.6.0-r3";
-const BASE = ["jornada.html", "styles.css?v=9", "marcas.js?v=3", "config.js?v=10", "common.js?v=9", "jornada.js?v=8", "assets/logo-oscuro.png?v=2", "assets/favicon.png", "assets/icono-192.png"];
+const CACHE = "portal-v2.6.0-r4";
+const BASE = ["jornada.html", "styles.css?v=10", "marcas.js?v=3", "config.js?v=10", "common.js?v=9", "jornada.js?v=9", "assets/logo-oscuro.png?v=2", "assets/favicon.png", "assets/icono-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "portal-avisos").map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

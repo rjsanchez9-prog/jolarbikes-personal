@@ -24,8 +24,10 @@
       $("#pin").value = "";
       pintar(r);
       mostrar("p-fichar");
-      cargarAusencias(); cargarCalendario(); cargarSolicitudes();
-      if (r.extras && r.extras.intercambios) cargarIntercambios(); else $("#int-caja").classList.add("oculto");
+      if (tiene("AUSENCIAS")) cargarAusencias();
+      cargarCalendario();
+      if (tiene("FICHAJE")) cargarSolicitudes();
+      if (tiene("FICHAJE") && r.extras && r.extras.intercambios) cargarIntercambios(); else $("#int-caja").classList.add("oculto");
     } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
     P.ocupado(btn, false);
   }
@@ -63,7 +65,15 @@
     return total;
   }
 
+  // 2.6.0: solo lo que la empresa tiene contratado (sin lista, todo).
+  function tiene(m) { return !Array.isArray(estado.modulos) || estado.modulos.includes(m); }
+  function aplicarModulos() {
+    ["fichar-caja", "hoy-caja", "mes-caja", "corr-caja", "sol-caja", "conf-caja", "f-proximos-caja"].forEach(id => { const n = document.getElementById(id); if (n) n.classList.toggle("sin-modulo", !tiene("FICHAJE")); });
+    const a = document.getElementById("aus-caja"); if (a) a.classList.toggle("sin-modulo", !tiene("AUSENCIAS"));
+  }
   function pintar(r) {
+    if (Array.isArray(r.modulos)) estado.modulos = r.modulos;
+    aplicarModulos();
     estado.hoy = r.hoy || [];
     estado.mes = r.mes || null;
     estado.extras = r.extras || {};

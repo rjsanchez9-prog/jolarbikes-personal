@@ -397,3 +397,6 @@ img.marca-logo-empresa { height: 42px; width: auto; max-width: 200px; object-fit
 .pack-modulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; background: var(--blanco); border-radius: 10px; }
 .pack-etiqueta { font-weight: 600; margin-top: 4px; }
 .btn.mini { padding: 4px 10px; font-size: .85em; min-height: 0; }
+
+/* 2.6.0: apartados no contratados */
+.sin-modulo { display: none !important; }

@@ -13,7 +13,7 @@
   function arrancar() {
     const A = PA(); if (!A || !A.ganchos) return;
     A.ganchos.ausencias.push(pintarCalendario);
-    A.ganchos.pendientesJornada.push(itemsCorrecciones);
+    A.ganchos.pendientesJornada.push(o => A.datos.tiene("FICHAJE") ? itemsCorrecciones(o) : []);
   }
 
   // ---------- Calendario del equipo ----------

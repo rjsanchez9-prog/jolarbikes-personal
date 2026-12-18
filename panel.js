@@ -200,6 +200,7 @@
     document.title = (S.empresa.nombreComercial || "Panel") + " · Panel de administración";
     $("#a-quien").textContent = S.email || "Administración"; $("#a-avatar").textContent = iniciales(S.email.split("@")[0].replace(/[._-]/g, " ")) || "A";
     $("#menu-org").classList.toggle("oculto", !global());
+    aplicarModulos();
     $("#version").textContent = "Portal del personal v" + (C.VERSION || "") + (DEMO ? " · demostración" : "") + (C.ENTORNO === "PRUEBAS" ? " · pruebas" : "");
     pintarFiltros();
     await recargar();
@@ -223,7 +224,7 @@
     cacheBorrar();
     if (btn) P.ocupado(btn, true, "");
     try {
-      const [r, p] = await Promise.all([api("adminResumen"), api("adminPresencia", filtros()).catch(() => null)]);
+      const [r, p] = await Promise.all([api("adminResumen"), tiene("FICHAJE") || tiene("AUSENCIAS") ? api("adminPresencia", filtros()).catch(() => null) : null]);
       S.resumen = r; S.presencia = p;
       if (r && r.catalogo) S.catalogo = r.catalogo;
       if (!S.org) { try { S.org = await api("adminOrganizacion"); pintarFiltros(); } catch (e) {} }
@@ -252,7 +253,9 @@
   // ---------- Números pendientes en el menú ----------
   function pendientesTotales() {
     const p = (S.presencia && S.presencia.pendientes) || {};
-    const firmas = (S.resumen && S.resumen.pendientesEmpresa || []).length;
+    const firmas = tiene("FIRMAS") ? (S.resumen && S.resumen.pendientesEmpresa || []).length : 0;
+    const fi = tiene("FICHAJE") ? 1 : 0, au = tiene("AUSENCIAS") ? 1 : 0;
+    p.solicitudes = fi * (p.solicitudes || 0); p.intercambios = fi * (p.intercambios || 0); p.incidencias = fi * (p.incidencias || 0); p.ausencias = au * (p.ausencias || 0);
     return { solicitudes: p.solicitudes || 0, ausencias: p.ausencias || 0, intercambios: p.intercambios || 0, incidencias: p.incidencias || 0, firmas: firmas, total: (p.solicitudes || 0) + (p.ausencias || 0) + (p.intercambios || 0) + (p.incidencias || 0) + firmas };
   }
   function insignia(nombre, n) { $$("[data-insignia='" + nombre + "']").forEach(x => { x.textContent = n || ""; x.classList.toggle("vacia", !n); }); }
@@ -265,12 +268,21 @@
   }
 
   // ---------- Navegación ----------
+  // 2.6.0: cada cliente ve solo los módulos que tiene contratados.
+  const VISTA_MODULOS = { hoy: ["FICHAJE"], jornada: ["FICHAJE"], ausencias: ["AUSENCIAS"], documentos: ["FIRMAS"], informes: ["FICHAJE", "AUSENCIAS"], contabilidad: ["CONTABILIDAD"] };
+  function tiene(m) { const l = S.empresa && S.empresa.modulos; return !Array.isArray(l) || l.includes(m); }
+  function vistaPermitida(v) { const n = VISTA_MODULOS[v]; return !n || n.some(tiene); }
+  function aplicarModulos() {
+    $$("#menu a[data-vista], nav.pie-menu a[data-vista]").forEach(a => a.classList.toggle("sin-modulo", !vistaPermitida(a.dataset.vista)));
+    const g = $("#grupo-conta"); if (g) g.classList.toggle("sin-modulo", !tiene("CONTABILIDAD"));
+  }
   function ir(vista, sub) { location.hash = "#" + vista + (sub ? "/" + sub : ""); }
   function enrutar() {
     if (!S.sesion) return;
     const h = location.hash.replace(/^#/, "").split("/");
     const vista = $("#v-" + h[0]) ? h[0] : "inicio";
     if (vista === "organizacion" && !global()) { ir("inicio"); return; }
+    if (!vistaPermitida(vista)) { ir("inicio"); return; }
     cerrarMenu();
     $$("#menu a, nav.pie-menu a").forEach(a => { const act = a.dataset.vista === vista; a.classList.toggle("activa", act); if (act) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $$(".vista").forEach(v => v.classList.toggle("activa", v.dataset.vista === vista));
@@ -342,33 +354,35 @@
   function pintarInicio(cont) {
     cont.innerHTML = "";
     const hoy = new Date();
-    cont.appendChild(cabecera("Buenos días", DIAS[(hoy.getDay() + 6) % 7] + " " + hoy.getDate() + " de " + MESES[hoy.getMonth()] + " de " + hoy.getFullYear(), [boton("Añadir fichaje", "blanco medio", () => abrirFichajeManual(), "reloj-mas"), boton("Registrar ausencia", "blanco medio", () => abrirAusenciaNueva(), "ausencias"), boton("Nueva persona", "medio", () => abrirFicha(null), "mas")]));
+    cont.appendChild(cabecera("Buenos días", DIAS[(hoy.getDay() + 6) % 7] + " " + hoy.getDate() + " de " + MESES[hoy.getMonth()] + " de " + hoy.getFullYear(), [tiene("FICHAJE") ? boton("Añadir fichaje", "blanco medio", () => abrirFichajeManual(), "reloj-mas") : null, tiene("AUSENCIAS") ? boton("Registrar ausencia", "blanco medio", () => abrirAusenciaNueva(), "ausencias") : null, boton("Nueva persona", "medio", () => abrirFicha(null), "mas")].filter(Boolean)));
     const kp = el("div", { class: "kpis-inicio" }); cont.appendChild(kp);
     const rej = el("div", { class: "inicio-rejilla" }); cont.appendChild(rej);
     const cBandeja = el("section", { class: "tarjeta", "aria-labelledby": "t-bandeja" }), cHoy = el("section", { class: "tarjeta", "aria-labelledby": "t-hoy" }), cSemana = el("section", { class: "tarjeta", "aria-labelledby": "t-semana" }), cMes = el("section", { class: "tarjeta", "aria-labelledby": "t-mes" });
-    rej.appendChild(cBandeja); rej.appendChild(cHoy); rej.appendChild(cSemana); rej.appendChild(cMes);
-    pintarKpis(kp); pintarHoyCompacto(cHoy);
-    cargarBandeja(cBandeja); cargarSemana(cSemana); cargarMes(cMes);
+    rej.appendChild(cBandeja);
+    if (tiene("FICHAJE")) { rej.appendChild(cHoy); rej.appendChild(cSemana); rej.appendChild(cMes); }
+    pintarKpis(kp);
+    cargarBandeja(cBandeja);
+    if (tiene("FICHAJE")) { pintarHoyCompacto(cHoy); cargarSemana(cSemana); cargarMes(cMes); }
   }
   function pintarKpis(kp) {
     const g = (S.presencia && S.presencia.grupos) || {}, p = pendientesTotales();
     kp.innerHTML = "";
-    [["#1E8E4E", "hoy", "hoy", g.TRABAJANDO || 0, "Trabajando ahora", g.EN_PAUSA ? g.EN_PAUSA + " en pausa" : ""],
-      ["#C1121F", "aviso", "hoy", g.NO_HA_LLEGADO || 0, "No han llegado", ""],
-      ["#2E86DE", "ausencias", "ausencias", g.AUSENTE || 0, "Ausentes hoy", ""],
+    [tiene("FICHAJE") && ["#1E8E4E", "hoy", "hoy", g.TRABAJANDO || 0, "Trabajando ahora", g.EN_PAUSA ? g.EN_PAUSA + " en pausa" : ""],
+      tiene("FICHAJE") && ["#C1121F", "aviso", "hoy", g.NO_HA_LLEGADO || 0, "No han llegado", ""],
+      tiene("AUSENCIAS") && ["#2E86DE", "ausencias", "ausencias", g.AUSENTE || 0, "Ausentes hoy", ""],
       ["#E8731B", "campana", "inicio", p.total - p.firmas, "Pendientes de atender", ""],
-      ["#B7791F", "firmar", "documentos/firma", p.firmas, "Firmas de empresa", ""]
-    ].forEach(k => kp.appendChild(el("a", { class: "kpi-tarjeta", href: "#" + k[2], style: "--c:" + k[0] }, [circulo(k[1]), el("div", {}, [el("div", { class: "cifra", text: String(k[3]) }), el("div", { class: "etiqueta", text: k[4] + (k[5] ? " · " + k[5] : "") })])])));
+      tiene("FIRMAS") && ["#B7791F", "firmar", "documentos/firma", p.firmas, "Firmas de empresa", ""]
+    ].filter(Boolean).forEach(k => kp.appendChild(el("a", { class: "kpi-tarjeta", href: "#" + k[2], style: "--c:" + k[0] }, [circulo(k[1]), el("div", {}, [el("div", { class: "cifra", text: String(k[3]) }), el("div", { class: "etiqueta", text: k[4] + (k[5] ? " · " + k[5] : "") })])])));
   }
   async function cargarBandeja(c) {
     c.innerHTML = ""; c.appendChild(el("div", { class: "cab-tarjeta" }, [el("h2", { id: "t-bandeja" }, ["Pendientes de atender", ayuda("Todo lo que espera una decisión: correcciones, ausencias, intercambios, firmas, avisos y meses por cerrar. Las acciones se hacen desde aquí mismo.")])]));
     const lista = el("div", { class: "lista-scroll" }); c.appendChild(lista); cargandoEn(lista, "Buscando pendientes");
     const mesAnt = mesAnterior(), desde7 = sumarDias(hoyK(), -7);
     const [sol, aus, inc, sal] = await Promise.all([
-      conCache("solicitudes", 60000, () => api("adminSolicitudes", { estado: "PENDIENTE" })).catch(() => null),
-      conCache("ausencias" + mesK() + claveF(), 60000, () => api("adminAusencias", Object.assign({ mes: mesK() }, filtros()), { timeoutMs: 90000 })).catch(() => null),
-      conCache("incidencias" + desde7 + claveF(), 60000, () => api("adminIncidencias", Object.assign({ desde: desde7, hasta: hoyK() }, filtros()), { timeoutMs: 120000 })).catch(() => null),
-      conCache("saldos" + mesAnt + claveF(), 120000, () => api("adminSaldos", Object.assign({ mes: mesAnt }, filtros()), { timeoutMs: 120000 })).catch(() => null)
+      tiene("FICHAJE") ? conCache("solicitudes", 60000, () => api("adminSolicitudes", { estado: "PENDIENTE" })).catch(() => null) : null,
+      tiene("AUSENCIAS") ? conCache("ausencias" + mesK() + claveF(), 60000, () => api("adminAusencias", Object.assign({ mes: mesK() }, filtros()), { timeoutMs: 90000 })).catch(() => null) : null,
+      tiene("FICHAJE") ? conCache("incidencias" + desde7 + claveF(), 60000, () => api("adminIncidencias", Object.assign({ desde: desde7, hasta: hoyK() }, filtros()), { timeoutMs: 120000 })).catch(() => null) : null,
+      tiene("FICHAJE") ? conCache("saldos" + mesAnt + claveF(), 120000, () => api("adminSaldos", Object.assign({ mes: mesAnt }, filtros()), { timeoutMs: 120000 })).catch(() => null) : null
     ]);
     const items = [];
     const recargarBandeja = () => cargarBandeja(c);
@@ -379,7 +393,7 @@
     (sol && sol.intercambios || []).filter(x => x.estado === "ACEPTADO").forEach(x => items.push({ fecha: x.creado || hoyK(), icono: "intercambio", clase: "azul", quien: x.solicitante + " y " + x.companero, que: "Se cambian el turno: " + P.diaCorto(x.diaSolicitante) + " por " + P.diaCorto(x.diaCompanero) + (x.motivo ? ". " + x.motivo : ""), acciones: [boton("Validar", "mini ok", b => validarIntercambio(x, true, b, despues), "check"), boton("Rechazar", "mini blanco", b => validarIntercambio(x, false, b, despues), "cerrar")] }));
     (aus && aus.pendientes || []).forEach(a => items.push({ fecha: a.creado || a.desde, icono: "ausencias", clase: "azul", quien: a.nombre, que: a.tipo + " " + textoFechas(a) + (a.nota ? ". " + a.nota : ""), acciones: [boton("Aprobar", "mini ok", b => resolverAusencia(a, "APROBADA", b, despues), "check"), boton("Rechazar", "mini blanco", b => resolverAusencia(a, "RECHAZADA", b, despues), "cerrar")] }));
     const porPersona = {};
-    (S.resumen && S.resumen.pendientesEmpresa || []).forEach(p => { (porPersona[p.nombre] = porPersona[p.nombre] || []).push(p); });
+    (tiene("FIRMAS") && S.resumen && S.resumen.pendientesEmpresa || []).forEach(p => { (porPersona[p.nombre] = porPersona[p.nombre] || []).push(p); });
     Object.keys(porPersona).forEach(n => { const l = porPersona[n]; items.push({ fecha: l[0].fecha, icono: "firmar", clase: "error", quien: n, que: l.length === 1 ? "Ha firmado «" + l[0].titulo + "». Falta la firma de la empresa." : l.length + " documentos firmados esperan la firma de la empresa.", acciones: [boton("Firmar", "mini", () => abrirFirmaEmpresa(l.map(x => x.firmaId)), "firmar")] }); });
     (inc && inc.incidencias || []).filter(i => !i.revisada).forEach(i => items.push({ fecha: i.dia, icono: "aviso", clase: "aviso", quien: i.nombre, que: i.titulo + " el " + P.diaCorto(i.dia) + ". " + i.texto, acciones: [boton("Revisado", "mini secundario", b => revisarIncidencia(i, b, despues), "check")] }));
     if (sal && sal.filas) {
@@ -537,7 +551,7 @@
     const nuevo = !t || !t.id;
     t = t || {};
     const pestanas = [{ id: "datos", texto: "Datos", pintar: (c, p) => pintarFichaDatos(c, p, t) }];
-    if (!nuevo) pestanas.push({ id: "horario", texto: "Horario", pintar: (c, p) => pintarFichaHorario(c, p, t) }, { id: "documentos", texto: "Documentos", pintar: (c, p) => pintarFichaDocumentos(c, p, t) }, { id: "jornada", texto: "Jornada", pintar: (c, p) => pintarFichaJornada(c, p, t) }, { id: "ausencias", texto: "Ausencias", pintar: (c, p) => pintarFichaAusencias(c, p, t) });
+    if (!nuevo) [tiene("FICHAJE") && { id: "horario", texto: "Horario", pintar: (c, p) => pintarFichaHorario(c, p, t) }, tiene("FIRMAS") && { id: "documentos", texto: "Documentos", pintar: (c, p) => pintarFichaDocumentos(c, p, t) }, tiene("FICHAJE") && { id: "jornada", texto: "Jornada", pintar: (c, p) => pintarFichaJornada(c, p, t) }, tiene("AUSENCIAS") && { id: "ausencias", texto: "Ausencias", pintar: (c, p) => pintarFichaAusencias(c, p, t) }].filter(Boolean).forEach(x => pestanas.push(x));
     cajon.abrir({ titulo: nuevo ? "Nueva persona" : nombreCompleto(t), sub: nuevo ? "Alta en el portal" : [t.puesto, nombreCentro(t.centroId) || t.centro, t.estado === "BAJA" ? "de baja" : ""].filter(Boolean).join(" · "), icono: "personas", pestanas: pestanas, pestanaInicial: pestanaInicial });
   }
   function pintarFichaDatos(c, pie, t) {
@@ -1524,6 +1538,7 @@
     const g = (S.empresa && S.empresa.gestoria) || "la gestoría";
     INFORMES.forEach(i => {
       if (i.tipo === "GESTORIA" && !global()) return;
+      if (["AUSENCIAS", "VACACIONES"].includes(i.tipo) ? !tiene("AUSENCIAS") : i.tipo !== "PLANTILLA" && !tiene("FICHAJE")) return;
       const acciones = el("div", { class: "acciones" });
       let texto = i.texto;
       if (i.tipo === "GESTORIA") { texto = "Registro de jornada de " + mesTexto(IF.desde.slice(0, 7)) + " para " + g + ". Envío manual: solo con el visto bueno de la dirección."; acciones.appendChild(boton("Enviar a la gestoría", "medio aviso", b => enviarGestoria(IF.desde.slice(0, 7), b), "correo")); }
@@ -1573,11 +1588,12 @@
     cont.innerHTML = "";
     cont.appendChild(cabecera("Organización", "Centros, horarios, festivos, tipos de ausencia, ajustes y accesos."));
     const extraOrg = []; conGanchos("organizacion", g => { const x = g(); if (x) [].concat(x).forEach(p => extraOrg.push(p)); });
-    cont.appendChild(subpestanas([["centros", "Centros y departamentos"], ["horarios", "Horarios"], ["festivos", "Festivos"], ["tipos", "Tipos de ausencia"]].concat(extraOrg.map(p => [p.id, p.texto])).concat([["ajustes", "Ajustes"], ["accesos", "Accesos"], ["empresa", "Empresa y seguridad"]]), OF.sub, s => { OF.sub = s; history.replaceState(null, "", "#organizacion/" + s); pintarOrganizacion(cont, true); }));
+    cont.appendChild(subpestanas([["centros", "Centros y departamentos"], ["horarios", "Horarios"], ["festivos", "Festivos"]].concat(tiene("AUSENCIAS") ? [["tipos", "Tipos de ausencia"]] : []).concat(extraOrg.map(p => [p.id, p.texto])).concat([["ajustes", "Ajustes"], ["accesos", "Accesos"], ["empresa", "Empresa y seguridad"]]), OF.sub, s => { OF.sub = s; history.replaceState(null, "", "#organizacion/" + s); pintarOrganizacion(cont, true); }));
     const caja = el("div"); cont.appendChild(caja);
     if (!S.org) { cargandoEn(caja, "Cargando la organización"); cargarOrg().then(() => pintarOrganizacion(cont, true)).catch(e => { caja.innerHTML = ""; P.toast(e.message, 7000); }); return; }
     const pinOrg = { centros: pintarCentros, horarios: pintarHorarios, festivos: pintarFestivos, tipos: pintarTipos, ajustes: pintarAjustes, accesos: pintarAccesos, empresa: pintarEmpresa };
     extraOrg.forEach(p => { pinOrg[p.id] = p.pintar; });
+    if (OF.sub === "tipos" && !tiene("AUSENCIAS")) OF.sub = "centros";
     (pinOrg[OF.sub] || pintarCentros)(caja);
   }
   function filaPulsable(celdas, abrir, etiqueta) {
@@ -1999,7 +2015,7 @@
   window.PanelAdmin = {
     S, api, llamar, ir, cajon, dialogo, menuEmergente, recargar,
     ui: { boton, chip, ico, circulo, avatar, ayuda, campo, entrada, selector, tabla, fila, vacia, vacio, cargandoEn, celdaPersona, navMes, cabecera, itemBandeja, subpestanas, descargar, descargarTexto, barraDia, escalaDia, textoFechas, nombreCompleto },
-    datos: { trabajadores, trabajadorPorId, activos, filtros, nombreCentro, nombreDep, global, conCache, cacheBorrar },
+    datos: { trabajadores, trabajadorPorId, activos, filtros, nombreCentro, nombreDep, global, conCache, cacheBorrar, tiene },
     fechas: { hoyK, mesK, mesAnterior, mesSiguiente, sumarDias, finMesK, mesTexto, fechaK, diaLargo },
     acciones: { abrirFicha, abrirAusenciaNueva, abrirFichajeManual, resolverAusencia, anularAusencia, resolverSolicitud, trasCambioPendientes },
     ganchos: GANCHOS,

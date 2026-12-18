@@ -60,6 +60,7 @@
     }
     if (params && params[0] === "nuevo") { K.actual = null; return asistente(cont, 1); }
     if (params && params[0] === "invitar") return formInvitar(cont);
+    if (params && params[0] === "pack" && params[1]) return formPack(cont, params[1]);
     if (params && params[0] === "solicitud" && params[1]) return revisarSolicitud(cont, params[1]);
     if (params && params[0] === "alta" && params[1]) {
       if (!K.empresas) await cargarEmpresas();
@@ -98,6 +99,7 @@
       if (e.preparada && e.activa) acciones.push(el("a", { class: "btn mini blanco", href: "panel.html" + consulta(e.codigo), target: "_blank", rel: "noopener", text: "Abrir su panel" }));
       if (e.activa && e.preparada) acciones.push(U.boton("Suspender", "mini blanco", b => cambiarEstado(b, e, "SUSPENDER"), "cerrar"));
       if (!e.activa && e.preparada) acciones.push(U.boton("Reactivar", "mini secundario", b => cambiarEstado(b, e, "REACTIVAR"), "check"));
+      if (e.preparada) acciones.push(U.boton("Cambiar pack", "mini blanco", () => A.ir("clientes", "pack/" + e.codigo), "editar"));
       if (e.preparada) acciones.push(U.boton("Exportar jornada", "mini blanco", b => exportarJornada(b, e), "descargar"));
       tb.tBodies[0].appendChild(U.fila([el("td", {}, [el("strong", { text: e.nombre }), el("div", { class: "peq", text: e.codigo + (e.cif ? " · " + e.cif : "") })]), el("td", {}, [U.chip(est[0], est[1]), e.estado === "INVITADA" && e.invitacionCaduca ? el("div", { class: "peq", text: (new Date(e.invitacionCaduca) < new Date() ? "Enlace caducado el " : "Enlace hasta el ") + P.fechaCorta(e.invitacionCaduca) + (e.devolucion ? " · devuelta para corregir" : "") }) : e.estado === "PENDIENTE_REVISION" && e.enviada ? el("div", { class: "peq", text: "Enviada el " + P.fechaCorta(e.enviada) }) : null]), { text: textoPlan(e.plan) },
         { class: "num", text: e.personas === null || e.personas === undefined ? "–" : String(e.personas) }, { text: e.ultimoAccesoAdmin ? P.fechaCorta(e.ultimoAccesoAdmin) : "–" }, { class: "num", text: Math.round((e.consumoSegundos || 0) / 6) / 10 + " min" }, el("td", {}, [el("div", { class: "chips" }, acciones)])]));
@@ -255,6 +257,24 @@
     [null, paso1, paso2, paso3, paso4, paso5, paso6, paso7, paso8, paso9, paso10][paso](cuerpo, ponerPie, siguiente);
   }
   const campoTexto = (U, etiqueta, valor, attrs, ayuda) => { const i = U.entrada(attrs && attrs.type || "text", valor || "", attrs); return { i, c: U.campo(etiqueta, i, ayuda) }; };
+  // 2.6.0: cambiar el pack de un cliente ya creado. Su panel muestra solo lo contratado la próxima vez que entre.
+  async function formPack(cont, codigo) {
+    const A = PA(), U = A.ui;
+    if (!K.empresas) await cargarEmpresas();
+    const e = (K.empresas || []).find(x => x.codigo === codigo);
+    cont.innerHTML = "";
+    if (!e) { A.ir("clientes"); return; }
+    cont.appendChild(U.cabecera("Pack de " + e.nombre, "Ahora: " + textoPlan(e.plan || "COMPLETO") + ". Su panel y la app de su plantilla muestran solo lo contratado; lo que quites se oculta pero sus datos no se borran."));
+    const cu = el("div", { class: "tarjeta", style: "padding:18px" }); cont.appendChild(cu);
+    const sel = P.SelectorPack(/^(COMPLETO|MODULOS:)/.test(e.plan || "") ? e.plan : "COMPLETO");
+    cu.appendChild(sel.nodo);
+    cu.appendChild(el("div", { class: "chips", style: "margin-top:14px" }, [U.boton("Guardar pack", "", async b => {
+      const plan = sel.valor();
+      if (!plan) return errorEn(cu, "Elige Completo o Por módulos con al menos un módulo.");
+      errorEn(cu, "");
+      await A.llamar(b, "superEmpresaPlan", { codigo: e.codigo, plan: plan }, r => { e.plan = r.plan; P.toast("Pack guardado: " + r.texto + ".", 6000); A.ir("clientes"); });
+    }, "check"), U.boton("Cancelar", "secundario", () => A.ir("clientes"), "cerrar")]));
+  }
   function errorEn(cu, texto) { let n = cu.querySelector(".error-paso"); if (!n) { n = el("div", { class: "nota-cajon error error-paso", role: "alert" }); cu.prepend(n); } n.textContent = texto; n.classList.toggle("oculto", !texto); if (texto) n.scrollIntoView({ block: "nearest" }); }
 
   function paso1(cu, pie, sig) {

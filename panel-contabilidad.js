@@ -739,6 +739,7 @@
   async function tarjetaInicio() {
     const v = $("#v-inicio"), rej = v && v.querySelector(".inicio-rejilla");
     if (!rej || rej.querySelector(".conta-inicio") || !S().sesion) return;
+    if (PA().datos && PA().datos.tiene && !PA().datos.tiene("CONTABILIDAD")) return;
     const t = el("section", { class: "tarjeta conta-inicio", "aria-labelledby": "t-conta" }); rej.appendChild(t);
     t.appendChild(el("div", { class: "cab-tarjeta" }, [el("h2", { id: "t-conta", text: "Contabilidad" }), el("a", { class: "enlace-ver", href: "#contabilidad", text: "Ver el resumen" })]));
     const cuerpo = el("div"); t.appendChild(cuerpo); cuerpo.appendChild(el("div", { class: "esqueleto" })); cuerpo.appendChild(el("div", { class: "esqueleto", style: "width:60%" }));

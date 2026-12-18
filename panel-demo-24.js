@@ -246,6 +246,7 @@
     CENTROS_SUPER[e.codigo] = sol.secciones.centros.lista.map(function (c, i) { return { id: "C" + (i + 1), nombre: c.nombre, localidad: c.localidad, festivos: "Nacional" + (c.festivos.length ? ", " + c.localidad : ""), latitud: 37.1 + i / 100, longitud: -5.9, radioM: 250, activo: true }; });
     e.paso = 8; return { fase: "organizacion", avisos: [], contratosBorrador: true };
   };
+  A.superEmpresaPlan = function (x) { const e = EMPRESAS.find(y => y.codigo === x.codigo); e.plan = x.plan; return { codigo: e.codigo, plan: x.plan, texto: window.Portal.textoPlan(x.plan) }; };
   A.superEmpresaCrear = function (d) {
     var x = d.datosEmpresa || {};
     if (!/^[a-z0-9-]{2,30}$/.test(x.codigo || "") || ["principal", "demo", "pruebas", "admin"].indexOf(x.codigo) >= 0) throw new Error("Ese código no es válido o está reservado.");

@@ -3,6 +3,8 @@
    Incluye la contabilidad (facturas, banco, bandeja, impuestos) con proveedores y clientes ficticios. */
 (function () {
   "use strict";
+  // 2.6.0: ?demo=1&modulos=FICHAJE,FIRMAS enseña el panel de un cliente que solo tiene esos módulos.
+  function modulosDemo() { try { const m = new URLSearchParams(location.search).get("modulos"); return m ? m.toUpperCase().split(",").filter(Boolean) : undefined; } catch (e) { return undefined; } }
   var Q; try { Q = new URLSearchParams(location.search); } catch (e) { return; }
   if (Q.get("demo") !== "1") return;
   window.PANEL_DEMO = true;
@@ -242,7 +244,7 @@
   var A = {
     empresa: function () { return { empresa: { nombreComercial: "Probikes Morón" } }; },
     adminPedirAcceso: function () { return { mensaje: "Modo demostración: entra con cualquier código." }; },
-    adminLogin: function () { return { sesion: "DEMO", email: "administracion@ejemplo.es", admins: ["administracion@ejemplo.es", "responsable.taller@ejemplo.es"], empresa: { nombreComercial: "Probikes Morón", razonSocial: "BICICLETAS EJEMPLO S.L.", cif: "B00000000", direccion: "Calle Mayor 12, Morón de la Frontera", emailDatos: "datos@ejemplo.es", firmanteNombre: "Ana Pérez Ejemplo", firmanteDni: "00000000T", firmanteCargo: "Administradora", firmanteEmail: "firmante@ejemplo.es", servicioPrevencion: "Prevención Ejemplo S.L.", gestoria: "Asesoría Ejemplo" }, catalogo: catalogo, org: org, ambito: { global: true, centros: [], departamentos: [] } }; },
+    adminLogin: function () { return { sesion: "DEMO", email: "administracion@ejemplo.es", admins: ["administracion@ejemplo.es", "responsable.taller@ejemplo.es"], empresa: { nombreComercial: "Probikes Morón", razonSocial: "BICICLETAS EJEMPLO S.L.", cif: "B00000000", direccion: "Calle Mayor 12, Morón de la Frontera", emailDatos: "datos@ejemplo.es", firmanteNombre: "Ana Pérez Ejemplo", firmanteDni: "00000000T", firmanteCargo: "Administradora", firmanteEmail: "firmante@ejemplo.es", servicioPrevencion: "Prevención Ejemplo S.L.", gestoria: "Asesoría Ejemplo", modulos: modulosDemo() }, catalogo: catalogo, org: org, ambito: { global: true, centros: [], departamentos: [] } }; },
     adminSalir: function () { return {}; },
     adminResumen: function () { return { trabajadores: trabajadores, pendientesEmpresa: pendientesEmpresa, enlaces: enlaces, alertas: alertas, cuotaEmail: 96, urlWeb: "https://ejemplo.es/" }; },
     adminOrganizacion: function () { return org; },

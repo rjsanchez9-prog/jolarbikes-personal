@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Fichar · Probikes Morón</title>
   <link rel="icon" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
   <script src="marcas.js?v=3"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#140609">
@@ -33,7 +33,7 @@
     </section>
 
     <section id="p-fichar" class="oculto">
-      <div class="tarjeta">
+      <div class="tarjeta" id="fichar-caja">
         <div class="fila" style="justify-content:space-between">
           <div><strong id="f-nombre"></strong><br><small id="f-fecha"></small></div>
           <div class="derecha"><button class="btn secundario peq" id="btn-salir">Cambiar de usuario</button></div>
@@ -78,13 +78,13 @@
         <div class="tabla-scroll"><table class="tabla"><tbody id="f-proximos"></tbody></table></div>
       </div>
 
-      <div class="tarjeta">
+      <div class="tarjeta" id="hoy-caja">
         <h2>Hoy</h2>
         <table class="tabla"><thead><tr><th>Hora</th><th>Registro</th><th>Origen</th></tr></thead><tbody id="f-hoy"></tbody></table>
         <p class="peq" id="f-hoy-total"></p>
       </div>
 
-      <div class="tarjeta">
+      <div class="tarjeta" id="mes-caja">
         <div class="fila" style="justify-content:space-between">
           <h2 style="margin:0">Mi mes</h2>
           <input type="month" id="f-mes" style="max-width:180px">
@@ -177,7 +177,7 @@
 
   <script src="config.js?v=10"></script>
   <script src="common.js?v=9"></script>
-  <script src="jornada.js?v=8"></script>
+  <script src="jornada.js?v=9"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>
