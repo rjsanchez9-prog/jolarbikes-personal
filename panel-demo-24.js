@@ -200,20 +200,56 @@
   // ---------- Alta de clientes ----------
   var EMPRESAS = [
     { codigo: "talleres-ejemplo", nombre: "Talleres Ejemplo", razonSocial: "TALLERES EJEMPLO S.L.", cif: "B00000000", plan: "COMPLETO", estado: "ENTREGADA", paso: 10, activa: true, creada: "2026-11-02T10:00:00Z", preparada: true, adminEmail: "gerencia@talleres-ejemplo.ejemplo.es", contratoFirmado: true, encargoFirmado: true, consumoSegundos: 312, personas: 14, ultimoAccesoAdmin: new RD().toISOString() },
-    { codigo: "ciclos-norte", nombre: "Ciclos Norte", razonSocial: "CICLOS NORTE DEMO S.L.", cif: "B00000000", plan: "BASICO", estado: "EN_CONFIGURACION", paso: 5, activa: true, creada: new RD().toISOString(), preparada: true, adminEmail: "direccion@ciclos-norte.ejemplo.es", contratoFirmado: false, encargoFirmado: false, consumoSegundos: 41, personas: 0, ultimoAccesoAdmin: "" }
+    { codigo: "ciclos-norte", nombre: "Ciclos Norte", razonSocial: "CICLOS NORTE DEMO S.L.", cif: "B00000000", plan: "BASICO", estado: "EN_CONFIGURACION", paso: 5, activa: true, creada: new RD().toISOString(), preparada: true, adminEmail: "direccion@ciclos-norte.ejemplo.es", contratoFirmado: false, encargoFirmado: false, consumoSegundos: 41, personas: 0, ultimoAccesoAdmin: "" },
+    // 2.6.0: altas por autoservicio (datos inventados)
+    { codigo: "bicis-del-sur", nombre: "Bicis del Sur", razonSocial: "BICIS DEL SUR DEMO S.L.", cif: "B00000000", plan: "COMPLETO", estado: "PENDIENTE_REVISION", paso: 0, activa: false, creada: new Date().toISOString(), preparada: false, adminEmail: "gerencia@bicis-sur.ejemplo.es", consumoSegundos: 0, personas: null, ultimoAccesoAdmin: "", autoservicio: true, enviada: new Date().toISOString(), contacto: "gerencia@bicis-sur.ejemplo.es" },
+    { codigo: "ruedas-centro", nombre: "Ruedas Centro", razonSocial: "", cif: "", plan: "BASICO", estado: "INVITADA", paso: 0, activa: false, creada: new Date().toISOString(), preparada: false, adminEmail: "hola@ruedas-centro.ejemplo.es", consumoSegundos: 0, personas: null, ultimoAccesoAdmin: "", autoservicio: true, invitacionCaduca: new Date(Date.now() + 26 * 864e5).toISOString(), contacto: "hola@ruedas-centro.ejemplo.es" }
   ];
+  var SOLICITUDES = {
+    "bicis-del-sur": { secciones: {
+      empresa: { razonSocial: "BICIS DEL SUR DEMO S.L.", cif: "B00000000", direccion: "Avenida Inventada 12, 41000 Villaejemplo", telefono: "600 000 000", web: "https://bicis-sur.ejemplo.es", emailDatos: "datos@bicis-sur.ejemplo.es", dpd: "" },
+      administracion: { representante: { nombre: "Lucía Ejemplo Ficticia", dni: "00000000T", cargo: "Administradora única", email: "gerencia@bicis-sur.ejemplo.es" }, adminsEmails: "gerencia@bicis-sur.ejemplo.es, oficina@bicis-sur.ejemplo.es", avisosPersonalEmails: "oficina@bicis-sur.ejemplo.es", gestoria: "Asesoría Inventada", gestoriaEmail: "asesoria@ejemplo.es" },
+      marca: { nombre: "Bicis del Sur", color: "#0B7A5C", colorOscuro: "#095F48", logo: "" },
+      centros: { ubicacion: "SI", lista: [{ nombre: "Tienda Villaejemplo", direccion: "Avenida Inventada 12", localidad: "Villaejemplo", provincia: "Sevilla", festivos: [{ fecha: "2027-09-08", descripcion: "Feria local" }, { fecha: "2027-05-15", descripcion: "San Isidro" }] }, { nombre: "Taller", direccion: "Polígono Ficticio 3", localidad: "Villaejemplo", provincia: "Sevilla", festivos: [] }] },
+      horario: { plantilla: "COMERCIO" },
+      documentos: { ids: ["REGISTRO_JORNADA", "POLITICA_DATOS", "CONFIDENCIALIDAD"] } },
+      contratos: { fecha: new Date().toISOString(), firmante: "Lucía Ejemplo Ficticia · Administradora única", email: "gerencia@bicis-sur.ejemplo.es", borrador: true, ip: "192.0.2.10", documentos: [{ titulo: "Contrato de servicio", url: "#", hash: "3f5a9c0e1b2d4f6a8c0e1b2d4f6a8c0e" }, { titulo: "Contrato de encargo del tratamiento de datos", url: "#", hash: "9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a" }] } },
+    "ruedas-centro": { secciones: { empresa: { razonSocial: "RUEDAS CENTRO DEMO S.L.", cif: "B00000000", direccion: "Calle Ficticia 4, Villaejemplo", emailDatos: "hola@ruedas-centro.ejemplo.es" } }, contratos: null }
+  };
   var CENTROS_SUPER = { "talleres-ejemplo": [{ id: "C1", nombre: "Taller principal", localidad: "Villaejemplo", festivos: "Nacional", latitud: 37.1, longitud: -5.9, radioM: 250, activo: true }], "ciclos-norte": [] };
   var MANUALES = {};
-  var cap = function () { return { minutosHoy: 6.2, limiteMin: 90, porcentaje: 7, aviso: false, correosRestantes: 86, porEmpresa: {}, maxEmpresas: 5 }; };
+  var cap = function () { return { minutosHoy: 6.2, limiteMin: 90, porcentaje: 7, aviso: false, correosRestantes: 86, porEmpresa: {}, maxEmpresas: 10 }; };
   var emp = function (c) { var e = EMPRESAS.filter(function (x) { return x.codigo === c; })[0]; if (!e) throw new Error("No existe un cliente con ese código."); return e; };
   var paso = function (e, n, est) { e.paso = Math.max(e.paso || 0, n); if (est && e.estado !== "ENTREGADA") e.estado = est; };
   A.superEstado = function () { return { super: true, email: "administracion@ejemplo.es", capacidad: cap() }; };
   A.superEmpresas = function () { return { empresas: EMPRESAS, capacidad: cap(), planes: ["BASICO", "COMPLETO", "A_MEDIDA"] }; };
+  A.superInvitacionCrear = function (d) {
+    var x = d.invitacion || {};
+    if (!/^[a-z0-9-]{2,30}$/.test(x.codigo || "") || ["principal", "demo", "pruebas", "admin"].indexOf(x.codigo) >= 0) throw new Error("Ese código no es válido o está reservado.");
+    if (EMPRESAS.some(function (e) { return e.codigo === x.codigo; })) throw new Error("Ya existe un cliente con ese código.");
+    var caduca = new Date(Date.now() + 30 * 864e5).toISOString();
+    EMPRESAS.push({ codigo: x.codigo, nombre: x.nombre, razonSocial: "", cif: "", plan: x.plan, estado: "INVITADA", paso: 0, activa: false, creada: new Date().toISOString(), preparada: false, adminEmail: x.email, consumoSegundos: 0, personas: null, ultimoAccesoAdmin: "", autoservicio: true, invitacionCaduca: caduca, contacto: x.email });
+    SOLICITUDES[x.codigo] = { secciones: {}, contratos: null };
+    return { codigo: x.codigo, estado: "INVITADA", enlace: "https://ejemplo.es/alta.html?t=enlace-de-demostracion", caduca: caduca };
+  };
+  A.superInvitacionRenovar = function (d) { var e = emp(d.codigo); e.invitacionCaduca = new Date(Date.now() + 30 * 864e5).toISOString(); return { enlace: "https://ejemplo.es/alta.html?t=enlace-nuevo-de-demostracion", caduca: e.invitacionCaduca }; };
+  A.superSolicitud = function (d) {
+    var e = emp(d.codigo), sol = SOLICITUDES[e.codigo] || { secciones: {}, contratos: null };
+    return { empresa: e, solicitud: { secciones: sol.secciones, contratos: sol.contratos, devolucion: e.devolucion || null, enviada: e.enviada || "" },
+      catalogo: [{ id: "REGISTRO_JORNADA", titulo: "Información sobre el registro de jornada" }, { id: "POLITICA_DATOS", titulo: "Información sobre protección de datos" }, { id: "CONFIDENCIALIDAD", titulo: "Compromiso de confidencialidad" }] };
+  };
+  A.superSolicitudDevolver = function (d) { var e = emp(d.codigo); e.estado = "INVITADA"; e.devolucion = { motivo: d.motivo, fecha: new Date().toISOString() }; e.invitacionCaduca = new Date(Date.now() + 14 * 864e5).toISOString(); (SOLICITUDES[e.codigo] || {}).contratos = null; return { estado: "INVITADA" }; };
+  A.superSolicitudAprobar = function (d) {
+    var e = emp(d.codigo), sol = SOLICITUDES[e.codigo];
+    if (d.fase === "empresa") { e.preparada = true; e.activa = true; e.personas = 0; e.razonSocial = sol.secciones.empresa.razonSocial; e.estado = "EN_CONFIGURACION"; e.paso = 3; return { fase: "empresa", siguiente: "organizacion" }; }
+    CENTROS_SUPER[e.codigo] = sol.secciones.centros.lista.map(function (c, i) { return { id: "C" + (i + 1), nombre: c.nombre, localidad: c.localidad, festivos: "Nacional" + (c.festivos.length ? ", " + c.localidad : ""), latitud: 37.1 + i / 100, longitud: -5.9, radioM: 250, activo: true }; });
+    e.paso = 8; return { fase: "organizacion", avisos: [], contratosBorrador: true };
+  };
   A.superEmpresaCrear = function (d) {
     var x = d.datosEmpresa || {};
     if (!/^[a-z0-9-]{2,30}$/.test(x.codigo || "") || ["principal", "demo", "pruebas", "admin"].indexOf(x.codigo) >= 0) throw new Error("Ese código no es válido o está reservado.");
     if (EMPRESAS.some(function (e) { return e.codigo === x.codigo; })) throw new Error("Ya existe un cliente con ese código.");
-    if (EMPRESAS.length >= 5) throw new Error("Se ha alcanzado el máximo de 5 clientes de esta instalación.");
+    if (EMPRESAS.length >= 10) throw new Error("Se ha alcanzado el máximo de 10 clientes de esta instalación.");
     EMPRESAS.push({ codigo: x.codigo, nombre: x.nombre, razonSocial: x.razonSocial, cif: String(x.cif).toUpperCase(), plan: x.plan, estado: "BORRADOR", paso: 1, activa: false, creada: new RD().toISOString(), preparada: false, adminEmail: x.adminEmail, consumoSegundos: 0, personas: null, ultimoAccesoAdmin: "" });
     CENTROS_SUPER[x.codigo] = [];
     return { codigo: x.codigo, estado: "BORRADOR" };

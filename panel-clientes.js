@@ -1,6 +1,8 @@
 /* 2.4.0 · Clientes: panel del superadministrador del producto y asistente de alta en diez pasos.
    Solo aparece si el servidor responde que la sesión es de un superadministrador (superEstado); ocultar el menú
    no es la protección: cada acción la comprueba el servidor. Nada de aquí envía correos al cliente.
+   2.6.0: «Invitar cliente» crea un enlace para que el cliente rellene su alta y firme los contratos (alta.html);
+   aquí se revisa la solicitud y se aprueba (se crea su portal con sus datos) o se devuelve para corregir.
    El fichero de la plantilla se lee en el navegador y no se guarda en ningún sitio. */
 (function () {
   "use strict";
@@ -9,7 +11,7 @@
   const PA = () => window.PanelAdmin;
   const K = { super: false, capacidad: null, empresas: null, actual: null, centros: [], geolocalizacion: "NO" };
   const PASOS = ["Empresa", "Preparación", "Administración", "Marca", "Centros", "Horario", "Festivos", "Documentos", "Plantilla", "Entrega"];
-  const ESTADOS = { BORRADOR: ["Borrador", "neutro"], PREPARADA: ["Preparada", "aviso"], EN_CONFIGURACION: ["En configuración", "aviso"], ENTREGADA: ["Entregada", "ok"], SUSPENDIDA: ["Suspendida", "error"] };
+  const ESTADOS = { INVITADA: ["Invitado", "neutro"], PENDIENTE_REVISION: ["Pendiente de revisar", "aviso"], BORRADOR: ["Borrador", "neutro"], PREPARADA: ["Preparada", "aviso"], EN_CONFIGURACION: ["En configuración", "aviso"], ENTREGADA: ["Entregada", "ok"], SUSPENDIDA: ["Suspendida", "error"] };
   const PLANES = [["BASICO", "Básico"], ["COMPLETO", "Completo"], ["A_MEDIDA", "A medida"]];
   const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const LETRAS = "TRWAGMYFPDXBNJZSQVHLCKE";
@@ -57,10 +59,13 @@
       if (!K.super) { cont.appendChild(U.cabecera("Clientes", "Alta y seguimiento de empresas cliente.")); cont.appendChild(el("div", { class: "tarjeta" }, [el("p", { style: "padding:18px", text: "Esta sección es solo para quien gestiona el producto. Entra con tu correo y el código." })])); return; }
     }
     if (params && params[0] === "nuevo") { K.actual = null; return asistente(cont, 1); }
+    if (params && params[0] === "invitar") return formInvitar(cont);
+    if (params && params[0] === "solicitud" && params[1]) return revisarSolicitud(cont, params[1]);
     if (params && params[0] === "alta" && params[1]) {
       if (!K.empresas) await cargarEmpresas();
       K.actual = (K.empresas || []).find(e => e.codigo === params[1]) || null;
       if (!K.actual) { A.ir("clientes"); return; }
+      if (/^(INVITADA|PENDIENTE_REVISION)$/.test(K.actual.estado)) { A.ir("clientes", "solicitud/" + K.actual.codigo); return; }
       return asistente(cont, Math.min(10, Math.max(1, Number(params[2]) || Math.min(10, (K.actual.paso || 1) + (K.actual.paso >= 10 ? 0 : 1)))));
     }
     listado(cont);
@@ -72,7 +77,7 @@
   }
   async function listado(cont) {
     const A = PA(), U = A.ui;
-    cont.appendChild(U.cabecera("Clientes", "Empresas que usan el portal en esta instalación. Cada una con su hoja, su carpeta y sus datos separados.", [U.boton("Nuevo cliente", "", () => A.ir("clientes", "nuevo"), "mas")]));
+    cont.appendChild(U.cabecera("Clientes", "Empresas que usan el portal en esta instalación. Cada una con su hoja, su carpeta y sus datos separados.", [U.boton("Alta manual", "secundario", () => A.ir("clientes", "nuevo"), "editar"), U.boton("Invitar cliente", "", () => A.ir("clientes", "invitar"), "mas")]));
     const caja = el("div"); cont.appendChild(caja);
     U.cargandoEn(caja, "Cargando clientes");
     try { await cargarEmpresas(); } catch (e) { caja.innerHTML = ""; caja.appendChild(el("div", { class: "nota-cajon error", text: e.message })); return; }
@@ -86,16 +91,18 @@
     K.empresas.forEach(e => {
       const est = ESTADOS[e.estado] || [e.estado, "neutro"];
       const acciones = [];
-      if (e.estado !== "ENTREGADA" && e.estado !== "SUSPENDIDA") acciones.push(U.boton("Continuar alta", "mini", () => A.ir("clientes", "alta/" + e.codigo), "editar"));
+      if (e.estado === "INVITADA") { acciones.push(U.boton("Ver solicitud", "mini secundario", () => A.ir("clientes", "solicitud/" + e.codigo), "ver")); acciones.push(U.boton("Enlace nuevo", "mini blanco", b => renovarEnlace(b, e), "enlace")); }
+      else if (e.estado === "PENDIENTE_REVISION") acciones.push(U.boton("Revisar solicitud", "mini", () => A.ir("clientes", "solicitud/" + e.codigo), "check"));
+      else if (e.estado !== "ENTREGADA" && e.estado !== "SUSPENDIDA") acciones.push(U.boton("Continuar alta", "mini", () => A.ir("clientes", "alta/" + e.codigo), "editar"));
       else acciones.push(U.boton("Comprobaciones", "mini secundario", () => A.ir("clientes", "alta/" + e.codigo + "/10"), "check"));
       if (e.preparada && e.activa) acciones.push(el("a", { class: "btn mini blanco", href: "panel.html" + consulta(e.codigo), target: "_blank", rel: "noopener", text: "Abrir su panel" }));
       if (e.activa && e.preparada) acciones.push(U.boton("Suspender", "mini blanco", b => cambiarEstado(b, e, "SUSPENDER"), "cerrar"));
       if (!e.activa && e.preparada) acciones.push(U.boton("Reactivar", "mini secundario", b => cambiarEstado(b, e, "REACTIVAR"), "check"));
       if (e.preparada) acciones.push(U.boton("Exportar jornada", "mini blanco", b => exportarJornada(b, e), "descargar"));
-      tb.tBodies[0].appendChild(U.fila([el("td", {}, [el("strong", { text: e.nombre }), el("div", { class: "peq", text: e.codigo + (e.cif ? " · " + e.cif : "") })]), el("td", {}, [U.chip(est[0], est[1])]), { text: (PLANES.find(p => p[0] === e.plan) || ["", e.plan || "–"])[1] },
+      tb.tBodies[0].appendChild(U.fila([el("td", {}, [el("strong", { text: e.nombre }), el("div", { class: "peq", text: e.codigo + (e.cif ? " · " + e.cif : "") })]), el("td", {}, [U.chip(est[0], est[1]), e.estado === "INVITADA" && e.invitacionCaduca ? el("div", { class: "peq", text: (new Date(e.invitacionCaduca) < new Date() ? "Enlace caducado el " : "Enlace hasta el ") + P.fechaCorta(e.invitacionCaduca) + (e.devolucion ? " · devuelta para corregir" : "") }) : e.estado === "PENDIENTE_REVISION" && e.enviada ? el("div", { class: "peq", text: "Enviada el " + P.fechaCorta(e.enviada) }) : null]), { text: (PLANES.find(p => p[0] === e.plan) || ["", e.plan || "–"])[1] },
         { class: "num", text: e.personas === null || e.personas === undefined ? "–" : String(e.personas) }, { text: e.ultimoAccesoAdmin ? P.fechaCorta(e.ultimoAccesoAdmin) : "–" }, { class: "num", text: Math.round((e.consumoSegundos || 0) / 6) / 10 + " min" }, el("td", {}, [el("div", { class: "chips" }, acciones)])]));
     });
-    U.vacia(tb.tBodies[0], 7, "Todavía no hay clientes. Pulsa «Nuevo cliente» para dar el primero de alta.");
+    U.vacia(tb.tBodies[0], 7, "Todavía no hay clientes. Pulsa «Invitar cliente» para que el primero rellene su alta.");
     caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "tabla-scroll" }, [tb])]));
     caja.appendChild(el("p", { class: "peq", text: "Baja de un cliente: suspéndelo, exporta su registro de jornada, su hoja y su carpeta, entrégaselas y bórralo todo a los 30 días (también copias, papelera y propiedades) con su certificado de supresión, salvo obligación de conservación (ver el manual de operación)." }));
   }
@@ -122,6 +129,105 @@
     if (!r) return;
     P.toast(accion === "SUSPENDER" ? "Cliente suspendido." : "Cliente reactivado.");
     K.empresas = null; pintar(document.getElementById("v-clientes"), true, []);
+  }
+
+  // ---------- 2.6.0: alta por autoservicio ----------
+  function cajaEnlace(enlace, caduca, nombre) {
+    const A = PA(), U = A.ui;
+    const inp = U.entrada("text", enlace, { readonly: true, "aria-label": "Enlace de alta" });
+    inp.addEventListener("focus", () => inp.select());
+    const copiar = U.boton("Copiar enlace", "", async () => {
+      try { await navigator.clipboard.writeText(enlace); P.toast("Enlace copiado."); } catch (e) { inp.select(); P.toast("Selecciona el enlace y cópialo.", 5000); }
+    }, "copiar");
+    return el("div", { class: "tarjeta", style: "padding:18px" }, [
+      el("h2", { text: "Enlace de alta de " + nombre }),
+      el("p", { text: "Envíaselo tú por correo o por mensaje: desde aquí no se manda nada. Con este enlace rellena sus datos y firma los contratos sin entrar en el panel. Vale hasta el " + P.fechaLarga(caduca) + "." }),
+      U.campo("Enlace", inp), el("div", { class: "chips" }, [copiar, U.boton("Volver a clientes", "secundario", () => { K.empresas = null; A.ir("clientes"); }, "izq")]),
+      el("p", { class: "peq", text: "Quien tenga el enlace puede rellenar el alta: no lo publiques. Si se pierde o caduca, pulsa «Enlace nuevo» en la lista y el anterior deja de valer." })]);
+  }
+  function formInvitar(cont) {
+    const A = PA(), U = A.ui;
+    cont.innerHTML = "";
+    cont.appendChild(U.cabecera("Invitar cliente", "El cliente rellena él mismo su alta con un enlace personal. Tú solo pones el código, el nombre y su correo; después revisas lo que envíe."));
+    const cu = el("div", { class: "tarjeta", style: "padding:18px" }); cont.appendChild(cu);
+    const fCod = U.entrada("text", "", { placeholder: "ciclos-ejemplo", maxlength: "30", autocapitalize: "off" });
+    const fNom = U.entrada("text", "", { maxlength: "80" }), fMail = U.entrada("email", "", { maxlength: "120" });
+    const sPlan = U.selector(PLANES, "COMPLETO", null);
+    fCod.addEventListener("input", () => { fCod.value = fCod.value.toLowerCase().replace(/[^a-z0-9-]/g, ""); });
+    cu.appendChild(el("div", { class: "dos" }, [U.campo("Código del cliente", fCod, "Minúsculas, números y guiones. Va en sus enlaces y no se puede cambiar."), U.campo("Nombre comercial", fNom)]));
+    cu.appendChild(el("div", { class: "dos" }, [U.campo("Correo de contacto", fMail, "Para tu control: el enlace se lo envías tú."), U.campo("Plan", sPlan)]));
+    cu.appendChild(el("div", { class: "chips", style: "margin-top:10px" }, [U.boton("Crear enlace de alta", "", async b => {
+      const x = { codigo: fCod.value.trim(), nombre: fNom.value.trim(), email: fMail.value.trim(), plan: sPlan.value };
+      if (!/^[a-z0-9-]{2,30}$/.test(x.codigo)) return errorEn(cu, "El código solo admite minúsculas, números y guiones (de 2 a 30).");
+      if (!x.nombre) return errorEn(cu, "Escribe el nombre comercial.");
+      if (!CORREO.test(x.email)) return errorEn(cu, "Revisa el correo de contacto.");
+      errorEn(cu, "");
+      const r = await A.llamar(b, "superInvitacionCrear", { invitacion: x });
+      if (!r) return;
+      K.empresas = null;
+      cont.innerHTML = ""; cont.appendChild(U.cabecera("Invitar cliente", "Invitación creada para " + x.nombre + "."));
+      cont.appendChild(cajaEnlace(r.enlace, r.caduca, x.nombre));
+    }, "enlace"), U.boton("Cancelar", "secundario", () => A.ir("clientes"), "cerrar")]));
+  }
+  async function renovarEnlace(btn, e) {
+    const A = PA();
+    if (!await A.dialogo.confirmar("Enlace nuevo para " + e.nombre, "El enlace anterior deja de valer. Lo que el cliente ya haya rellenado se conserva.", { ok: "Crear enlace nuevo" })) return;
+    const r = await A.llamar(btn, "superInvitacionRenovar", { codigo: e.codigo });
+    if (!r) return;
+    const cont = document.getElementById("v-clientes");
+    cont.innerHTML = ""; cont.appendChild(A.ui.cabecera("Enlace nuevo", e.nombre));
+    cont.appendChild(cajaEnlace(r.enlace, r.caduca, e.nombre));
+  }
+  async function revisarSolicitud(cont, codigo) {
+    const A = PA(), U = A.ui;
+    cont.innerHTML = "";
+    U.cargandoEn(cont, "Cargando la solicitud");
+    let r;
+    try { r = await A.api("superSolicitud", { codigo: codigo }, { timeoutMs: 120000 }); } catch (err) { cont.innerHTML = ""; cont.appendChild(el("div", { class: "nota-cajon error", text: err.message })); return; }
+    cont.innerHTML = "";
+    const e = r.empresa, sol = r.solicitud, S = sol.secciones || {};
+    const pendiente = e.estado === "PENDIENTE_REVISION";
+    cont.appendChild(U.cabecera("Solicitud de " + e.nombre, pendiente ? "El cliente ha rellenado su alta y ha firmado los contratos. Revísala y apruébala o devuélvela para corregir." : "El cliente todavía no ha enviado su alta. Esto es lo que lleva rellenado.", [U.boton("Volver", "secundario", () => { K.empresas = null; A.ir("clientes"); }, "izq")]));
+    const cu = el("div", { class: "tarjeta", style: "padding:18px" }); cont.appendChild(cu);
+    const dl = filas => el("dl", { class: "resumen-alta" }, filas.filter(x => x).map(x => [el("dt", { text: x[0] }), el("dd", { text: x[1] || "–" })]).flat());
+    const bloque = (titulo, contenido) => { cu.appendChild(el("h3", { text: titulo })); cu.appendChild(contenido || el("p", { class: "peq", text: "Sin rellenar." })); };
+    if (sol.devolucion && !pendiente) cu.appendChild(el("div", { class: "nota-cajon aviso", text: "Devuelta el " + P.fechaCorta(sol.devolucion.fecha) + ": " + sol.devolucion.motivo }));
+    const em = S.empresa, ad = S.administracion, rp = ad && ad.representante;
+    bloque("Empresa", em && dl([["Razón social", em.razonSocial], ["CIF", em.cif], ["Domicilio fiscal", em.direccion], ["Teléfono", em.telefono], ["Web", em.web], ["Protección de datos", em.emailDatos], ["Delegado de protección de datos", em.dpd || "No designado"]]));
+    bloque("Quién firma y administra", ad && dl([["Representante", rp.nombre + " · " + rp.dni], ["Cargo", rp.cargo], ["Correo del representante", rp.email], ["Administración", ad.adminsEmails], ["Avisos del personal", ad.avisosPersonalEmails], ["Gestoría", [ad.gestoria, ad.gestoriaEmail].filter(Boolean).join(" · ")]]));
+    const mc = S.marca;
+    bloque("Marca", mc && el("div", {}, [dl([["Nombre", mc.nombre], ["Color", mc.color]]), mc.logo ? el("img", { src: mc.logo, alt: "Logo del cliente", style: "max-height:60px;max-width:200px" }) : null]));
+    const ce = S.centros;
+    bloque("Centros", ce && el("div", {}, [el("p", { class: "peq", text: ce.ubicacion === "SI" ? "Pide la ubicación al fichar." : "No pide la ubicación al fichar." }), el("ul", {}, ce.lista.map(c => el("li", { text: c.nombre + " · " + [c.direccion, c.localidad, c.provincia].filter(Boolean).join(", ") + (c.festivos.length ? " · " + c.festivos.length + " festivo(s) local(es): " + c.festivos.map(f => P.fechaCorta(f.fecha) + " " + f.descripcion).join(", ") : " · sin festivos locales") })))]));
+    const ho = S.horario;
+    bloque("Horario", ho && el("p", { text: ho.plantilla === "PROPIO" ? ho.nombre + ": " + ho.dias.map((t, i) => ["L", "M", "X", "J", "V", "S", "D"][i] + " " + (t || "libre")).join(" · ") : (ho.plantilla === "COMERCIO" ? "Comercio (partida, lunes a sábado)" : ho.plantilla === "OFICINA" ? "Oficina (lunes a viernes)" : "Jornada intensiva (lunes a viernes)") }));
+    const dc = S.documentos;
+    bloque("Documentos", el("p", { text: dc ? dc.ids.map(id => (r.catalogo.find(x => x.id === id) || { titulo: id }).titulo).join(" · ") : "Los recomendados (no ha elegido)." }));
+    const co = sol.contratos;
+    bloque("Contratos firmados", co && el("div", {}, [
+      dl([["Firmados por", co.firmante], ["Correo verificado", co.email], ["Fecha", P.fechaLarga(co.fecha) + " " + P.horaCorta(co.fecha)], ["Dirección IP", co.ip || "No disponible"]]),
+      co.borrador ? el("div", { class: "nota-cajon aviso", text: "Se firmó sobre un borrador de los contratos: no vale como contrato firmado. Al aprobar, tendrás que marcarlo a mano en las comprobaciones cuando haya contratos definitivos firmados." }) : null,
+      el("ul", {}, co.documentos.map(d => el("li", {}, [el("a", { href: d.url, target: "_blank", rel: "noopener", text: d.titulo }), el("span", { class: "peq", text: " · huella " + String(d.hash).slice(0, 16) + "…" })])))]));
+    const pie = el("div", { class: "chips", style: "margin-top:16px" }); cu.appendChild(pie);
+    if (!pendiente) { pie.appendChild(U.boton("Enlace nuevo", "secundario", b => renovarEnlace(b, e), "enlace")); return; }
+    pie.appendChild(U.boton("Aprobar y crear su portal", "", async b => {
+      if (!await A.dialogo.confirmar("Aprobar el alta de " + e.nombre, "Se crean su hoja y su carpeta y se cargan sus datos, centros, horario, festivos y documentos. Al cliente no se le envía nada.", { ok: "Aprobar" })) return;
+      const estado = el("div", { class: "nota-cajon", role: "status", text: "Creando su hoja y su carpeta (puede tardar un minuto)…" }); cu.appendChild(estado);
+      const r1 = await A.llamar(b, "superSolicitudAprobar", { codigo: e.codigo, fase: "empresa" }, null, { timeoutMs: 300000 });
+      if (!r1) { estado.remove(); return; }
+      estado.textContent = "Cargando centros, horario, festivos y documentos…";
+      const r2 = await A.llamar(b, "superSolicitudAprobar", { codigo: e.codigo, fase: "organizacion" }, null, { timeoutMs: 300000 });
+      if (!r2) { estado.textContent = "La empresa está creada, pero falta cargar su organización. Pulsa otra vez «Aprobar» para terminar."; return; }
+      K.empresas = null;
+      P.toast("Alta aprobada." + (r2.avisos && r2.avisos.length ? " " + r2.avisos.join(" ") : ""), 9000);
+      A.ir("clientes", "alta/" + e.codigo + "/" + (r2.avisos && r2.avisos.length ? "5" : "9"));
+    }, "check"));
+    pie.appendChild(U.boton("Devolver para corregir", "secundario", async b => {
+      const motivo = await A.dialogo.preguntar("Devolver a " + e.nombre, "El cliente verá este texto al abrir su enlace y tendrá que volver a firmar. Avísale tú: desde aquí no se le envía nada.", { etiqueta: "Qué tiene que corregir", requerido: true, ok: "Devolver" });
+      if (!motivo) return;
+      const r3 = await A.llamar(b, "superSolicitudDevolver", { codigo: e.codigo, motivo: motivo });
+      if (r3) { P.toast("Solicitud devuelta. Avisa al cliente para que la corrija con su enlace."); K.empresas = null; A.ir("clientes"); }
+    }, "izq"));
   }
 
   // ---------- Asistente ----------

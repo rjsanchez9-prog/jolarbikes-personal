@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Alta de tu empresa · Zuuma</title>
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="styles.css?v=8">
+  <style>
+    .cab-alta { background: #140609; color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .cab-alta .marca { font-weight: 800; font-size: 1.25rem; letter-spacing: 0.02em; }
+    .cab-alta .titulo { font-weight: 600; font-size: 0.95rem; opacity: 0.9; }
+    .pasos { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0 0 16px; }
+    .pasos button { border: 1px solid #DDD6D3; background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 0.85rem; cursor: pointer; color: inherit; }
+    .pasos button[aria-current="step"] { background: #1F1A1B; color: #fff; border-color: #1F1A1B; }
+    .pasos button.hecho::before { content: "✓ "; color: #1E7B45; font-weight: 700; }
+    .pasos button[aria-current="step"].hecho::before { color: #9BE3B5; }
+    .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+    @media (max-width: 640px) { .dos { grid-template-columns: 1fr; } }
+    .campo label { display: block; font-weight: 600; margin-bottom: 4px; }
+    .centro-caja { border: 1px solid #ECE8E6; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .centro-caja h3 { margin: 0 0 10px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; }
+    .dias-horario .campo { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .dias-horario .campo label { margin: 0; }
+    .contrato { border: 1px solid #ECE8E6; border-radius: 12px; padding: 4px 16px; max-height: 420px; overflow: auto; background: #FCFBFA; font-size: 0.92rem; line-height: 1.5; }
+    .contrato table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 0.86rem; }
+    .contrato td, .contrato th { border: 1px solid #DDD6D3; padding: 5px 7px; text-align: left; vertical-align: top; }
+    .contrato h2 { font-size: 1.15rem; } .contrato h3 { font-size: 1.02rem; } .contrato h4 { font-size: 0.95rem; }
+    .contrato mark.hueco { background: #FFE9A8; padding: 0 2px; }
+    .contrato-parte + .contrato-parte { border-top: 2px solid #ECE8E6; margin-top: 18px; }
+    .resumen-lista { margin: 0; padding-left: 18px; } .resumen-lista li { margin: 4px 0; }
+    .codigo-otp { font-size: 1.6rem; letter-spacing: 0.4em; text-align: center; max-width: 260px; }
+    .logo-previo { max-height: 70px; max-width: 220px; display: block; margin-top: 8px; }
+    .fila-color { display: flex; gap: 8px; align-items: center; } .fila-color input[type=color] { width: 54px; height: 46px; padding: 2px; flex: 0 0 54px; }
+  </style>
+</head>
+<body>
+  <header class="cab-alta">
+    <span class="marca">Zuuma</span>
+    <span class="titulo">Alta de tu empresa</span>
+  </header>
+
+  <main class="contenedor" id="app">
+    <section id="cargando" class="tarjeta"><p>Cargando tu alta…</p></section>
+    <section id="sin-enlace" class="tarjeta oculto">
+      <h1>Necesitas tu enlace de alta</h1>
+      <p id="sin-enlace-texto">Para dar de alta tu empresa abre el enlace personal que te hemos enviado. Si ha caducado, pídenos uno nuevo.</p>
+    </section>
+    <section id="enviada" class="tarjeta oculto"></section>
+    <div id="asistente" class="oculto">
+      <h1 id="titulo-alta">Alta de tu empresa</h1>
+      <p class="peq">Rellena cada paso y pulsa <strong>Guardar y seguir</strong>. Se guarda en cada paso: puedes dejarlo a medias y volver con el mismo enlace hasta el <span id="caduca"></span>.</p>
+      <div id="aviso-devolucion" class="aviso-caja aviso oculto" role="alert"></div>
+      <ol class="pasos" id="pasos" aria-label="Pasos del alta"></ol>
+      <section class="tarjeta" id="paso" aria-live="polite"></section>
+    </div>
+  </main>
+
+  <footer class="pie"><a href="privacidad.html">Información sobre protección de datos</a></footer>
+
+  <script src="config.js?v=10"></script>
+  <script src="common.js?v=7"></script>
+  <script src="alta.js?v=1"></script>
+</body>
+</html>
