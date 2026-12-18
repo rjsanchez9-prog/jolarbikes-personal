@@ -188,6 +188,8 @@ textarea { min-height: 90px; resize: vertical; }
 .semaforo.aviso { background: var(--aviso); }
 .semaforo.error { background: var(--error); }
 .semaforo.neutro { background: #D9D2CF; }
+.semaforo.fuera { background: transparent; border: 2px dashed #B7ADA9; box-sizing: border-box; }
+.rejilla-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 14px; }
 
 /* Pestañas de administración */
 .pestanas { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 16px; }

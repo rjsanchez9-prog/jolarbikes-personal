@@ -64,7 +64,7 @@
   // ---------- Resumen ----------
   function pintarMatriz() {
     const t = $("#tabla-matriz"); t.innerHTML = "";
-    const docs = A.catalogo.filter(d => d.tipo !== "archivo" || d.id === "CONTRATO");
+    const docs = A.catalogo.filter(d => d.tipo !== "archivo" || d.id === "CONTRATO" || d.propio);
     const thead = el("thead", {}, [el("tr", {}, [el("th", { text: "Trabajador" })].concat(docs.map(d => el("th", { text: d.corto || d.titulo, title: d.titulo })).concat([el("th", { text: "Pendientes" })])))]);
     const tbody = el("tbody");
     (A.resumen.trabajadores || []).filter(x => x.estado === "ACTIVO").forEach(tr => {
