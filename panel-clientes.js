@@ -12,7 +12,7 @@
   const K = { super: false, capacidad: null, empresas: null, actual: null, centros: [], geolocalizacion: "NO" };
   const PASOS = ["Empresa", "Preparación", "Administración", "Marca", "Centros", "Horario", "Festivos", "Documentos", "Plantilla", "Entrega"];
   const ESTADOS = { INVITADA: ["Invitado", "neutro"], PENDIENTE_REVISION: ["Pendiente de revisar", "aviso"], BORRADOR: ["Borrador", "neutro"], PREPARADA: ["Preparada", "aviso"], EN_CONFIGURACION: ["En configuración", "aviso"], ENTREGADA: ["Entregada", "ok"], SUSPENDIDA: ["Suspendida", "error"] };
-  const PLANES = [["BASICO", "Básico"], ["COMPLETO", "Completo"], ["A_MEDIDA", "A medida"]];
+  const textoPlan = v => v ? P.textoPlan(v) : "–";
   const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const LETRAS = "TRWAGMYFPDXBNJZSQVHLCKE";
   function dniValido(v) {
@@ -99,7 +99,7 @@
       if (e.activa && e.preparada) acciones.push(U.boton("Suspender", "mini blanco", b => cambiarEstado(b, e, "SUSPENDER"), "cerrar"));
       if (!e.activa && e.preparada) acciones.push(U.boton("Reactivar", "mini secundario", b => cambiarEstado(b, e, "REACTIVAR"), "check"));
       if (e.preparada) acciones.push(U.boton("Exportar jornada", "mini blanco", b => exportarJornada(b, e), "descargar"));
-      tb.tBodies[0].appendChild(U.fila([el("td", {}, [el("strong", { text: e.nombre }), el("div", { class: "peq", text: e.codigo + (e.cif ? " · " + e.cif : "") })]), el("td", {}, [U.chip(est[0], est[1]), e.estado === "INVITADA" && e.invitacionCaduca ? el("div", { class: "peq", text: (new Date(e.invitacionCaduca) < new Date() ? "Enlace caducado el " : "Enlace hasta el ") + P.fechaCorta(e.invitacionCaduca) + (e.devolucion ? " · devuelta para corregir" : "") }) : e.estado === "PENDIENTE_REVISION" && e.enviada ? el("div", { class: "peq", text: "Enviada el " + P.fechaCorta(e.enviada) }) : null]), { text: (PLANES.find(p => p[0] === e.plan) || ["", e.plan || "–"])[1] },
+      tb.tBodies[0].appendChild(U.fila([el("td", {}, [el("strong", { text: e.nombre }), el("div", { class: "peq", text: e.codigo + (e.cif ? " · " + e.cif : "") })]), el("td", {}, [U.chip(est[0], est[1]), e.estado === "INVITADA" && e.invitacionCaduca ? el("div", { class: "peq", text: (new Date(e.invitacionCaduca) < new Date() ? "Enlace caducado el " : "Enlace hasta el ") + P.fechaCorta(e.invitacionCaduca) + (e.devolucion ? " · devuelta para corregir" : "") }) : e.estado === "PENDIENTE_REVISION" && e.enviada ? el("div", { class: "peq", text: "Enviada el " + P.fechaCorta(e.enviada) }) : null]), { text: textoPlan(e.plan) },
         { class: "num", text: e.personas === null || e.personas === undefined ? "–" : String(e.personas) }, { text: e.ultimoAccesoAdmin ? P.fechaCorta(e.ultimoAccesoAdmin) : "–" }, { class: "num", text: Math.round((e.consumoSegundos || 0) / 6) / 10 + " min" }, el("td", {}, [el("div", { class: "chips" }, acciones)])]));
     });
     U.vacia(tb.tBodies[0], 7, "Todavía no hay clientes. Pulsa «Invitar cliente» para que el primero rellene su alta.");
@@ -152,12 +152,15 @@
     const cu = el("div", { class: "tarjeta", style: "padding:18px" }); cont.appendChild(cu);
     const fCod = U.entrada("text", "", { placeholder: "ciclos-ejemplo", maxlength: "30", autocapitalize: "off" });
     const fNom = U.entrada("text", "", { maxlength: "80" }), fMail = U.entrada("email", "", { maxlength: "120" });
-    const sPlan = U.selector(PLANES, "COMPLETO", null);
+    const sPlan = P.SelectorPack("");
     fCod.addEventListener("input", () => { fCod.value = fCod.value.toLowerCase().replace(/[^a-z0-9-]/g, ""); });
     cu.appendChild(el("div", { class: "dos" }, [U.campo("Código del cliente", fCod, "Minúsculas, números y guiones. Va en sus enlaces y no se puede cambiar."), U.campo("Nombre comercial", fNom)]));
-    cu.appendChild(el("div", { class: "dos" }, [U.campo("Correo de contacto", fMail, "Para tu control: el enlace se lo envías tú."), U.campo("Plan", sPlan)]));
+    cu.appendChild(U.campo("Correo de contacto", fMail, "Para tu control: el enlace se lo envías tú."));
+    cu.appendChild(el("h3", { text: "Pack", style: "margin:14px 0 6px;font-size:1rem" }));
+    cu.appendChild(el("p", { class: "peq", text: "Opcional: si ya lo habéis hablado, márcalo y le aparecerá elegido. Si no, lo elige el cliente en su alta." }));
+    cu.appendChild(sPlan.nodo);
     cu.appendChild(el("div", { class: "chips", style: "margin-top:10px" }, [U.boton("Crear enlace de alta", "", async b => {
-      const x = { codigo: fCod.value.trim(), nombre: fNom.value.trim(), email: fMail.value.trim(), plan: sPlan.value };
+      const x = { codigo: fCod.value.trim(), nombre: fNom.value.trim(), email: fMail.value.trim(), plan: sPlan.valor() };
       if (!/^[a-z0-9-]{2,30}$/.test(x.codigo)) return errorEn(cu, "El código solo admite minúsculas, números y guiones (de 2 a 30).");
       if (!x.nombre) return errorEn(cu, "Escribe el nombre comercial.");
       if (!CORREO.test(x.email)) return errorEn(cu, "Revisa el correo de contacto.");
@@ -193,6 +196,7 @@
     const bloque = (titulo, contenido) => { cu.appendChild(el("h3", { text: titulo })); cu.appendChild(contenido || el("p", { class: "peq", text: "Sin rellenar." })); };
     if (sol.devolucion && !pendiente) cu.appendChild(el("div", { class: "nota-cajon aviso", text: "Devuelta el " + P.fechaCorta(sol.devolucion.fecha) + ": " + sol.devolucion.motivo }));
     const em = S.empresa, ad = S.administracion, rp = ad && ad.representante;
+    bloque("Pack", el("p", { text: S.servicio && S.servicio.plan ? textoPlan(S.servicio.plan) + (sol.invitacion && sol.invitacion.plan && sol.invitacion.plan !== S.servicio.plan ? " (en la invitación: " + textoPlan(sol.invitacion.plan) + ")" : "") : (sol.invitacion && sol.invitacion.plan ? textoPlan(sol.invitacion.plan) + " (de la invitación)" : "Sin elegir.") }));
     bloque("Empresa", em && dl([["Razón social", em.razonSocial], ["CIF", em.cif], ["Domicilio fiscal", em.direccion], ["Teléfono", em.telefono], ["Web", em.web], ["Protección de datos", em.emailDatos], ["Delegado de protección de datos", em.dpd || "No designado"]]));
     bloque("Quién firma y administra", ad && dl([["Representante", rp.nombre + " · " + rp.dni], ["Cargo", rp.cargo], ["Correo del representante", rp.email], ["Administración", ad.adminsEmails], ["Avisos del personal", ad.avisosPersonalEmails], ["Gestoría", [ad.gestoria, ad.gestoriaEmail].filter(Boolean).join(" · ")]]));
     const mc = S.marca;
@@ -256,22 +260,24 @@
   function paso1(cu, pie, sig) {
     const A = PA(), U = A.ui, e = K.actual;
     if (e) {
-      cu.appendChild(el("dl", { class: "resumen-alta" }, [["Código", e.codigo], ["Nombre comercial", e.nombre], ["Razón social", e.razonSocial], ["CIF", e.cif], ["Plan", (PLANES.find(p => p[0] === e.plan) || ["", e.plan || "–"])[1]], ["Administración", e.adminEmail]].map(x => [el("dt", { text: x[0] }), el("dd", { text: x[1] || "–" })]).flat()));
+      cu.appendChild(el("dl", { class: "resumen-alta" }, [["Código", e.codigo], ["Nombre comercial", e.nombre], ["Razón social", e.razonSocial], ["CIF", e.cif], ["Pack", textoPlan(e.plan)], ["Administración", e.adminEmail]].map(x => [el("dt", { text: x[0] }), el("dd", { text: x[1] || "–" })]).flat()));
       cu.appendChild(el("p", { class: "peq", text: "El código no se puede cambiar. Los demás datos fiscales se corrigen en el paso 3 o, después de la entrega, desde el panel del cliente." }));
       pie([U.boton("Continuar", "", sig, "der")]); return;
     }
     const f = {};
     const g = (k, et, attrs, ay) => { const x = campoTexto(U, et, "", attrs, ay); f[k] = x.i; return x.c; };
-    const sPlan = U.selector(PLANES, "COMPLETO", null);
+    const sPlan = P.SelectorPack("COMPLETO");
     cu.appendChild(el("div", { class: "dos" }, [g("codigo", "Código del cliente", { placeholder: "talleres-ejemplo", maxlength: "30", autocapitalize: "off" }, "Minúsculas, números y guiones. Va en los enlaces y no se puede cambiar."), g("nombre", "Nombre comercial", { maxlength: "80" })]));
     cu.appendChild(el("div", { class: "dos" }, [g("razonSocial", "Razón social", { maxlength: "120" }), g("cif", "CIF o NIF", { maxlength: "12", autocapitalize: "characters" })]));
     cu.appendChild(g("direccion", "Domicilio fiscal", { maxlength: "200" }));
     cu.appendChild(el("div", { class: "dos" }, [g("telefono", "Teléfono", { type: "tel", maxlength: "30" }), g("web", "Web", { type: "url", placeholder: "https://", maxlength: "200" })]));
     cu.appendChild(el("div", { class: "dos" }, [g("adminEmail", "Correo de quien lo administrará", { type: "email" }, "Entrará al panel con un código que le llega a este correo."), g("emailDatos", "Correo para protección de datos", { type: "email" }, "Vacío: el de administración.")]));
-    cu.appendChild(U.campo("Plan contratado", sPlan));
+    cu.appendChild(el("h3", { text: "Pack contratado", style: "margin:14px 0 6px;font-size:1rem" }));
+    cu.appendChild(sPlan.nodo);
     f.codigo.addEventListener("input", () => { f.codigo.value = f.codigo.value.toLowerCase().replace(/[^a-z0-9-]/g, ""); });
     pie([U.boton("Crear y continuar", "", async b => {
-      const x = {}; Object.keys(f).forEach(k => { x[k] = f[k].value.trim(); }); x.plan = sPlan.value;
+      const x = {}; Object.keys(f).forEach(k => { x[k] = f[k].value.trim(); }); x.plan = sPlan.valor();
+      if (!x.plan) return errorEn(cu, "Elige el pack: Completo o Por módulos con al menos un módulo.");
       if (!/^[a-z0-9-]{2,30}$/.test(x.codigo)) return errorEn(cu, "El código solo admite minúsculas, números y guiones (de 2 a 30).");
       if (!x.nombre || !x.razonSocial) return errorEn(cu, "Escribe el nombre comercial y la razón social.");
       if (!cifValido(x.cif)) return errorEn(cu, "El CIF o NIF no es válido: revisa la letra o el dígito de control.");

@@ -513,5 +513,50 @@
     try { const reg = await navigator.serviceWorker.getRegistration(); return !!(reg && await reg.pushManager.getSubscription()); } catch (e) { return false; }
   }
 
-  window.Portal = { api, avisosSoportados, activarAvisos, desactivarAvisos, avisosActivos, consultaEnlace, esIOS, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, almacen, modoDemo, loginAdmin, alCaducar: null, leerArchivoBase64, descargarBase64, saldoATexto, claveDia, fechaDeClave, diaCorto };
+  // 2.6.0: pack contratado. Completo o por módulos (MODULOS:FICHAJE,FIRMAS). Mismo catálogo que el servidor.
+  const PACKS = [["COMPLETO", "Completo", "Todos los módulos, ahora y los que lleguen."], ["MODULOS", "Por módulos", "Eliges solo lo que necesitas y añades más cuando quieras."]];
+  const MODULOS = [["FICHAJE", "Registro de jornada (fichaje)"], ["FIRMAS", "Firma de documentos"], ["AUSENCIAS", "Ausencias y vacaciones"], ["CONTABILIDAD", "Contabilidad"], ["NOMINAS", "Nóminas para la gestoría"]];
+  function textoPlan(v) {
+    v = String(v || "");
+    if (/^MODULOS:/.test(v)) return "Por módulos: " + v.slice(8).split(",").map(m => (MODULOS.find(x => x[0] === m) || [m, m])[1]).join(", ");
+    return ({ COMPLETO: "Completo", BASICO: "Básico", A_MEDIDA: "A medida" })[v] || v;
+  }
+  function SelectorPack(inicial, alCambiar) {
+    inicial = String(inicial || "");
+    let pack = /^MODULOS:/.test(inicial) ? "MODULOS" : (inicial === "COMPLETO" ? "COMPLETO" : "");
+    let elegidos = /^MODULOS:/.test(inicial) ? inicial.slice(8).split(",").filter(m => MODULOS.some(x => x[0] === m)) : [];
+    const nodo = el("div", { class: "selector-pack" });
+    const valor = () => pack === "COMPLETO" ? "COMPLETO" : (pack === "MODULOS" && elegidos.length ? "MODULOS:" + MODULOS.map(m => m[0]).filter(m => elegidos.includes(m)).join(",") : "");
+    function pintar() {
+      nodo.innerHTML = "";
+      const opc = el("div", { class: "pack-opciones", role: "radiogroup", "aria-label": "Pack" });
+      PACKS.forEach(p => {
+        const b = el("button", { type: "button", class: "pack-opcion" + (pack === p[0] ? " activa" : ""), role: "radio", "aria-checked": pack === p[0] ? "true" : "false" }, [el("strong", { text: p[1] }), el("span", { text: p[2] })]);
+        b.addEventListener("click", () => { pack = p[0]; pintar(); if (alCambiar) alCambiar(valor()); });
+        opc.appendChild(b);
+      });
+      nodo.appendChild(opc);
+      if (pack !== "MODULOS") return;
+      const lista = el("div", { class: "pack-modulos" });
+      elegidos.forEach((m, i) => {
+        const q = el("button", { type: "button", class: "btn secundario mini", text: "Quitar" });
+        q.addEventListener("click", () => { elegidos.splice(i, 1); pintar(); if (alCambiar) alCambiar(valor()); });
+        lista.appendChild(el("div", { class: "pack-modulo" }, [el("span", { text: (i + 1) + ". " + MODULOS.find(x => x[0] === m)[1] }), q]));
+      });
+      const quedan = MODULOS.filter(m => !elegidos.includes(m[0]));
+      if (quedan.length) {
+        const id = "pack-" + Math.random().toString(36).slice(2, 8);
+        const s = el("select", { id: id }, [el("option", { value: "", text: elegidos.length ? "Elige otro módulo para añadir" : "Elige el primer módulo" })].concat(quedan.map(m => el("option", { value: m[0], text: m[1] }))));
+        s.addEventListener("change", () => { if (!s.value) return; elegidos.push(s.value); pintar(); if (alCambiar) alCambiar(valor()); const n = nodo.querySelector("select"); if (n) n.focus(); });
+        lista.appendChild(el("label", { for: id, class: "pack-etiqueta", text: elegidos.length ? "¿Añadir otro módulo?" : "¿Qué módulo quieres?" }));
+        lista.appendChild(s);
+      }
+      if (!elegidos.length) lista.appendChild(el("p", { class: "peq", text: "Elige al menos uno. Después podrás añadir más." }));
+      nodo.appendChild(lista);
+    }
+    pintar();
+    return { nodo, valor, texto: () => textoPlan(valor()) };
+  }
+
+  window.Portal = { api, avisosSoportados, activarAvisos, desactivarAvisos, avisosActivos, consultaEnlace, esIOS, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, almacen, modoDemo, loginAdmin, alCaducar: null, leerArchivoBase64, descargarBase64, saldoATexto, claveDia, fechaDeClave, diaCorto, SelectorPack, textoPlan, MODULOS_PACK: MODULOS };
 })();

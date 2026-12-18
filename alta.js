@@ -6,6 +6,7 @@
   C.EMPRESA = ""; // el alta siempre va a la instalación principal, aunque este navegador recuerde otra empresa
   const T = new URLSearchParams(location.search).get("t") || "";
   const PASOS = [
+    { id: "servicio", titulo: "Pack" },
     { id: "empresa", titulo: "Empresa" },
     { id: "administracion", titulo: "Quién firma y administra" },
     { id: "marca", titulo: "Marca", opcional: true },
@@ -19,7 +20,7 @@
   // Demostración sin servidor (alta.html?t=demostracion): datos inventados en memoria, nada se guarda.
   const DEMO = T === "demostracion";
   const DEMO_SRV = {
-    info: { codigo: "ciclos-ejemplo", nombre: "Ciclos Ejemplo", estado: "INVITADA", caduca: new Date(Date.now() + 26 * 864e5).toISOString(), contacto: "ge***@ejemplo.es", secciones: {}, completas: [], obligatorias: ["empresa", "administracion", "centros", "horario"], firmado: null, devolucion: null,
+    info: { codigo: "ciclos-ejemplo", nombre: "Ciclos Ejemplo", estado: "INVITADA", caduca: new Date(Date.now() + 26 * 864e5).toISOString(), contacto: "ge***@ejemplo.es", secciones: {}, completas: [], obligatorias: ["empresa", "administracion", "centros", "horario"], firmado: null, devolucion: null, planInvitacion: "MODULOS:FICHAJE",
       catalogo: [{ id: "REGISTRO_JORNADA", titulo: "Información sobre el registro de jornada", obligatorio: true }, { id: "POLITICA_DATOS", titulo: "Información sobre protección de datos", obligatorio: true }, { id: "MODELO_145", titulo: "Modelo 145 (datos para la retención del IRPF)", obligatorio: false }, { id: "CONFIDENCIALIDAD", titulo: "Compromiso de confidencialidad", obligatorio: false }],
       plantillas: [{ id: "COMERCIO", nombre: "Comercio (partida, lunes a sábado)", dias: ["09:30-13:30, 17:00-20:30", "09:30-13:30, 17:00-20:30", "09:30-13:30, 17:00-20:30", "09:30-13:30, 17:00-20:30", "09:30-13:30, 17:00-20:30", "10:00-14:00", ""] }, { id: "OFICINA", nombre: "Oficina (lunes a viernes)", dias: ["08:00-14:00, 15:00-17:00", "08:00-14:00, 15:00-17:00", "08:00-14:00, 15:00-17:00", "08:00-14:00, 15:00-17:00", "08:00-14:00, 15:00-17:00", "", ""] }, { id: "INTENSIVA", nombre: "Jornada intensiva (lunes a viernes)", dias: ["08:00-15:00", "08:00-15:00", "08:00-15:00", "08:00-15:00", "08:00-15:00", "", ""] }] },
     altaInfo() { return JSON.parse(JSON.stringify(this.info)); },
@@ -122,6 +123,18 @@
   function botonGuardar(fn) { const b = el("button", { type: "button", class: "btn", text: "Guardar y seguir" }); b.addEventListener("click", () => fn(b)); return b; }
 
   const PINTAR = {
+    servicio(cu, err, pie, v) {
+      const inicial = (v && v.plan) || INFO.planInvitacion || "";
+      cu.appendChild(el("p", { class: "peq", text: "Elige qué quieres contratar. Con el pack por módulos eliges el primero y, si quieres, vas añadiendo otros." }));
+      const sel = P.SelectorPack(/^(COMPLETO|MODULOS:)/.test(inicial) ? inicial : "");
+      cu.appendChild(sel.nodo);
+      if (INFO.planInvitacion && /^(COMPLETO|MODULOS:)/.test(INFO.planInvitacion) && !(v && v.plan)) cu.appendChild(el("p", { class: "peq", text: "Viene marcado lo que hablamos contigo. Puedes cambiarlo." }));
+      pie([botonAtras(), botonGuardar(b => {
+        const plan = sel.valor();
+        if (!plan) return decir(err, "Elige Completo o Por módulos, y en ese caso al menos un módulo.");
+        guardar(b, "servicio", { plan: plan }, err);
+      })]);
+    },
     empresa(cu, err, pie, v) {
       v = v || {};
       const f = { razonSocial: entrada("text", v.razonSocial, { maxlength: "120", autocomplete: "organization" }), cif: entrada("text", v.cif, { maxlength: "12" }), direccion: entrada("text", v.direccion, { maxlength: "200", autocomplete: "street-address" }),
@@ -249,6 +262,7 @@
       const s = INFO.secciones, rep = s.administracion.representante;
       cu.appendChild(el("h3", { text: "Resumen" }));
       cu.appendChild(el("ul", { class: "resumen-lista" }, [
+        el("li", { text: "Pack: " + P.textoPlan((s.servicio && s.servicio.plan) || INFO.planInvitacion) }),
         el("li", { text: s.empresa.razonSocial + " · " + s.empresa.cif }),
         el("li", { text: "Firma: " + rep.nombre + " (" + rep.cargo + ")" }),
         el("li", { text: "Administración: " + s.administracion.adminsEmails }),
