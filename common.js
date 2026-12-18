@@ -515,7 +515,7 @@
 
   // 2.6.0: pack contratado. Completo o por módulos (MODULOS:FICHAJE,FIRMAS). Mismo catálogo que el servidor.
   const PACKS = [["COMPLETO", "Completo", "Todos los módulos, ahora y los que lleguen."], ["MODULOS", "Por módulos", "Eliges solo lo que necesitas y añades más cuando quieras."]];
-  const MODULOS = [["FICHAJE", "Registro de jornada (fichaje)"], ["FIRMAS", "Firma de documentos"], ["AUSENCIAS", "Ausencias y vacaciones"], ["CONTABILIDAD", "Contabilidad"], ["NOMINAS", "Nóminas para la gestoría"]];
+  const MODULOS = [["FICHAJE", "Registro de jornada (fichaje)"], ["FIRMAS", "Firma de documentos"], ["AUSENCIAS", "Ausencias y vacaciones"], ["CONTABILIDAD", "Contabilidad"], ["NOMINAS", "Datos para nóminas (gestoría)"]];
   function textoPlan(v) {
     v = String(v || "");
     if (/^MODULOS:/.test(v)) return "Por módulos: " + v.slice(8).split(",").map(m => (MODULOS.find(x => x[0] === m) || [m, m])[1]).join(", ");
@@ -540,18 +540,21 @@
       const lista = el("div", { class: "pack-modulos" });
       elegidos.forEach((m, i) => {
         const q = el("button", { type: "button", class: "btn secundario mini", text: "Quitar" });
-        q.addEventListener("click", () => { elegidos.splice(i, 1); pintar(); if (alCambiar) alCambiar(valor()); });
+        const necesario = (m === "FICHAJE" || m === "AUSENCIAS") && elegidos.includes("NOMINAS");
+        if (necesario) q.disabled = true, q.title = "Lo necesita Datos para nóminas";
+        q.addEventListener("click", () => { if (necesario) return; elegidos.splice(i, 1); pintar(); if (alCambiar) alCambiar(valor()); });
         lista.appendChild(el("div", { class: "pack-modulo" }, [el("span", { text: (i + 1) + ". " + MODULOS.find(x => x[0] === m)[1] }), q]));
       });
       const quedan = MODULOS.filter(m => !elegidos.includes(m[0]));
       if (quedan.length) {
         const id = "pack-" + Math.random().toString(36).slice(2, 8);
         const s = el("select", { id: id }, [el("option", { value: "", text: elegidos.length ? "Elige otro módulo para añadir" : "Elige el primer módulo" })].concat(quedan.map(m => el("option", { value: m[0], text: m[1] }))));
-        s.addEventListener("change", () => { if (!s.value) return; elegidos.push(s.value); pintar(); if (alCambiar) alCambiar(valor()); const n = nodo.querySelector("select"); if (n) n.focus(); });
+        s.addEventListener("change", () => { if (!s.value) return; elegidos.push(s.value); if (s.value === "NOMINAS") ["FICHAJE", "AUSENCIAS"].forEach(m => { if (!elegidos.includes(m)) elegidos.push(m); }); pintar(); if (alCambiar) alCambiar(valor()); const n = nodo.querySelector("select"); if (n) n.focus(); });
         lista.appendChild(el("label", { for: id, class: "pack-etiqueta", text: elegidos.length ? "¿Añadir otro módulo?" : "¿Qué módulo quieres?" }));
         lista.appendChild(s);
       }
       if (!elegidos.length) lista.appendChild(el("p", { class: "peq", text: "Elige al menos uno. Después podrás añadir más." }));
+      if (elegidos.includes("NOMINAS")) lista.appendChild(el("p", { class: "peq", text: "Datos para nóminas no hace las nóminas: al cerrar cada mes prepara las horas y las ausencias de cada persona en el formato de tu gestoría (Excel, a3nom o Sage) para que ella las haga. Por eso lleva incluidos el registro de jornada y las ausencias." }));
       nodo.appendChild(lista);
     }
     pintar();
