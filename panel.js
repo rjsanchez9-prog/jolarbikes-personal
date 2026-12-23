@@ -6,8 +6,8 @@
   const $ = P.$, $$ = P.$$, el = P.el, esc = P.esc;
   const DEMO = !!window.PANEL_DEMO;
   // Pantalla «Hoy» única (panel-hoy.js): sustituye a Inicio y Hoy y oculta las versiones clásicas.
-  // De momento solo en el entorno de pruebas y en la demostración con &hoy=1; el portal real sigue igual.
-  const HOY_UNICO = DEMO ? /[?&]hoy=1(&|$)/.test(location.search) : C.ENTORNO === "PRUEBAS";
+  // Activa en todas partes desde el 23/12/2026. Para volver a la pantalla anterior: panel.html?hoy=0
+  const HOY_UNICO = !/[?&]hoy=0(&|$)/.test(location.search);
 
   // ---------- Estado ----------
   const S = { sesion: null, email: "", empresa: {}, catalogo: [], org: null, ambito: { global: true }, resumen: null, presencia: null, vista: "", sub: {}, cache: {}, timerHoy: null, filtros: { centroId: "", departamentoId: "" } };

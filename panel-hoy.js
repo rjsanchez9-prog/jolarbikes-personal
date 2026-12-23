@@ -1,5 +1,5 @@
 /* Pantalla «Hoy» única: quién está y una sola lista con lo pendiente de personal y de contabilidad.
-   Sustituye a Inicio y a Hoy cuando PanelAdmin.HOY_UNICO es verdadero (entorno de pruebas, o demo con &hoy=1).
+   Sustituye a Inicio y a Hoy cuando PanelAdmin.HOY_UNICO es verdadero (siempre, salvo con ?hoy=0).
    No resuelve nada por su cuenta: usa las mismas acciones y pantallas del panel. */
 (function () {
   "use strict";
@@ -11,7 +11,8 @@
   const eur = n => (Number(n) || 0).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
   const plural = (n, uno, varios) => n + " " + (n === 1 ? uno : varios);
   const conta = () => D.tiene("CONTABILIDAD") && D.global() && window.PanelContabilidad;
-  const trimestre = f => { const m = String(f || "").match(/^(\d{4})-(\d{2})/); return m ? m[1] + "-T" + Math.ceil(Number(m[2]) / 3) : ""; };
+  // Con la hora local: el servidor manda las fechas en hora universal y el día 1 podría caer en el trimestre anterior.
+  const trimestre = f => { const d = new Date(f); return f && !isNaN(d.getTime()) ? d.getFullYear() + "-T" + (Math.floor(d.getMonth() / 3) + 1) : ""; };
   const nombres = l => { const u = l.filter((x, i) => x && l.indexOf(x) === i); return u.length > 3 ? u.slice(0, 3).join(", ") + " y " + (u.length - 3) + " más" : u.join(", ").replace(/, ([^,]*)$/, " y $1"); };
 
   function pintar(cont, recargando, params) {
