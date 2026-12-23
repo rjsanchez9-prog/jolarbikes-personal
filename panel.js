@@ -1643,7 +1643,7 @@
     const nuevo = !c; c = c || { activo: true, ajustes: {} };
     cajon.abrir({ titulo: nuevo ? "Nuevo centro" : c.nombre, sub: nuevo ? "Tienda, taller u oficina" : "Centro de trabajo", icono: "centro", claseIcono: "azul", pintar: cu => {
       const fN = entrada("text", c.nombre || ""), fDir = entrada("text", c.direccion || ""), fLoc = entrada("text", c.localidad || ""), fProv = entrada("text", c.provincia || "");
-      const fH = selector((S.org.horarios || []).filter(h => h.activo || h.id === c.horarioId), c.horarioId || "", "El de la empresa"), fFest = entrada("text", c.festivos || "", { placeholder: "Nacional, Andalucía, Morón de la Frontera" });
+      const fH = selector((S.org.horarios || []).filter(h => h.activo || h.id === c.horarioId), c.horarioId || "", "El de la empresa"), fFest = entrada("text", c.festivos || "", { placeholder: "Nacional, Andalucía, Sevilla" });
       const fLat = entrada("text", c.latitud === undefined || c.latitud === null ? "" : c.latitud, { placeholder: "37.1221", inputmode: "decimal" }), fLon = entrada("text", c.longitud === undefined || c.longitud === null ? "" : c.longitud, { placeholder: "-5.4537", inputmode: "decimal" }), fRad = entrada("number", c.radioM || "", { placeholder: "250", min: "20" }), fFin = entrada("number", aj0(c).avisoFinJornadaMin || "", { placeholder: "Como la empresa", min: "0" });
       const aj = c.ajustes || {}, selAj = {};
       const err = el("div", { class: "nota-cajon error oculto", role: "alert" });
@@ -1791,13 +1791,13 @@
       cont.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", { text: c }), el("span", { class: "peq", text: fs.length + " festivo(s) en " + a })]), el("div", { class: "tabla-scroll" }, [tb])]));
     });
     if (!nombres.length) cont.appendChild(el("div", { class: "tarjeta" }, [el("p", { class: "peq", text: "Sin festivos cargados. Añade los nacionales, los de tu comunidad y los locales." })]));
-    caja.appendChild(el("div", { class: "barra-herramientas" }, [sel, ayuda("Los calendarios se combinan: cada centro usa los suyos (por ejemplo Nacional, Andalucía y Morón de la Frontera). Los festivos no cuentan como horas previstas."), el("span", { class: "hueco" }), boton("Añadir festivo", "medio", () => abrirFestivo(nombres), "mas")]));
+    caja.appendChild(el("div", { class: "barra-herramientas" }, [sel, ayuda("Los calendarios se combinan: cada centro usa los suyos (por ejemplo Nacional, Andalucía y Sevilla). Los festivos no cuentan como horas previstas."), el("span", { class: "hueco" }), boton("Añadir festivo", "medio", () => abrirFestivo(nombres), "mas")]));
     caja.appendChild(cont);
   }
   function abrirFestivo(nombres) {
     cajon.abrir({ titulo: "Añadir un festivo", sub: "A uno de los calendarios", icono: "calendario", claseIcono: "aviso", pintar: cu => {
       const dl = el("datalist", { id: "lista-calendarios" }, nombres.map(n => el("option", { value: n })));
-      const fC = entrada("text", nombres[0] || "", { list: "lista-calendarios", placeholder: "Nacional, Andalucía, Morón de la Frontera..." }), fF = entrada("date", ""), fD = entrada("text", "", { placeholder: "Día de Andalucía" });
+      const fC = entrada("text", nombres[0] || "", { list: "lista-calendarios", placeholder: "Nacional, Andalucía, Sevilla..." }), fF = entrada("date", ""), fD = entrada("text", "", { placeholder: "Día de Andalucía" });
       const err = el("div", { class: "nota-cajon error oculto", role: "alert" });
       cu.appendChild(err); cu.appendChild(dl);
       cu.appendChild(campo("Calendario", fC, "Escribe un nombre nuevo para crear otro calendario."));

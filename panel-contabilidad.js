@@ -5,6 +5,7 @@
    sección #v-contabilidad cuando el router del panel la activa y añade su tarjeta al Inicio cuando éste se pinta. */
 (function () {
   "use strict";
+  const PROGRAMA = /[?&]demo=/.test(location.search) ? "tu programa de ventas" : "Servibikes"; // en la demo no se nombra el de la tienda
   const P = window.Portal; if (!P) return;
   const $ = P.$, $$ = P.$$, el = P.el;
   const PA = () => window.PanelAdmin || {};
@@ -15,7 +16,7 @@
   const SECCIONES = [
     { id: "resumen", texto: "Resumen", icono: "contabilidad", sub: "Cifras del trimestre, plazos de impuestos y pendientes." },
     { id: "recibidas", texto: "Facturas recibidas", icono: "factura", sub: "Compras y gastos. Cada factura con su documento.", insignia: r => r.recibidas.pendientesPago },
-    { id: "emitidas", texto: "Facturas emitidas", icono: "euro", sub: "Ventas: a mano o importadas de Servibikes." },
+    { id: "emitidas", texto: "Facturas emitidas", icono: "euro", sub: "Ventas: a mano o importadas de " + PROGRAMA + "." },
     { id: "banco", texto: "Banco", icono: "banco", sub: "Movimientos del extracto y su conciliación con las facturas.", insignia: r => r.banco.sinCasar },
     { id: "bandeja", texto: "Bandeja", icono: "bandeja", sub: "Documentos que llegan por correo o se suben desde el móvil, pendientes de registrar.", insignia: r => r.bandeja },
     { id: "impuestos", texto: "Impuestos y gestoría", icono: "porcentaje", sub: "Modelos del trimestre y paquete de documentación para la gestoría." },
@@ -137,7 +138,7 @@
     selT.addEventListener("change", () => { K.trimestre = selT.value; invalidar(); pintar(c); });
     const acciones = { resumen: [boton("Nueva factura", "medio", () => abrirRecibida(null), "mas")],
       recibidas: [boton("Nueva factura", "medio", () => abrirRecibida(null), "mas")],
-      emitidas: [boton("Añadir a mano", "blanco medio", () => abrirEmitida(), "editar"), boton("Importar ventas de Servibikes", "medio", () => abrirImportarEmitidas(), "subir")],
+      emitidas: [boton("Añadir a mano", "blanco medio", () => abrirEmitida(), "editar"), boton((PROGRAMA === "Servibikes" ? "Importar ventas de Servibikes" : "Importar ventas"), "medio", () => abrirImportarEmitidas(), "subir")],
       banco: [boton("Importar extracto", "medio", () => abrirImportarBanco(), "subir")],
       bandeja: [boton("Revisar el correo ahora", "blanco medio", b => revisarCorreo(b), "correo"), boton("Subir documentos", "medio", () => { const i = $("#conta-subir-bandeja"); if (i) i.click(); }, "subir")],
       impuestos: [boton("Generar paquete para la gestoría", "medio", () => abrirPaquete(), "paquete")],
@@ -426,12 +427,12 @@
         el("td", {}, [chip(cobrada ? "Cobrada" : "Pendiente", cobrada ? "ok" : "aviso")]),
         el("td", { class: "acciones-fila" }, [menuFila([{ texto: cobrada ? "Marcar pendiente de cobro" : "Marcar cobrada", icono: "check", fn: () => cambiarEstado("EMITIDA", x, cobrada ? "PENDIENTE" : "COBRADA") }, x.url ? { texto: "Abrir el documento", icono: "archivo", href: x.url } : null, "-", { texto: "Borrar la factura", icono: "cerrar", clase: "peligro", fn: () => borrarFactura("EMITIDA", x) }].filter(Boolean), (x.numFactura || "Factura") + " · " + (x.cliente || ""))])]));
     });
-    vacia(tb.tBodies[0], 9, K.f.emi.texto ? "Ninguna factura coincide con la búsqueda." : "No hay facturas emitidas en este trimestre. Impórtalas de Servibikes o añade una a mano.");
+    vacia(tb.tBodies[0], 9, K.f.emi.texto ? "Ninguna factura coincide con la búsqueda." : "No hay facturas emitidas en este trimestre. Impórtalas de " + PROGRAMA + " o añade una a mano.");
     cuerpo.innerHTML = ""; cuerpo.appendChild(tb);
   }
   function abrirEmitida() {
     const r = K.resumen || {};
-    cajon().abrir({ titulo: "Factura emitida a mano", sub: "Venta que no viene de Servibikes", icono: "euro", claseIcono: "ok", pintar: (cu, pie) => {
+    cajon().abrir({ titulo: "Factura emitida a mano", sub: "Venta que no viene de " + PROGRAMA + "", icono: "euro", claseIcono: "ok", pintar: (cu, pie) => {
       const c = {};
       c.fecha = entrada("date", hoyIso()); c.num = entrada("text", ""); c.nif = entrada("text", "", { autocapitalize: "characters" }); c.cliente = entrada("text", "", { placeholder: "Cliente particular" });
       c.tipo = selector((r.tiposEmitida || Object.keys(TXT_TIPO_E)).map(x => [x, etiqueta(TXT_TIPO_E, x)]), "NACIONAL", null);
@@ -523,7 +524,7 @@
   }
   function abrirImportarEmitidas() {
     const iva = selector([["21", "21 %"], ["10", "10 %"], ["0", "0 % (exentas)"]], "21", null);
-    abrirImportar({ titulo: "Importar ventas de Servibikes", sub: "Facturas y tickets en Excel o CSV", clave: "servibikes", intro: "Exporta las facturas o tickets desde Servibikes (Excel o CSV) y súbelos aquí.",
+    abrirImportar({ titulo: (PROGRAMA === "Servibikes" ? "Importar ventas de Servibikes" : "Importar ventas"), sub: "Facturas y tickets en Excel o CSV", clave: "servibikes", intro: "Exporta las facturas o tickets desde " + PROGRAMA + " (Excel o CSV) y súbelos aquí.",
       extras: [campo("IVA por defecto si el archivo no trae el desglose", iva)],
       campos: [{ id: "fecha", etiqueta: "Fecha", requerido: true, pistas: ["fecha", "date"] }, { id: "numFactura", etiqueta: "Nº factura o ticket", requerido: true, pistas: ["numero", "núm", "nº", "factura", "ticket", "num"] },
         { id: "cliente", etiqueta: "Cliente", pistas: ["cliente", "nombre"] }, { id: "nif", etiqueta: "NIF del cliente", pistas: ["nif", "cif", "dni"] },

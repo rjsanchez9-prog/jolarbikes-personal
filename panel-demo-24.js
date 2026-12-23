@@ -222,7 +222,7 @@
   var cap = function () { return { minutosHoy: 6.2, limiteMin: 90, porcentaje: 7, aviso: false, correosRestantes: 86, porEmpresa: {}, maxEmpresas: 10 }; };
   var emp = function (c) { var e = EMPRESAS.filter(function (x) { return x.codigo === c; })[0]; if (!e) throw new Error("No existe un cliente con ese código."); return e; };
   var paso = function (e, n, est) { e.paso = Math.max(e.paso || 0, n); if (est && e.estado !== "ENTREGADA") e.estado = est; };
-  A.superEstado = function () { return { super: true, email: "administracion@ejemplo.es", capacidad: cap() }; };
+  A.superEstado = function () { return { super: /[?&]clientes=1(&|$)/.test(location.search), email: "administracion@ejemplo.es", capacidad: cap() }; };
   A.superEmpresas = function () { return { empresas: EMPRESAS, capacidad: cap(), planes: ["BASICO", "COMPLETO", "A_MEDIDA"] }; };
   A.superInvitacionCrear = function (d) {
     var x = d.invitacion || {};
