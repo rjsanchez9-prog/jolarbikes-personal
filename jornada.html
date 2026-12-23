@@ -176,8 +176,9 @@
   <footer class="pie"><a href="privacidad.html">Información sobre protección de datos</a></footer>
 
   <script src="config.js?v=12"></script>
+  <script src="demo-trabajador.js?v=1"></script>
   <script src="common.js?v=10"></script>
   <script src="jornada.js?v=9"></script>
-  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
+  <script>if ("serviceWorker" in navigator && !/[?&]demo=1/.test(location.search)) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>
