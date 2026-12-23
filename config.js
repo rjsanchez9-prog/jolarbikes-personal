@@ -6,7 +6,7 @@ window.CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbxof0n5_beOyBWfh9tyhm5JKDBQSzmHo-HjM5bjjm-yNVO9jJRCYtIv6QIfCQzCjUnP/exec",
 
   // Nombre comercial que se muestra en la web (el legal sale de la hoja Config).
-  NOMBRE_COMERCIAL: "Probikes Morón",
+  NOMBRE_COMERCIAL: "Zuuma",
 
   // Si es true, la web consulta su propia IP pública en api.ipify.org para incluirla
   // en las evidencias de firma. Se informa al trabajador antes de firmar.

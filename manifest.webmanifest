@@ -1,11 +1,11 @@
 {
-  "name": "Fichar · Probikes Morón",
-  "short_name": "Fichar",
+  "name": "Zuuma · Fichar",
+  "short_name": "Zuuma",
   "start_url": "jornada.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#140609",
-  "theme_color": "#140609",
+  "background_color": "#1B1530",
+  "theme_color": "#1B1530",
   "lang": "es",
   "icons": [
     { "src": "assets/icono-192.png", "sizes": "192x192", "type": "image/png" },

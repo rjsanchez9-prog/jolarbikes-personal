@@ -242,9 +242,9 @@
 
   // ---------- Respuestas ----------
   var A = {
-    empresa: function () { return { empresa: { nombreComercial: "Probikes Morón" } }; },
+    empresa: function () { return { empresa: { nombreComercial: "Empresa de demostración" } }; },
     adminPedirAcceso: function () { return { mensaje: "Modo demostración: entra con cualquier código." }; },
-    adminLogin: function () { return { sesion: "DEMO", email: "administracion@ejemplo.es", admins: ["administracion@ejemplo.es", "responsable.taller@ejemplo.es"], empresa: { nombreComercial: "Probikes Morón", razonSocial: "BICICLETAS EJEMPLO S.L.", cif: "B00000000", direccion: "Calle Mayor 12, Morón de la Frontera", emailDatos: "datos@ejemplo.es", firmanteNombre: "Ana Pérez Ejemplo", firmanteDni: "00000000T", firmanteCargo: "Administradora", firmanteEmail: "firmante@ejemplo.es", servicioPrevencion: "Prevención Ejemplo S.L.", gestoria: "Asesoría Ejemplo", modulos: modulosDemo() }, catalogo: catalogo, org: org, ambito: { global: true, centros: [], departamentos: [] } }; },
+    adminLogin: function () { return { sesion: "DEMO", email: "administracion@ejemplo.es", admins: ["administracion@ejemplo.es", "responsable.taller@ejemplo.es"], empresa: { nombreComercial: "Empresa de demostración", razonSocial: "BICICLETAS EJEMPLO S.L.", cif: "B00000000", direccion: "Calle Mayor 12, Morón de la Frontera", emailDatos: "datos@ejemplo.es", firmanteNombre: "Ana Pérez Ejemplo", firmanteDni: "00000000T", firmanteCargo: "Administradora", firmanteEmail: "firmante@ejemplo.es", servicioPrevencion: "Prevención Ejemplo S.L.", gestoria: "Asesoría Ejemplo", modulos: modulosDemo() }, catalogo: catalogo, org: org, ambito: { global: true, centros: [], departamentos: [] } }; },
     adminSalir: function () { return {}; },
     adminResumen: function () { return { trabajadores: trabajadores, pendientesEmpresa: pendientesEmpresa, enlaces: enlaces, alertas: alertas, cuotaEmail: 96, urlWeb: "https://ejemplo.es/" }; },
     adminOrganizacion: function () { return org; },

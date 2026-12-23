@@ -1,6 +1,6 @@
 /* Marcas: identidad visual por empresa (colores, logotipo, nombre, tipografía y favicon).
    Sirve para que la misma web se presente con la marca de cada empresa cliente.
-   - "jolar" es la marca por defecto: no cambia nada de styles.css ni de panel.css.
+   - "zuuma" (el producto) es la marca por defecto: no cambia nada de styles.css ni de panel.css.
    - La marca se elige con ?marca=codigo (se recuerda en este navegador, como ?empresa=) y se quita
      con ?marca=principal. En la demostración, ?demo=bikephy aplica la marca solo para esa carga,
      sin recordarla, para que el panel real no cambie de aspecto después de ver una demo.
@@ -8,7 +8,19 @@
 (function () {
   "use strict";
   var MARCAS = {
-    jolar: { id: "jolar", nombre: "Probikes Morón" },
+    zuuma: { id: "zuuma", nombre: "Zuuma" },
+    jolar: {
+      id: "jolar",
+      nombre: "Probikes Morón",
+      logoOscuro: "assets/marcas/jolar/logo-oscuro.png",   // para fondos oscuros
+      logo: "assets/marcas/jolar/logo-claro.png",
+      favicon: "assets/marcas/jolar/favicon.png",
+      colores: {
+        "--rojo": "#DD183B", "--rojo-oscuro": "#B8122F", "--naranja": "#E8731B", "--amarillo": "#E9B122",
+        "--negro": "#140609", "--tinta": "#1F1A1B", "--gris": "#6B6466", "--gris-claro": "#ECE8E6",
+        "--crema": "#FFF4EE", "--fondo": "#F7F5F3", "--marca-suave": "#F3D3D9", "--marca-nav": "rgba(221, 24, 59, 0.22)"
+      }
+    },
     bikephy: {
       id: "bikephy",
       nombre: "Bike Philosophy",
@@ -29,13 +41,15 @@
         "--gris-claro": "#E6E7E8",
         "--crema": "#EEF6E6",
         "--fondo": "#F4F5F4",
+        "--marca-suave": "#DDEFCF",
+        "--marca-nav": "rgba(103, 175, 35, 0.2)",
         "--ok": "#2F7A14",
         "--ok-fondo": "#EAF5E3",
         "--error": "#C4271D",         // texto de error (rojo de acento oscurecido para que se lea)
         "--error-fondo": "#FDE9E7",
         "--sombra": "0 6px 24px rgba(7, 2, 1, 0.08)"
       },
-      // Reglas que en las hojas de estilo llevan el color de Jolar escrito a mano.
+      // Reglas que en las hojas de estilo llevan el color por defecto escrito a mano.
       css: [
         "a, .tarjeta .enlace-ver, .btn.fantasma, .cajon .pestanas-cajon button.activa { color: #3F7A10; }",
         ".btn.fantasma { border-color: #67AF23; }",
@@ -46,7 +60,6 @@
         ".subpestanas button.activa .insignia { background: #fff; color: #EC3024; }",
         ".quien .avatar, .avatar-peq.c0 { background: #4F8A18; }",
         ".linea-tiempo .lt-teo { background: #DDEFCF; }",
-        ".muestra[style*='F3D3D9'] { background: #DDEFCF !important; }",
         ".check input { accent-color: #4F8A18; }",
         ".progreso span.actual { background: #67AF23; }"
       ].join("\n")
@@ -58,11 +71,11 @@
   var Q = null; try { Q = new URLSearchParams(location.search); } catch (e) {}
   var pedida = Q ? Q.get("marca") : null, demo = Q ? Q.get("demo") : null, guardada = "";
   try {
-    if (pedida === "principal" || pedida === "" || pedida === "jolar") localStorage.removeItem("marca");
+    if (pedida === "principal" || pedida === "" || pedida === "zuuma") localStorage.removeItem("marca");
     else if (pedida && MARCAS[pedida]) localStorage.setItem("marca", pedida);
     guardada = localStorage.getItem("marca") || "";
   } catch (e) {}
-  var id = pedida && MARCAS[pedida] ? pedida : demo && MARCAS[demo] ? demo : demo === "1" ? "jolar" : MARCAS[guardada] ? guardada : "jolar";
+  var id = pedida && MARCAS[pedida] ? pedida : demo && MARCAS[demo] ? demo : demo === "1" ? "zuuma" : MARCAS[guardada] ? guardada : "zuuma";
   var M = MARCAS[id];
   window.MARCA = M;
 
@@ -88,9 +101,9 @@
     st.textContent = reglas.join("\n");
     (document.head || raiz).appendChild(st);
   }
-  if (id !== "jolar") {
+  if (id !== "zuuma") {
     // 2.4.1: el nombre fijo de la marca por defecto (títulos, textos alternativos de los logos y pies) se cambia por el de esta marca.
-    var NOMBRE_DEFECTO = MARCAS.jolar.nombre;
+    var NOMBRE_DEFECTO = MARCAS.zuuma.nombre;
     try { document.title = document.title.replace(NOMBRE_DEFECTO, M.nombre); } catch (e) {}
     if (M.favicon) { var ic = document.querySelector("link[rel='icon']"); if (ic) ic.href = M.favicon; }
     var nombrar = function () {
@@ -126,7 +139,7 @@
   var codigoEmpresa = "";
   try { var qe = Q ? Q.get("empresa") : null; codigoEmpresa = String(qe !== null && qe !== "" ? qe : localStorage.getItem("empresa") || "").toLowerCase(); } catch (e) {}
   if (!/^[a-z0-9-]{2,30}$/.test(codigoEmpresa) || codigoEmpresa === "principal") codigoEmpresa = "";
-  var conMarcaEmpresa = !!codigoEmpresa && id === "jolar" && !demo;
+  var conMarcaEmpresa = !!codigoEmpresa && id === "zuuma" && !demo;
   window.MARCA_EMPRESA = null;
   if (conMarcaEmpresa) { try { window.MARCA_EMPRESA = marcaValida(JSON.parse(localStorage.getItem("marca|" + codigoEmpresa) || "null")); } catch (e) {} coloresEmpresa(window.MARCA_EMPRESA); }
   /** La llama common.js con la marca que devuelve el servidor para la empresa del enlace. */
@@ -149,8 +162,8 @@
 
   // ---------- Logotipos, nombre y nota de demostración (cuando existe el DOM) ----------
   function aplicarDom() {
-    if (window.CONFIG && id !== "jolar") window.CONFIG.NOMBRE_COMERCIAL = M.nombre;
-    if (M.logo) document.querySelectorAll("img[src*='assets/logo-']").forEach(function (img) { img.src = M.logo; img.alt = M.nombre; img.classList.add("marca-logo"); });
+    if (window.CONFIG && id !== "zuuma") window.CONFIG.NOMBRE_COMERCIAL = M.nombre;
+    if (M.logo) document.querySelectorAll("img[src*='assets/logo-']").forEach(function (img) { img.src = M.logoOscuro && img.src.indexOf("logo-oscuro") > 0 ? M.logoOscuro : M.logo; img.alt = M.nombre; img.classList.add("marca-logo"); });
     document.querySelectorAll(".marca-nombre").forEach(function (e) { e.textContent = M.nombre; });
     if (window.PANEL_DEMO) {
       var h1 = document.querySelector(".acceso-caja h1");

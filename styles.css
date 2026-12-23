@@ -7,16 +7,16 @@
 }
 
 :root {
-  --rojo: #DD183B;
-  --rojo-oscuro: #B8122F;
-  --naranja: #E8731B;
-  --amarillo: #E9B122;
-  --negro: #140609;
-  --tinta: #1F1A1B;
-  --gris: #6B6466;
-  --gris-claro: #ECE8E6;
-  --crema: #FFF4EE;
-  --fondo: #F7F5F3;
+  --rojo: #5B3DF5;
+  --rojo-oscuro: #4527D6;
+  --naranja: #8E78FF;
+  --amarillo: #FF6A4D;
+  --negro: #1B1530;
+  --tinta: #1B1530;
+  --gris: #6B6880;
+  --gris-claro: #E6E3F0;
+  --crema: #F0ECFF;
+  --fondo: #F7F5FF;
   --blanco: #FFFFFF;
   --ok: #1E8E4E;
   --ok-fondo: #E4F5EA;
@@ -24,8 +24,10 @@
   --aviso-fondo: #FFF4DA;
   --error: #C1121F;
   --error-fondo: #FDE8EA;
+  --marca-suave: #DDD6FB;
+  --marca-nav: rgba(91, 61, 245, 0.34);
   --radio: 14px;
-  --sombra: 0 6px 24px rgba(20, 6, 9, 0.08);
+  --sombra: 0 6px 24px rgba(27, 21, 48, 0.08);
 }
 
 * { box-sizing: border-box; }
@@ -101,7 +103,7 @@ small, .peq { font-size: 0.85rem; color: var(--gris); }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn.secundario { background: var(--gris-claro); color: var(--tinta); }
-.btn.secundario:hover { background: #ddd6d3; }
+.btn.secundario:hover { background: #D5D1E3; }
 .btn.fantasma { background: transparent; color: var(--rojo); border: 2px solid var(--rojo); }
 .btn.ok { background: var(--ok); }
 .btn.aviso { background: var(--aviso); }
@@ -117,7 +119,7 @@ input[type="password"], input[type="month"], input[type="time"], select, textare
   width: 100%;
   font: inherit;
   padding: 11px 12px;
-  border: 1.5px solid #D9D2CF;
+  border: 1.5px solid #D5D1E3;
   border-radius: 10px;
   background: var(--blanco);
   color: var(--tinta);
@@ -150,25 +152,25 @@ textarea { min-height: 90px; resize: vertical; }
 .doc-texto {
   max-height: 46vh;
   overflow: auto;
-  border: 1.5px solid #D9D2CF;
+  border: 1.5px solid #D5D1E3;
   border-radius: 10px;
   padding: 16px 18px;
-  background: #FFFDFC;
+  background: #FDFCFF;
   font-size: 0.93rem;
   line-height: 1.55;
 }
 .doc-texto h1 { font-size: 1.15rem; }
 .doc-texto h2 { font-size: 1rem; margin-top: 1.2em; }
 .doc-texto table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
-.doc-texto td, .doc-texto th { border: 1px solid #D9D2CF; padding: 6px 8px; text-align: left; vertical-align: top; }
+.doc-texto td, .doc-texto th { border: 1px solid #D5D1E3; padding: 6px 8px; text-align: left; vertical-align: top; }
 .doc-texto ul, .doc-texto ol { padding-left: 1.3em; }
-.doc-pdf { width: 100%; height: 56vh; border: 1.5px solid #D9D2CF; border-radius: 10px; background: #fff; }
+.doc-pdf { width: 100%; height: 56vh; border: 1.5px solid #D5D1E3; border-radius: 10px; background: #fff; }
 
 /* Firma */
-.firma-caja { border: 2px dashed #C9C0BC; border-radius: 12px; background: var(--blanco); position: relative; touch-action: none; }
+.firma-caja { border: 2px dashed #C3BED4; border-radius: 12px; background: var(--blanco); position: relative; touch-action: none; }
 .firma-caja canvas { width: 100%; height: 180px; display: block; border-radius: 12px; }
-.firma-caja .pista { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; color: #B9B0AC; font-size: 0.8rem; pointer-events: none; }
-.firma-caja .linea { position: absolute; left: 24px; right: 24px; bottom: 34px; border-top: 1px solid #D9D2CF; pointer-events: none; }
+.firma-caja .pista { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; color: #ABA6BF; font-size: 0.8rem; pointer-events: none; }
+.firma-caja .linea { position: absolute; left: 24px; right: 24px; bottom: 34px; border-top: 1px solid #D5D1E3; pointer-events: none; }
 
 /* Progreso */
 .progreso { display: flex; gap: 6px; margin: 10px 0 18px; }
@@ -179,16 +181,16 @@ textarea { min-height: 90px; resize: vertical; }
 /* Tablas */
 .tabla { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
 .tabla th, .tabla td { padding: 9px 10px; border-bottom: 1px solid var(--gris-claro); text-align: left; vertical-align: middle; }
-.tabla th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gris); background: #FAF8F7; position: sticky; top: 0; }
-.tabla tr:hover td { background: #FFFBF9; }
+.tabla th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gris); background: #FAF9FE; position: sticky; top: 0; }
+.tabla tr:hover td { background: #FBFAFF; }
 .tabla-scroll { overflow: auto; max-height: 70vh; }
 .tabla .num { text-align: right; font-variant-numeric: tabular-nums; }
 .semaforo { width: 14px; height: 14px; border-radius: 50%; display: inline-block; vertical-align: middle; }
 .semaforo.ok { background: var(--ok); }
 .semaforo.aviso { background: var(--aviso); }
 .semaforo.error { background: var(--error); }
-.semaforo.neutro { background: #D9D2CF; }
-.semaforo.fuera { background: transparent; border: 2px dashed #B7ADA9; box-sizing: border-box; }
+.semaforo.neutro { background: #D5D1E3; }
+.semaforo.fuera { background: transparent; border: 2px dashed #ABA6BF; box-sizing: border-box; }
 .rejilla-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 14px; }
 
 /* Pestañas de administración */
@@ -243,11 +245,11 @@ textarea { min-height: 90px; resize: vertical; }
 
 /* ---------- Contabilidad ---------- */
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-.kpi { background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 4px 14px rgba(20,6,9,0.06); }
+.kpi { background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 4px 14px rgba(27, 21, 48,0.06); }
 .kpi .v { font-size: 1.5rem; font-weight: 800; color: var(--tinta); }
 .kpi .l { font-size: 0.78rem; color: var(--gris); text-transform: uppercase; letter-spacing: 0.04em; }
 .kpi .s { font-size: 0.82rem; color: var(--gris); margin-top: 2px; }
-.preview { margin-top: 8px; border: 1px solid var(--gris-claro); border-radius: 10px; overflow: hidden; background: #FAF8F7; }
+.preview { margin-top: 8px; border: 1px solid var(--gris-claro); border-radius: 10px; overflow: hidden; background: #FAF9FE; }
 .preview img { width: 100%; display: block; }
 .preview iframe, .preview object { width: 100%; height: 420px; border: 0; }
 .mapeo table { width: 100%; font-size: 0.85rem; border-collapse: collapse; }
@@ -272,7 +274,7 @@ input.dudoso, select.dudoso { background: #FFE9D6; border-color: #E07B00; }
 
 
 /* ---------- Módulo de jornada 2.0 ---------- */
-.kpi.alerta { box-shadow: inset 4px 0 0 var(--error), 0 4px 14px rgba(20,6,9,0.06); }
+.kpi.alerta { box-shadow: inset 4px 0 0 var(--error), 0 4px 14px rgba(27, 21, 48,0.06); }
 .kpi .v.pos, .num.pos { color: var(--ok); }
 .kpi .v.neg, .num.neg { color: var(--error); }
 .filtros { margin: -6px 0 14px; align-items: center; }
@@ -288,7 +290,7 @@ details > summary.btn { display: inline-flex; }
 
 /* Línea de tiempo de presencia */
 .linea-tiempo { position: relative; height: 22px; background: var(--fondo); border-radius: 6px; overflow: hidden; }
-.linea-tiempo .lt-teo { position: absolute; top: 3px; bottom: 3px; background: #F5C7CF; border-radius: 4px; }
+.linea-tiempo .lt-teo { position: absolute; top: 3px; bottom: 3px; background: var(--marca-suave); border-radius: 4px; }
 .linea-tiempo .lt-trab { position: absolute; top: 7px; bottom: 7px; background: var(--negro); border-radius: 3px; }
 .linea-tiempo .lt-ahora { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--rojo); }
 
@@ -330,17 +332,17 @@ details > summary.btn { display: inline-flex; }
 .fila > .btn.peq, .fila > button.btn.peq { flex: 0 0 auto; width: auto; }
 
 /* ---------- 2.1: planificador de turnos y ajustes ---------- */
-.tarjeta-interior { border: 1px solid var(--gris-claro); border-radius: 12px; padding: 14px 16px; margin-top: 14px; background: #FAF8F7; }
+.tarjeta-interior { border: 1px solid var(--gris-claro); border-radius: 12px; padding: 14px 16px; margin-top: 14px; background: #FAF9FE; }
 .tarjeta-interior h3 { margin: 0 0 6px; font-size: 1rem; }
 .tabla.plan th, .tabla.plan td { text-align: center; font-size: 0.8rem; padding: 6px 4px; }
 .tabla.plan th:first-child, .tabla.plan td:first-child { text-align: left; white-space: nowrap; }
 .tabla.plan td.celda { cursor: pointer; border-left: 4px solid transparent; min-width: 92px; }
-.tabla.plan td.celda:hover { background: #F4EFEC; }
+.tabla.plan td.celda:hover { background: #F0EDF9; }
 .tabla.plan td.libre { color: var(--gris); }
 .tabla.plan td.festivo { background: #FFF6E0; }
 .tabla.plan td.ausencia { background: #EEF4FF; }
 .tabla.plan td.cambiado { font-weight: 700; }
-.tabla.plan tr.cobertura td { font-weight: 700; background: #F4EFEC; }
+.tabla.plan tr.cobertura td { font-weight: 700; background: #F0EDF9; }
 .marca-texto { font-weight: 800; font-size: 1.05rem; color: inherit; }
 @media print {
   .no-imprimir, .subpestanas, #filtros-org { display: none !important; }
@@ -357,8 +359,8 @@ details > summary.btn { display: inline-flex; }
 .cal-celda .marcas { position: absolute; right: 4px; top: 5px; display: flex; gap: 3px; }
 .cal-celda.libre { background: var(--fondo); }
 .cal-celda.festivo { background: var(--aviso-fondo); }
-.cal-celda.ausencia { background: color-mix(in srgb, var(--c, #6B6466) 22%, white); border-color: var(--c, #6B6466); }
-.cal-celda.solicitada { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c, #6B6466) 18%, white) 0 6px, white 6px 12px); border-style: dashed; border-color: var(--c, #6B6466); }
+.cal-celda.ausencia { background: color-mix(in srgb, var(--c, #6B6880) 22%, white); border-color: var(--c, #6B6880); }
+.cal-celda.solicitada { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c, #6B6880) 18%, white) 0 6px, white 6px 12px); border-style: dashed; border-color: var(--c, #6B6880); }
 .cal-celda.hoy { box-shadow: inset 0 0 0 2px var(--rojo); }
 .cal-celda.futura .n { color: var(--gris); }
 .punto { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
@@ -400,3 +402,7 @@ img.marca-logo-empresa { height: 42px; width: auto; max-width: 200px; object-fit
 
 /* 2.6.0: apartados no contratados */
 .sin-modulo { display: none !important; }
+
+/* Logotipo de Zuuma: es apaisado, así que va más bajo que los logotipos de empresa. */
+.cab img[src*="logo-oscuro.svg"] { height: 27px; }
+.hero img[src*="logo-claro.svg"] { width: 80%; max-width: 330px; margin-bottom: 14px; }

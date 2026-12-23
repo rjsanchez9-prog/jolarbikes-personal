@@ -423,7 +423,7 @@
     });
     if (!r.personas.length) ul.appendChild(el("li", { class: "peq", text: "No hay personas en esta selección." }));
     c.appendChild(el("div", { class: "lista-scroll" }, [ul]));
-    c.appendChild(el("div", { class: "escala-hoy" }, [el("span", { text: hh(e.ini) }), el("span", { text: "Rosa: horario previsto. Negro: fichado. Rojo: ahora." }), el("span", { text: hh(e.fin) })]));
+    c.appendChild(el("div", { class: "escala-hoy" }, [el("span", { text: hh(e.ini) }), el("span", { text: "Claro: horario previsto. Oscuro: fichado. Raya: ahora." }), el("span", { text: hh(e.fin) })]));
   }
   async function cargarSemana(c) {
     const lunes = lunesDe(hoyK());
@@ -501,7 +501,7 @@
       tb.appendChild(tr);
     });
     vacia(tb, 7, "No hay personas en esta selección.");
-    caja.appendChild(el("div", { class: "tarjeta sin-relleno" }, [el("div", { class: "tabla-scroll" }, [t]), el("div", { class: "leyenda" }, [el("span", {}, [el("span", { class: "muestra", style: "background:#F3D3D9" }), "Horario previsto"]), el("span", {}, [el("span", { class: "muestra", style: "background:#140609" }), "Tiempo fichado"]), el("span", {}, [el("span", { class: "muestra", style: "background:#DD183B;width:3px" }), "Ahora"]), el("span", { class: "peq", text: "Actualizado a las " + new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) })])]));
+    caja.appendChild(el("div", { class: "tarjeta sin-relleno" }, [el("div", { class: "tabla-scroll" }, [t]), el("div", { class: "leyenda" }, [el("span", {}, [el("span", { class: "muestra", style: "background:var(--marca-suave)" }), "Horario previsto"]), el("span", {}, [el("span", { class: "muestra", style: "background:var(--negro)" }), "Tiempo fichado"]), el("span", {}, [el("span", { class: "muestra", style: "background:var(--rojo);width:3px" }), "Ahora"]), el("span", { class: "peq", text: "Actualizado a las " + new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) })])]));
   }
 
   // ---------- Personas ----------
@@ -1703,9 +1703,9 @@
       el("div", { class: "leyenda" }, [el("span", { text: "Formato de cada día: 09:30-13:30, 17:00-20:00 (tramos), 8h (horas flexibles) o vacío (libre)." })])]));
   }
   function abrirHorario(h) {
-    const nuevo = !h || !h.id; h = h || { nombre: "", color: "#DD183B", margenMin: "", semanas: 1, inicioCiclo: "", dias: [[{}, {}, {}, {}, {}, {}, {}]] };
+    const nuevo = !h || !h.id; h = h || { nombre: "", color: "#5B3DF5", margenMin: "", semanas: 1, inicioCiclo: "", dias: [[{}, {}, {}, {}, {}, {}, {}]] };
     cajon.abrir({ titulo: nuevo ? "Nueva plantilla de horario" : h.nombre, sub: "Semana tipo", icono: "jornada", claseIcono: "aviso", ancho: true, pintar: cu => {
-      const fN = entrada("text", h.nombre || ""), fC = entrada("color", h.color || "#DD183B"), fM = entrada("number", h.margenMin === "" || h.margenMin === undefined ? "" : h.margenMin, { placeholder: "El de la empresa", min: "0" });
+      const fN = entrada("text", h.nombre || ""), fC = entrada("color", h.color || "#5B3DF5"), fM = entrada("number", h.margenMin === "" || h.margenMin === undefined ? "" : h.margenMin, { placeholder: "El de la empresa", min: "0" });
       const fS = selector([["1", "1 semana"], ["2", "2 semanas (rota)"], ["3", "3 semanas"], ["4", "4 semanas"]], String((h.dias || []).length || 1), null), fI = entrada("date", h.inicioCiclo || "");
       const campoInicio = campo("Lunes en que empieza la semana 1", fI, "Solo con varias semanas: desde ese lunes se cuenta el ciclo.");
       const err = el("div", { class: "nota-cajon error oculto", role: "alert" }), total = el("p", { class: "peq", "aria-live": "polite" });
