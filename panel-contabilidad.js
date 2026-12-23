@@ -76,7 +76,15 @@
     K.terceros.forEach(t => { if (t.nif) dn.appendChild(el("option", { value: t.nif, text: t.nombre })); if (t.nombre) dm.appendChild(el("option", { value: t.nombre })); });
     return K.terceros;
   }
-  function invalidar() { K.resumen = null; K.impuestos = {}; }
+  function invalidar() { K.resumen = null; K.impuestos = {}; K.hoy = null; }
+  // Para la pantalla «Hoy» única: todo lo pendiente, también lo de trimestres anteriores.
+  async function pendientesHoy() {
+    if (K.hoy && Date.now() - K.hoy.t < 300000) return K.hoy.v;
+    const [r, recibidas, banco, bandeja] = await Promise.all([cargarResumen(), listar("Recibidas", { estado: "PENDIENTE", limite: 2000 }), listar("Banco", { estado: "SIN_CASAR", limite: 2000 }), listar("Bandeja", { estado: "PENDIENTE", limite: 2000 })]);
+    const v = { plazos: r.plazos || [], recibidas, banco, bandeja };
+    K.hoy = { t: Date.now(), v }; return v;
+  }
+  function irA(sec, trimestre) { if (trimestre && trimestre !== K.trimestre) { K.trimestre = trimestre; K.resumen = null; } K.pintada = ""; ir(sec); }
   async function trasCambio(btnMantener) { invalidar(); try { await cargarResumen(true); } catch (e) {} if (activa()) await pintar(cont()); }
 
   // ---------- Insignias del menú ----------
@@ -762,5 +770,5 @@
     $("#menu-conta").addEventListener("click", e => { const a = e.target.closest("a[data-seccion]"); if (a) K.sec = a.dataset.seccion; });
   });
 
-  window.PanelContabilidad = { K, abrirRecibida, abrirConciliar, abrirPaquete, recargar: () => comprobar(true) };
+  window.PanelContabilidad = { K, pendientesHoy, irA, abrirRecibida, abrirConciliar, abrirPaquete, recargar: () => comprobar(true) };
 })();

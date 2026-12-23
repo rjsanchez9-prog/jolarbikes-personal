@@ -565,3 +565,14 @@ tr.fila-error td { background: #FFF6F5; }
 .acceso-caja .logo[src*="logo-claro.svg"] { height: 36px; margin-bottom: 22px; }
 .lateral .logo img[src*="logo-oscuro.svg"] { height: 28px; }
 @media (max-width: 980px) { .lateral .logo img[src*="logo-oscuro.svg"] { content: url("assets/icono.svg"); width: 40px; height: 40px; object-fit: contain; } }
+
+/* ---------- Pantalla «Hoy» única (panel-hoy.js) ---------- */
+.hoy-unico #menu a[data-vista="inicio"], .hoy-unico #menu-contabilidad, .hoy-unico #nota-clasica { display: none; }
+.hoy-grupos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.hoy-grupos li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 0.9rem; }
+.hoy-orden { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gris); margin: 14px 0 2px; }
+@media (max-width: 700px) {
+  .hoy-unico #v-hoy .cab-vista .acciones { display: flex; flex-wrap: nowrap; width: 100%; gap: 8px; }
+  .hoy-unico #v-hoy .cab-vista .acciones .btn { flex: 1 1 0; width: auto; min-width: 0; flex-direction: column; gap: 4px; padding: 8px 4px; font-size: 0.74rem; line-height: 1.2; white-space: normal; text-align: center; }
+  .hoy-unico #v-hoy .bandeja > li > .icono-circulo { align-self: start; width: 30px; height: 30px; }
+}
