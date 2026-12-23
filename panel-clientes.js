@@ -647,7 +647,7 @@
         cu.appendChild(el("label", { class: "chk bloque" }, [x, el("span", { text: c.texto })]));
       });
       if (r.enlaces) {
-        const lineas = ["Portal del personal de " + e.nombre, "", "Personal (firmar y entrar): " + r.enlaces.index, "Fichar: " + r.enlaces.jornada, "Panel de administración: " + r.enlaces.panel, "Tableta del centro: " + r.enlaces.tableta, "",
+        const lineas = ["Zuuma · " + e.nombre, "", "Personal (firmar y entrar): " + r.enlaces.index, "Fichar: " + r.enlaces.jornada, "Panel de administración: " + r.enlaces.panel, "Tableta del centro: " + r.enlaces.tableta, "",
           "El administrador entra con su correo (" + (e.adminEmail || "") + ") y un código que le llega por correo.", "Los envíos a la gestoría son siempre manuales, con vuestro visto bueno."];
         cu.appendChild(el("h3", { text: "Enlaces de acceso" }));
         cu.appendChild(el("pre", { class: "hoja-entrega", text: lineas.join("\n") }));

@@ -200,11 +200,11 @@
     S.sesion = r.sesion; S.email = r.email || ""; S.empresa = r.empresa || {}; S.catalogo = r.catalogo || []; S.admins = r.admins || []; S.org = r.org || null; S.ambito = r.ambito || { global: true };
     $("#p-login").classList.add("oculto"); $("#p-app").classList.remove("oculto");
     $("#a-empresa").textContent = S.empresa.nombreComercial || C.NOMBRE_COMERCIAL || "Empresa";
-    document.title = (S.empresa.nombreComercial || "Panel") + " · Panel de administración";
+    document.title = "Panel de administración · Zuuma";
     $("#a-quien").textContent = S.email || "Administración"; $("#a-avatar").textContent = iniciales(S.email.split("@")[0].replace(/[._-]/g, " ")) || "A";
     $("#menu-org").classList.toggle("oculto", !global());
     aplicarModulos();
-    $("#version").textContent = "Portal del personal v" + (C.VERSION || "") + (DEMO ? " · demostración" : "") + (C.ENTORNO === "PRUEBAS" ? " · pruebas" : "");
+    $("#version").textContent = "Zuuma v" + (C.VERSION || "") + (DEMO ? " · demostración" : "") + (C.ENTORNO === "PRUEBAS" ? " · pruebas" : "");
     pintarFiltros();
     await recargar();
     enrutar();

@@ -417,11 +417,11 @@
 
   function pieVersion() {
     const p = $(".pie");
-    if (p && C.VERSION) p.appendChild(el("div", { class: "peq", text: "Portal del personal v" + C.VERSION }));
+    if (p && C.VERSION) p.appendChild(el("div", { class: "peq", text: "Zuuma v" + C.VERSION }));
   }
   document.addEventListener("DOMContentLoaded", pieVersion);
 
-  // ---------- Varias empresas: nombre y logo de la empresa del enlace ----------
+  // ---------- Varias empresas: logo propio de la empresa del enlace, si lo tiene ----------
   function consultaEnlace() {
     const p = [];
     if (C.EMPRESA) p.push("empresa=" + encodeURIComponent(C.EMPRESA));
@@ -430,37 +430,22 @@
   }
   async function marcaEmpresa() {
     if (!C.EMPRESA || !C.API_URL) return;
-    const tituloBase = document.title;
-    const poner = n => {
-      const texto = n || "Portal del personal";
-      document.title = tituloBase.replace(C.NOMBRE_COMERCIAL || "\u0000", texto);
-      document.querySelectorAll("img[src*='assets/logo-']").forEach(img => {
-        const sp = document.createElement("span");
-        sp.className = "marca-texto";
-        img.replaceWith(sp);
-      });
-      // 2.4.0: logo de la empresa guardado en el servidor (si lo tiene); si no, su nombre en texto.
+    // Todo lleva la marca Zuuma (2.6.1). Solo cambia el logo si la empresa ha contratado y guardado el suyo.
+    const poner = () => {
       const logo = window.MARCA_EMPRESA && window.MARCA_EMPRESA.logo;
-      document.querySelectorAll(".marca-texto, img.marca-logo-empresa").forEach(x => {
-        if (logo) {
-          const img = x.tagName === "IMG" ? x : document.createElement("img");
-          img.className = "marca-logo-empresa"; img.alt = texto; img.src = logo;
-          if (img !== x) x.replaceWith(img);
-        } else if (x.tagName === "IMG") { const sp = document.createElement("span"); sp.className = "marca-texto"; sp.textContent = texto; x.replaceWith(sp); }
-        else x.textContent = texto;
+      if (!logo) return;
+      document.querySelectorAll("img[src*='assets/logo-'], img.marca-logo-empresa").forEach(img => {
+        img.className = "marca-logo-empresa"; img.alt = almacen.get("nombreEmpresa", "") || "Logo de la empresa"; img.src = logo;
       });
-      const pie = document.getElementById("pie-empresa"); if (pie) pie.textContent = texto + " · Portal interno para el personal";
-      document.querySelectorAll(".nombre-marca").forEach(x => { x.textContent = texto; });
     };
-    // Sin esperar al servidor: nunca se ve el logo de otra empresa.
     const guardado = almacen.get("nombreEmpresa", "");
-    poner(guardado);
+    poner();
     try {
       const r = await api("empresa"); const n = r.empresa && r.empresa.nombreComercial;
       const antes = JSON.stringify(window.MARCA_EMPRESA || null);
       if (window.aplicarMarcaEmpresa && r.empresa) window.aplicarMarcaEmpresa(C.EMPRESA, r.empresa.marca || null);
       if (n && n !== guardado) almacen.set("nombreEmpresa", n);
-      if ((n && n !== guardado) || antes !== JSON.stringify(window.MARCA_EMPRESA || null)) poner(n || guardado);
+      if (antes !== JSON.stringify(window.MARCA_EMPRESA || null)) poner();
     } catch (e) {}
   }
   if (C.EMPRESA) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", marcaEmpresa); else marcaEmpresa(); }

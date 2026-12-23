@@ -560,9 +560,9 @@
       .forEach(t => hp.appendChild(el("label", { class: "check" }, [el("input", { type: "checkbox", class: "ha-chk", value: t.id }), el("span", { text: AP().nombreCompleto(t) })])));
   }
   function editarHorario(h) {
-    h = h || { nombre: "", color: "#DD183B", margenMin: "", semanas: 1, inicioCiclo: "", dias: [[{}, {}, {}, {}, {}, {}, {}]] };
+    h = h || { nombre: "", color: "#5B3DF5", margenMin: "", semanas: 1, inicioCiclo: "", dias: [[{}, {}, {}, {}, {}, {}, {}]] };
     J.editHorario = h;
-    $("#ho-id").value = h.id || ""; $("#ho-nombre").value = h.nombre; $("#ho-color").value = h.color || "#DD183B"; $("#ho-margen").value = h.margenMin === "" ? "" : h.margenMin;
+    $("#ho-id").value = h.id || ""; $("#ho-nombre").value = h.nombre; $("#ho-color").value = h.color || "#5B3DF5"; $("#ho-margen").value = h.margenMin === "" ? "" : h.margenMin;
     $("#ho-semanas").value = String(h.dias.length); $("#ho-inicio").value = h.inicioCiclo || "";
     rejillaHorario(h.dias); err("ho-error", "");
     $("#ho-form").classList.remove("oculto"); $("#ho-nombre").focus();
