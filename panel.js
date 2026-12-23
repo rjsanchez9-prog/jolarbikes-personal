@@ -275,7 +275,8 @@
   // 2.6.0: cada cliente ve solo los módulos que tiene contratados.
   const VISTA_MODULOS = { hoy: ["FICHAJE"], jornada: ["FICHAJE"], ausencias: ["AUSENCIAS"], documentos: ["FIRMAS"], informes: ["FICHAJE", "AUSENCIAS"], contabilidad: ["CONTABILIDAD"] };
   if (HOY_UNICO) delete VISTA_MODULOS.hoy;
-  function tiene(m) { const l = S.empresa && S.empresa.modulos; return !Array.isArray(l) || l.includes(m); }
+  // 2.6.2: la contabilidad es solo de los administradores generales (el servidor también lo impide).
+  function tiene(m) { if (m === "CONTABILIDAD" && !global()) return false; const l = S.empresa && S.empresa.modulos; return !Array.isArray(l) || l.includes(m); }
   function vistaPermitida(v) { const n = VISTA_MODULOS[v]; return !n || n.some(tiene); }
   function aplicarModulos() {
     $$("#menu a[data-vista], nav.pie-menu a[data-vista]").forEach(a => a.classList.toggle("sin-modulo", !vistaPermitida(a.dataset.vista)));
@@ -613,7 +614,7 @@
     const mas = t.id && !t.suprimido ? el("button", { type: "button", class: "btn blanco", onclick: e => menuEmergente(e.currentTarget, [
       t.estado !== "BAJA" ? { texto: t.tienePin ? "Enviar enlace para cambiar el PIN" : "Enviar enlace para crear el PIN", icono: "enlace", fn: () => enlacePin(t) } : null,
       t.bloqueoMin ? { texto: "Desbloquear el fichaje (" + t.bloqueoMin + " min)", icono: "candado", fn: () => desbloquear(t) } : null,
-      t.archivado && t.suprimirDesde && new Date(t.suprimirDesde) <= new Date() ? { texto: "Suprimir el expediente", icono: "cerrar", clase: "peligro", fn: () => suprimir(t) } : null
+      global() && t.archivado && t.suprimirDesde && new Date(t.suprimirDesde) <= new Date() ? { texto: "Suprimir el expediente", icono: "cerrar", clase: "peligro", fn: () => suprimir(t) } : null
     ].filter(Boolean), "Más acciones") }, [ico("puntos"), "Más"]) : null;
     cajon.pie([mas ? el("div", { class: "izq" }, [mas]) : null, boton("Cancelar", "secundario", () => cajon.cerrar()), guardar]);
   }
@@ -827,11 +828,13 @@
   const DF = { sub: "estado" };
   function pintarDocumentos(cont, recargando, params) {
     if (params && params[0]) DF.sub = params[0];
+    const firmaEmpresa = global() || (!!S.empresa.firmanteEmail && String(S.email).toLowerCase() === S.empresa.firmanteEmail);
+    if (DF.sub === "firma" && !firmaEmpresa) DF.sub = "estado";
     cont.innerHTML = "";
     const firmas = (S.resumen && S.resumen.pendientesEmpresa || []).length, enlacesAct = (S.resumen && S.resumen.enlaces || []).filter(e => e.estado === "ACTIVO").length;
     cont.appendChild(cabecera("Documentos", "Documentación laboral firmada en el portal.", [S.ambito.global !== false ? boton("Añadir documento tipo", "medio blanco", () => abrirDocEmpresa(null), "subir") : null, boton("Nuevo enlace de firma", "medio", () => abrirEnlaceNuevo({}), "enlace")]));
     const subs = el("div", { class: "subpestanas", role: "tablist" });
-    [["estado", "Estado", 0], ["firma", "Firma de la empresa", firmas], ["enlaces", "Enlaces", enlacesAct], ["catalogo", "Qué se firma", 0], ["externa", "Documentación externa", 0]].forEach(s => subs.appendChild(el("button", { type: "button", role: "tab", class: DF.sub === s[0] ? "activa" : "", "aria-selected": DF.sub === s[0] ? "true" : "false", onclick: () => { DF.sub = s[0]; history.replaceState(null, "", "#documentos/" + s[0]); pintarDocumentos(cont, true); } }, [s[1], s[2] ? el("span", { class: "insignia", text: String(s[2]) }) : null])));
+    [["estado", "Estado", 0], ["firma", "Firma de la empresa", firmas], ["enlaces", "Enlaces", enlacesAct], ["catalogo", "Qué se firma", 0], ["externa", "Documentación externa", 0]].filter(s => s[0] !== "firma" || firmaEmpresa).forEach(s => subs.appendChild(el("button", { type: "button", role: "tab", class: DF.sub === s[0] ? "activa" : "", "aria-selected": DF.sub === s[0] ? "true" : "false", onclick: () => { DF.sub = s[0]; history.replaceState(null, "", "#documentos/" + s[0]); pintarDocumentos(cont, true); } }, [s[1], s[2] ? el("span", { class: "insignia", text: String(s[2]) }) : null])));
     cont.appendChild(subs);
     const caja = el("div"); cont.appendChild(caja);
     if (DF.sub === "estado") pintarMatriz(caja);
@@ -864,7 +867,7 @@
     const enlace = (S.resumen.enlaces || []).find(x => x.estado === "ACTIVO" && x.trabajadorId === t.id && (x.docs || []).indexOf(d.id) >= 0);
     if (["FALTA", "CADUCADO", "VERSION_ANTIGUA"].indexOf(e.estado) >= 0 || e.estado === "NO_APLICA") items.push({ texto: "Enviar enlace de firma", icono: "enlace", fn: () => abrirEnlaceNuevo({ trabajadorId: t.id, docs: [d.id] }) });
     if (enlace) items.push({ texto: "Reenviar el enlace pendiente", icono: "correo", fn: () => llamar(null, "adminReenviarEnlace", { token: enlace.token }, () => P.toast("Reenviado por correo.")) });
-    if (e.estado === "PENDIENTE_EMPRESA") { const p = (S.resumen.pendientesEmpresa || []).filter(x => x.nombre === nombreCompleto(t) && (!x.docId || x.docId === d.id)); items.push({ texto: "Firmar como empresa", icono: "firmar", fn: () => abrirFirmaEmpresa(p.map(x => x.firmaId)) }); }
+    if (e.estado === "PENDIENTE_EMPRESA") { const p = (S.resumen.pendientesEmpresa || []).filter(x => x.nombre === nombreCompleto(t) && (!x.docId || x.docId === d.id)); if (p.length) items.push({ texto: "Firmar como empresa", icono: "firmar", fn: () => abrirFirmaEmpresa(p.map(x => x.firmaId)) }); }
     if (e.estado === "OK" || e.estado === "PENDIENTE_EMPRESA") items.push({ texto: "Ver el PDF firmado", icono: "ver", fn: async () => { const r = await llamar(null, "adminFirmas", { trabajadorId: t.id }); const f = r && r.firmas.find(x => x.docId === d.id && x.url); if (f) window.open(f.url, "_blank", "noopener"); else P.toast("No se ha encontrado el PDF."); } });
     items.push({ texto: "Subir documento firmado fuera", icono: "subir", fn: () => { DF.sub = "externa"; pintarDocumentos($("#v-documentos"), true, ["externa", t.id, d.id]); } });
     items.push(e.noCorresponde ? { texto: "Sí le corresponde", icono: "check", fn: () => cambiarCorresponde(t, d, true) } : { texto: "No le corresponde", icono: "cerrar", fn: () => cambiarCorresponde(t, d, false) });

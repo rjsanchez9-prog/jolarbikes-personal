@@ -21,6 +21,8 @@
 
   // ---------- Sesión ----------
   async function entrarConRespuesta(r) {
+    // 2.6.2: quien solo gestiona unos centros no entra en contabilidad (el servidor también lo impide).
+    if (r.ambito && r.ambito.global === false) { location.replace("panel.html" + P.consultaEnlace()); return; }
     C.sesion = r.sesion; C.empresa = r.empresa; C.quien = r.email || "administración";
     await abrir();
   }

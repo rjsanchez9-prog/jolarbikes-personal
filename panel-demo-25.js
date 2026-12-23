@@ -93,3 +93,38 @@
     return { docs: estados(t) };
   };
 })();
+
+/* 2.6.2 · La demo vista por la persona responsable de un solo centro: ?demo=1&como=responsable */
+(function () {
+  "use strict";
+  var D = window.DEMO_24;
+  if (!D || D.empresa !== "jolar" || !/[?&]como=responsable(&|$)/.test(location.search)) return;
+  var A = D.A, CENTRO = "C2", amb = { global: false, centros: [CENTRO], departamentos: [] };
+  var ajeno = {}, nombres = {};
+  D.trabajadores.forEach(function (t) { if (t.centroId !== CENTRO) { ajeno[t.id] = true; nombres[D.nombreDe(t)] = true; } });
+  var fuera = function (x) { return !!x && typeof x === "object" && (ajeno[x.trabajadorId] || ajeno[x.solicitanteId] || ajeno[x.companeroId] || (x.dni && ajeno[x.id]) || nombres[x.nombre] || nombres[x.trabajador] || nombres[x.solicitante] || nombres[x.companero]); };
+  var limpiar = function (r) {
+    if (Array.isArray(r)) return r.filter(function (x) { return !fuera(x); }).map(limpiar);
+    if (r && typeof r === "object") Object.keys(r).forEach(function (k) { r[k] = limpiar(r[k]); });
+    return r;
+  };
+  var recortar = function (o) { o.centros = o.centros.filter(function (c) { return c.id === CENTRO; }); o.ambitos = []; o.dispositivos = []; o.ambito = amb; return o; };
+  Object.keys(A).forEach(function (k) {
+    var fn = A[k];
+    A[k] = function (d) {
+      if (/^conta/.test(k)) throw new Error("La contabilidad solo la puede ver un administrador general.");
+      d = d || {};
+      if (/^admin/.test(k) && !d.centroId) d.centroId = CENTRO;
+      var r = limpiar(JSON.parse(JSON.stringify(fn(d) || {})));
+      if (k === "adminLogin") { r.email = "responsable.taller@ejemplo.es"; r.ambito = amb; r.admins = []; if (r.org) recortar(r.org); }
+      if (k === "adminOrganizacion") recortar(r);
+      if (k === "adminResumen") r.pendientesEmpresa = [];
+      if (k === "adminResumen") r.alertas = (r.alertas || []).filter(function (a) { return a.trabajador; });
+      if (k === "adminPresencia" && r.pendientes) {
+        var so = A.adminSolicitudes ? A.adminSolicitudes({ estado: "PENDIENTE" }) : {}, au = A.adminAusencias ? A.adminAusencias({}) : {}, inc = A.adminIncidencias ? A.adminIncidencias({}) : {};
+        r.pendientes = { solicitudes: (so.solicitudes || []).length, intercambios: (so.intercambios || []).filter(function (x) { return x.estado === "ACEPTADO"; }).length, ausencias: (au.pendientes || []).length, incidencias: (inc.incidencias || []).filter(function (x) { return !x.revisada; }).length };
+      }
+      return r;
+    };
+  });
+})();

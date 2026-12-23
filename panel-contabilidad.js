@@ -744,11 +744,13 @@
     } });
   }
 
+  const permitida = () => !(PA().datos && PA().datos.tiene && !PA().datos.tiene("CONTABILIDAD"));
+
   // ---------- Tarjeta de Inicio ----------
   async function tarjetaInicio() {
     const v = $("#v-inicio"), rej = v && v.querySelector(".inicio-rejilla");
     if (!rej || rej.querySelector(".conta-inicio") || !S().sesion) return;
-    if (PA().datos && PA().datos.tiene && !PA().datos.tiene("CONTABILIDAD")) return;
+    if (!permitida()) return;
     const t = el("section", { class: "tarjeta conta-inicio", "aria-labelledby": "t-conta" }); rej.appendChild(t);
     t.appendChild(el("div", { class: "cab-tarjeta" }, [el("h2", { id: "t-conta", text: "Contabilidad" }), el("a", { class: "enlace-ver", href: "#contabilidad", text: "Ver el resumen" })]));
     const cuerpo = el("div"); t.appendChild(cuerpo); cuerpo.appendChild(el("div", { class: "esqueleto" })); cuerpo.appendChild(el("div", { class: "esqueleto", style: "width:60%" }));
@@ -765,9 +767,9 @@
     const c = cont(); if (!c || !$("#p-app")) return;
     window.addEventListener("hashchange", () => comprobar());
     new MutationObserver(() => comprobar()).observe(c, { attributes: true, attributeFilter: ["class"] });
-    new MutationObserver(() => { if (!$("#p-app").classList.contains("oculto") && S().sesion) { K.resumen = null; K.terceros = []; K.impuestos = {}; cargarResumen(true).catch(() => {}); } }).observe($("#p-app"), { attributes: true, attributeFilter: ["class"] });
+    new MutationObserver(() => { if (!$("#p-app").classList.contains("oculto") && S().sesion && permitida()) { K.resumen = null; K.terceros = []; K.impuestos = {}; cargarResumen(true).catch(() => {}); } }).observe($("#p-app"), { attributes: true, attributeFilter: ["class"] });
     new MutationObserver(() => tarjetaInicio()).observe($("#v-inicio"), { childList: true });
-    $("#btn-recargar").addEventListener("click", () => { invalidar(); K.terceros = []; if (activa()) comprobar(true); else cargarResumen(true).catch(() => {}); });
+    $("#btn-recargar").addEventListener("click", () => { invalidar(); K.terceros = []; if (activa()) comprobar(true); else if (permitida()) cargarResumen(true).catch(() => {}); });
     $("#menu-conta").addEventListener("click", e => { const a = e.target.closest("a[data-seccion]"); if (a) K.sec = a.dataset.seccion; });
   });
 
