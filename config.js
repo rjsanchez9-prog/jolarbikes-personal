@@ -49,6 +49,9 @@ window.CONFIG = {
     d.style.cssText = "position:sticky;top:0;z-index:9999;background:#B00020;color:#fff;font:600 14px/1.4 system-ui,sans-serif;padding:8px 12px;text-align:center";
     d.innerHTML = 'ENTORNO DE PRUEBAS · datos ficticios, nada de lo que hagas aquí cuenta. <a href="?entorno=real" style="color:#fff;text-decoration:underline">Volver al portal real</a>';
     document.body.insertBefore(d, document.body.firstChild);
+    // El alto de la franja, para que lo que va fijo arriba (menú, cabecera, ficha) empiece debajo de ella.
+    var medir = function () { document.documentElement.style.setProperty("--franja", d.offsetHeight + "px"); };
+    medir(); window.addEventListener("resize", medir);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", aviso); else aviso();
 })();

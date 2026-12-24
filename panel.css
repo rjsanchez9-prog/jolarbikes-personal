@@ -25,7 +25,7 @@ body.panel { background: var(--fondo); font-size: 15px; }
 
 /* ---------- Estructura ---------- */
 .app { display: grid; grid-template-columns: var(--lateral) minmax(0, 1fr); min-height: 100vh; }
-.lateral { background: var(--negro); color: #fff; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; z-index: 30; }
+.lateral { background: var(--negro); color: #fff; position: sticky; top: var(--franja, 0px); height: calc(100vh - var(--franja, 0px)); display: flex; flex-direction: column; z-index: 30; }
 .lateral .logo { padding: 20px 22px 14px; display: block; }
 .lateral .logo img { height: 42px; width: auto; display: block; }
 .lateral nav { display: flex; flex-direction: column; padding: 6px 0; }
@@ -43,7 +43,7 @@ body.panel { background: var(--fondo); font-size: 15px; }
 .lateral .version { font-size: 0.7rem; color: rgba(255, 255, 255, 0.4); padding: 6px 22px 0; }
 
 .principal { min-width: 0; display: flex; flex-direction: column; }
-.superior { position: sticky; top: 0; z-index: 25; height: var(--superior); background: #fff; border-bottom: 1px solid var(--gris-claro); display: flex; align-items: center; gap: 12px; padding: 0 22px; min-width: 0; }
+.superior { position: sticky; top: var(--franja, 0px); z-index: 25; height: var(--superior); background: #fff; border-bottom: 1px solid var(--gris-claro); display: flex; align-items: center; gap: 12px; padding: 0 22px; min-width: 0; }
 .superior > * { min-width: 0; }
 .superior .empresa { font-weight: 800; font-size: 1rem; white-space: nowrap; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
 .superior > .btn-icono { flex-shrink: 0; }
@@ -253,7 +253,7 @@ label.chk.bloque .peq { display: block; font-weight: 500; }
 /* ---------- Cajón lateral (ficha) ---------- */
 .velo { position: fixed; inset: 0; background: rgba(27, 21, 48, 0.45); z-index: 55; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
 .velo.visible { opacity: 1; pointer-events: auto; }
-.cajon { position: fixed; top: 0; right: 0; bottom: 0; width: min(540px, 100%); background: #fff; z-index: 60; box-shadow: -10px 0 40px rgba(27, 21, 48, 0.25); transform: translateX(104%); transition: transform 0.25s ease; display: flex; flex-direction: column; }
+.cajon { position: fixed; top: var(--franja, 0px); right: 0; bottom: 0; width: min(540px, 100%); background: #fff; z-index: 60; box-shadow: -10px 0 40px rgba(27, 21, 48, 0.25); transform: translateX(104%); transition: transform 0.25s ease; display: flex; flex-direction: column; }
 .cajon.ancho { width: min(820px, 100%); }
 .cajon.abierto { transform: none; }
 .cajon .cab-cajon { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--gris-claro); }
