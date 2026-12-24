@@ -114,6 +114,7 @@ small, .peq { font-size: 0.85rem; color: var(--gris); }
 label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
 .campo { margin-bottom: 14px; }
 .campo .ayuda { font-size: 0.8rem; color: var(--gris); margin-top: 3px; }
+.campo .error-formato { color: var(--error); font-weight: 600; }
 input[type="text"], input[type="email"], input[type="number"], input[type="date"], input[type="tel"], input[type="url"],
 input[type="password"], input[type="month"], input[type="time"], select, textarea {
   width: 100%;

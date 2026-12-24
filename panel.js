@@ -182,10 +182,12 @@
   // ---------- Cajón lateral ----------
   const cajon = (function () {
     const n = $("#cajon"), velo = $("#velo"), cuerpo = $("#cajon-cuerpo"), pie = $("#cajon-pie"), pest = $("#cajon-pestanas");
-    let actual = null, ultimoFoco = null;
+    let actual = null, ultimoFoco = null, tocado = false;
+    ["input", "change"].forEach(ev => cuerpo.addEventListener(ev, () => { tocado = true; }));
+    const titulo = (t, sub) => { $("#cajon-titulo").innerHTML = esc(t || "") + (sub ? "<span class='sub'>" + esc(sub) + "</span>" : ""); };
     function abrir(op) {
-      actual = op; ultimoFoco = document.activeElement;
-      $("#cajon-titulo").innerHTML = esc(op.titulo || "") + (op.sub ? "<span class='sub'>" + esc(op.sub) + "</span>" : "");
+      actual = op; tocado = false; ultimoFoco = document.activeElement;
+      titulo(op.titulo, op.sub);
       const ic = $("#cajon-icono"); ic.innerHTML = ""; ic.className = "icono-circulo " + (op.claseIcono || ""); ic.appendChild(ico(op.icono || "personas"));
       n.classList.toggle("ancho", !!op.ancho);
       pest.innerHTML = ""; pest.classList.toggle("oculto", !(op.pestanas && op.pestanas.length));
@@ -201,8 +203,17 @@
       const p = actual.pestanas.find(x => x.id === id) || actual.pestanas[0];
       $$("button", pest).forEach(b => { b.classList.toggle("activa", b.dataset.p === p.id); b.setAttribute("aria-selected", b.dataset.p === p.id ? "true" : "false"); });
       cuerpo.innerHTML = ""; pie.innerHTML = ""; pie.classList.add("oculto"); cuerpo.scrollTop = 0;
-      actual.pestanaActual = p.id;
+      actual.pestanaActual = p.id; tocado = false;
       p.pintar(cuerpo, pie);
+    }
+    // Vuelve a pintar la ficha abierta si han cambiado sus datos, sin mover a la persona de donde está.
+    function alDia() {
+      if (!actual || !actual.alDia || !actual.alDia(tocado, actual.pestanaActual)) return;
+      const y = cuerpo.scrollTop, abiertos = $$("details[open] > summary", cuerpo).map(x => x.textContent), conFoco = cuerpo.contains(document.activeElement);
+      pestana(actual.pestanaActual);
+      $$("details > summary", cuerpo).forEach(x => { if (abiertos.indexOf(x.textContent) >= 0) x.parentNode.open = true; });
+      cuerpo.scrollTop = y;
+      if (conFoco) { const f = cuerpo.querySelector("input:not([type=hidden]), select, textarea, button"); if (f) f.focus({ preventScroll: true }); }
     }
     function piePoner(nodos) { pie.innerHTML = ""; nodos.filter(Boolean).forEach(x => pie.appendChild(x)); pie.classList.toggle("oculto", !nodos.length); }
     function cerrar() { if (!actual) return; const op = actual; actual = null; n.classList.remove("abierto"); n.setAttribute("aria-hidden", "true"); velo.classList.remove("visible"); document.body.style.overflow = ""; if (op.alCerrar) op.alCerrar(); if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus(); }
@@ -215,7 +226,7 @@
       if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     });
-    return { abrir, cerrar, pestana, pie: piePoner, cuerpo: () => cuerpo, abierto: () => !!actual, actual: () => actual, repintar: () => { if (actual && actual.pestanas) pestana(actual.pestanaActual); else if (actual && actual.pintar) { cuerpo.innerHTML = ""; actual.pintar(cuerpo, pie); } } };
+    return { abrir, cerrar, pestana, titulo, alDia, pie: piePoner, cuerpo: () => cuerpo, abierto: () => !!actual, actual: () => actual, repintar: () => { if (actual && actual.pestanas) pestana(actual.pestanaActual); else if (actual && actual.pintar) { cuerpo.innerHTML = ""; actual.pintar(cuerpo, pie); } } };
   })();
 
   // ---------- Sesión ----------
@@ -289,7 +300,7 @@
       // Si mientras tanto se ha cambiado algo, lo leído puede ser anterior a ese cambio: se vuelve a pedir.
       if (S.cambios !== antes || !l[0]) { if (window.PanelContabilidad) window.PanelContabilidad.K.hoy = null; await recargar(); return; }
       S.resumen = l[0]; if (l[1]) S.presencia = l[1]; if (l[0].catalogo) S.catalogo = l[0].catalogo;
-      pintarInsignias();
+      pintarInsignias(); cajon.alDia();
       const v = $("#v-" + S.vista);
       if (S.vista && !(v && v.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) pintarVista(S.vista, true);
     } catch (e) {
@@ -314,7 +325,7 @@
       S.resumen = r; S.presencia = p;
       if (r && r.catalogo) S.catalogo = r.catalogo;
       if (!S.org) { try { S.org = await api("adminOrganizacion"); pintarFiltros(); } catch (e) {} }
-      pintarInsignias();
+      pintarInsignias(); cajon.alDia();
       if (S.vista) pintarVista(S.vista, true);
     } catch (e) { P.toast(e.message, 6000); if (/sesi/i.test(e.message)) salir(); }
     if (btn) P.ocupado(btn, false);
@@ -657,9 +668,22 @@
   function abrirFicha(t, pestanaInicial) {
     const nuevo = !t || !t.id;
     t = t || {};
+    if (!nuevo) t = trabajadorPorId(t.id) || t; // la lista puede llevar un rato en pantalla: siempre lo último que se sabe
     const pestanas = [{ id: "datos", texto: "Datos", pintar: (c, p) => pintarFichaDatos(c, p, t) }];
     if (!nuevo) [tiene("FICHAJE") && { id: "horario", texto: "Horario", pintar: (c, p) => pintarFichaHorario(c, p, t) }, tiene("FIRMAS") && { id: "documentos", texto: "Documentos", pintar: (c, p) => pintarFichaDocumentos(c, p, t) }, tiene("FICHAJE") && { id: "jornada", texto: "Jornada", pintar: (c, p) => pintarFichaJornada(c, p, t) }, tiene("AUSENCIAS") && { id: "ausencias", texto: "Ausencias", pintar: (c, p) => pintarFichaAusencias(c, p, t) }].filter(Boolean).forEach(x => pestanas.push(x));
-    cajon.abrir({ titulo: nuevo ? "Nueva persona" : nombreCompleto(t), sub: nuevo ? "Alta en el portal" : [t.puesto, nombreCentro(t.centroId) || t.centro, t.estado === "BAJA" ? "de baja" : ""].filter(Boolean).join(" · "), icono: "personas", pestanas: pestanas, pestanaInicial: pestanaInicial });
+    const sub = () => [t.puesto, nombreCentro(t.centroId) || t.centro, t.estado === "BAJA" ? "de baja" : ""].filter(Boolean).join(" · ");
+    const enlaces = () => (S.resumen && S.resumen.enlaces || []).filter(e => e.trabajadorId === t.id);
+    const huella = x => JSON.stringify([x, enlaces()]);
+    let vista = huella(t);
+    cajon.abrir({ titulo: nuevo ? "Nueva persona" : nombreCompleto(t), sub: nuevo ? "Alta en el portal" : sub(), icono: "personas", pestanas: pestanas, pestanaInicial: pestanaInicial,
+      // Han llegado datos nuevos con la ficha abierta: se enseñan, salvo que se esté escribiendo en ella.
+      alDia: nuevo ? null : (escribiendo, pestana) => {
+        const n = trabajadorPorId(t.id); if (!n || huella(n) === vista) return false;
+        vista = huella(n);
+        if (escribiendo) { P.toast("Hay datos más recientes de " + n.nombre + ". Cierra la ficha y vuelve a abrirla antes de guardar.", 9000); return false; }
+        t = n; cajon.titulo(nombreCompleto(t), sub());
+        return pestana === "datos" || pestana === "documentos";
+      } });
   }
   // Lo que la persona escribió y firmó en su alta: se consulta, no se vuelve a escribir. Solo administradores generales.
   function cajaDatosAlta(t) {

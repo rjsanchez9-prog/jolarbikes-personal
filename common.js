@@ -194,6 +194,38 @@
   // ---------- Constructor de formularios a partir de un esquema ----------
   // Esquema: lista de campos {id, tipo, etiqueta, ayuda, requerido, opciones, columnas, max, condicion}
   // Tipos: seccion, info, texto, numero, fecha, email, telefono, select, radio, check, area, tabla
+  /** 2.7.1: comprueba y ordena IBAN, número de la Seguridad Social y fecha de nacimiento. La misma función está en servidor/src/04-api.gs (comprobarFormato_): si cambia una, cambia la otra (lo vigila una prueba). */
+  function comprobarFormato(formato, valor) {
+    var v = String(valor === undefined || valor === null ? '' : valor).trim();
+    if (!v) return { valor: '', error: '' };
+    function resto97(n) { var r = 0; for (var i = 0; i < n.length; i++) r = (r * 10 + Number(n.charAt(i))) % 97; return r; }
+    if (formato === 'iban') {
+      var c = v.toUpperCase().replace(/^IBAN/, '').replace(/[\s.\-]/g, '');
+      if (/^\d{20}$/.test(c)) return { valor: v, error: 'Falta el principio del IBAN: las letras ES y dos cifras. Cópialo entero de la app de tu banco.' };
+      if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(c)) return { valor: v, error: 'Ese IBAN no está completo. Empieza por ES y lleva 22 cifras detrás.' };
+      if (c.slice(0, 2) === 'ES' && !/^ES\d{22}$/.test(c)) return { valor: v, error: 'Un IBAN español lleva ES y 22 cifras. Has escrito ' + (c.length - 2) + '.' };
+      var n = (c.slice(4) + c.slice(0, 4)).replace(/[A-Z]/g, function (x) { return String(x.charCodeAt(0) - 55); });
+      if (resto97(n) !== 1) return { valor: v, error: 'Ese IBAN no existe: hay alguna cifra cambiada. Revísalo con la app de tu banco.' };
+      return { valor: c.replace(/(.{4})(?=.)/g, '$1 '), error: '' };
+    }
+    if (formato === 'numSS') {
+      if (/^(no|todav[ií]a no|a[uú]n no)( (lo )?tengo)?\.?$/i.test(v)) return { valor: 'No tengo', error: '' };
+      var s = v.replace(/[\s.\/\-]/g, '');
+      if (!/^\d{12}$/.test(s)) return { valor: v, error: 'El número de la Seguridad Social tiene 12 cifras.' + (/^\d+$/.test(s) ? ' Has escrito ' + s.length + '.' : '') };
+      var num = Number(s.slice(2, 10)), base = num < 10000000 ? String(Number(s.slice(0, 2)) * 10000000 + num) : s.slice(0, 10);
+      if (Number(s.slice(0, 2)) < 1 || resto97(base) !== Number(s.slice(10))) return { valor: v, error: 'Ese número de la Seguridad Social no es correcto: hay alguna cifra cambiada. Está en tu tarjeta sanitaria, en una nómina anterior o en la app de la Seguridad Social.' };
+      return { valor: s, error: '' };
+    }
+    if (formato === 'nacimiento') {
+      var m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/), f = m && new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
+      if (!m || f.getMonth() !== Number(m[2]) - 1 || f.getDate() !== Number(m[3])) return { valor: v, error: 'La fecha de nacimiento no es válida.' };
+      var h = new Date(), edad = h.getFullYear() - Number(m[1]) - (h.getMonth() * 100 + h.getDate() < f.getMonth() * 100 + f.getDate() ? 1 : 0);
+      if (edad < 16 || edad > 90) return { valor: v, error: 'Revisa la fecha de nacimiento, sobre todo el año: para trabajar hay que tener al menos 16 años.' };
+      return { valor: v, error: '' };
+    }
+    return { valor: v, error: '' };
+  }
+
   function Formulario(contenedor, campos, valoresIniciales) {
     const nodos = {};
     const tablas = {};
@@ -274,11 +306,28 @@
         const input = campoSimple(c);
         bloque = el("div", { class: "campo" }, [el("label", { for: "f_" + c.id, text: c.etiqueta + (c.requerido ? " *" : "") }), input, c.ayuda ? el("div", { class: "ayuda", text: c.ayuda }) : null]);
         nodos[c.id] = input;
+        // Al salir de la casilla se avisa si el dato no puede ser correcto y, si lo es, se deja bien escrito.
+        if (c.formato) {
+          const mal = el("div", { class: "ayuda error-formato oculto", id: "e_" + c.id, role: "alert" });
+          bloque.appendChild(mal); input.setAttribute("aria-describedby", mal.id);
+          input.addEventListener("blur", () => revisarFormato(c));
+          input.addEventListener("input", () => { if (!mal.classList.contains("oculto") && !comprobarFormato(c.formato, input.value).error) revisarFormato(c); });
+        }
       }
       if (c.condicion) bloque.dataset.condicion = JSON.stringify(c.condicion);
       bloque.dataset.campo = c.id;
       contenedor.appendChild(bloque);
     });
+
+    function revisarFormato(c) {
+      const input = nodos[c.id], r = comprobarFormato(c.formato, input.value), mal = contenedor.querySelector("#e_" + c.id);
+      mal.textContent = r.error; mal.classList.toggle("oculto", !r.error);
+      input.classList.toggle("invalido", !!r.error); input.setAttribute("aria-invalid", r.error ? "true" : "false");
+      if (!r.error && r.valor && document.activeElement !== input) input.value = r.valor;
+      return r.error;
+    }
+    /** Mensajes de los datos escritos que no son válidos (IBAN, Seguridad Social, fecha de nacimiento). */
+    function formatos() { const v = leer(); return campos.filter(c => c.formato && visible(c, v)).map(revisarFormato).filter(Boolean); }
 
     function leer() {
       const v = {};
@@ -338,7 +387,7 @@
       return errores;
     }
 
-    return { leer: leer, validar: validar, visible: c => visible(c, leer()) };
+    return { leer: leer, validar: validar, formatos: formatos, visible: c => visible(c, leer()) };
   }
 
   // ---------- Acceso de administración (email + código; clave solo de emergencia) ----------
@@ -554,5 +603,5 @@
     return { nodo, valor, texto: () => textoPlan(valor()) };
   }
 
-  window.Portal = { api, avisosSoportados, activarAvisos, desactivarAvisos, avisosActivos, consultaEnlace, esIOS, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, almacen, pasoFichar, modoDemo, loginAdmin, alCaducar: null, leerArchivoBase64, descargarBase64, saldoATexto, claveDia, fechaDeClave, diaCorto, SelectorPack, textoPlan, MODULOS_PACK: MODULOS };
+  window.Portal = { api, avisosSoportados, activarAvisos, desactivarAvisos, avisosActivos, consultaEnlace, esIOS, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, comprobarFormato, almacen, pasoFichar, modoDemo, loginAdmin, alCaducar: null, leerArchivoBase64, descargarBase64, saldoATexto, claveDia, fechaDeClave, diaCorto, SelectorPack, textoPlan, MODULOS_PACK: MODULOS };
 })();

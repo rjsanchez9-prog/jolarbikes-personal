@@ -128,6 +128,7 @@
     if (estado.formulario) {
       const faltan = estado.formulario.validar();
       if (faltan.length) errores.push("Falta por rellenar: " + faltan.join(", ") + ".");
+      errores.push(...estado.formulario.formatos());
       valores = estado.formulario.leer();
     }
     if (!$("#chk-leido").checked) errores.push("Marca que has leído el documento.");
