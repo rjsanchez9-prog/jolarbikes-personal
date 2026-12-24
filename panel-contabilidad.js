@@ -79,9 +79,9 @@
   }
   function invalidar() { K.resumen = null; K.impuestos = {}; K.hoy = null; }
   // Para la pantalla «Hoy» única: todo lo pendiente, también lo de trimestres anteriores.
-  async function pendientesHoy() {
-    if (K.hoy && Date.now() - K.hoy.t < 300000) return K.hoy.v;
-    const [r, recibidas, banco, bandeja] = await Promise.all([cargarResumen(), listar("Recibidas", { estado: "PENDIENTE", limite: 2000 }), listar("Banco", { estado: "SIN_CASAR", limite: 2000 }), listar("Bandeja", { estado: "PENDIENTE", limite: 2000 })]);
+  async function pendientesHoy(fuerza) {
+    if (!fuerza && K.hoy && Date.now() - K.hoy.t < 300000) return K.hoy.v;
+    const [r, recibidas, banco, bandeja] = await Promise.all([cargarResumen(fuerza), listar("Recibidas", { estado: "PENDIENTE", limite: 2000 }), listar("Banco", { estado: "SIN_CASAR", limite: 2000 }), listar("Bandeja", { estado: "PENDIENTE", limite: 2000 })]);
     const v = { plazos: r.plazos || [], recibidas, banco, bandeja };
     K.hoy = { t: Date.now(), v }; return v;
   }

@@ -66,6 +66,11 @@
   function siguiente() {
     if (estado.indice < estado.documentos.length) { mostrarDocumento(estado.documentos[estado.indice]); return; }
     if (estado.pinPendiente) { mostrar("p-pin"); return; }
+    terminar();
+  }
+  // Al acabar se entra a fichar directamente: el código del correo ya ha comprobado quién es.
+  function terminar(sesion) {
+    if (sesion || estado.sesionFichar) P.pasoFichar.guardar(sesion || estado.sesionFichar, estado.trabajador.email);
     mostrar("p-fin");
   }
 
@@ -102,7 +107,7 @@
     const campos = doc.campos || [];
     const caja = $("#doc-campos-caja");
     // Datos que ya conocemos (Modelo 145): se precargan y la persona solo los revisa.
-    const tr = estado.trabajador || {}, conocidos = { nif: tr.dni, nombre: tr.nombre, apellidos: tr.apellidos }, iniciales = {};
+    const tr = estado.trabajador || {}, conocidos = { nif: tr.dni, nombre: tr.nombre, apellidos: tr.apellidos }, iniciales = Object.assign({}, doc.iniciales || {});
     campos.forEach(c => { if (conocidos[c.id] && c.tipo === "texto") iniciales[c.id] = conocidos[c.id]; });
     if (campos.length) { caja.classList.remove("oculto"); estado.formulario = P.Formulario($("#doc-campos"), campos, iniciales); }
     else { caja.classList.add("oculto"); estado.formulario = null; }
@@ -145,6 +150,7 @@
         evidencias: ev
       }, { timeoutMs: 120000 });
       P.toast("Firmado. Huella: " + (r.hash || "").slice(0, 12) + "…");
+      if (r.sesionFichar) estado.sesionFichar = r.sesionFichar;
       estado.indice++;
       siguiente();
     } catch (e) {
@@ -163,11 +169,11 @@
     const btn = $("#btn-pin");
     P.ocupado(btn, true, "Guardando");
     try {
-      await P.api("fijarPin", { sesion: estado.sesion, pin: a });
+      const r = await P.api("fijarPin", { sesion: estado.sesion, pin: a });
       estado.pinPendiente = false;
       P.almacen.set("email", estado.trabajador.email);
       if (estado.soloPin) { $("#fin-titulo").textContent = "PIN guardado"; $("#fin-texto").textContent = "Ya puedes fichar. Entra en la página de jornada con tu email y tu PIN para registrar tu entrada, tus pausas y tu salida."; }
-      mostrar("p-fin");
+      terminar(r.sesionFichar);
     } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
     P.ocupado(btn, false);
   }
@@ -180,6 +186,7 @@
     $("#btn-firmar").addEventListener("click", firmar);
     $("#btn-firma-limpiar").addEventListener("click", () => estado.firma && estado.firma.limpiar());
     $("#btn-pin").addEventListener("click", guardarPin);
+    $("#volver-fichar").classList.toggle("oculto", !P.pasoFichar.hay());
     cargarEnlace();
   });
 })();

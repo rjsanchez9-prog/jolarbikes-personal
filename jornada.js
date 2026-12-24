@@ -24,12 +24,47 @@
       $("#pin").value = "";
       pintar(r);
       mostrar("p-fichar");
-      if (tiene("AUSENCIAS")) cargarAusencias();
-      cargarCalendario();
-      if (tiene("FICHAJE")) cargarSolicitudes();
-      if (tiene("FICHAJE") && r.extras && r.extras.intercambios) cargarIntercambios(); else $("#int-caja").classList.add("oculto");
+      cargarResto(r);
     } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
     P.ocupado(btn, false);
+  }
+
+  // Lo secundario viaja en una sola petición; lo que no llegue se pide aparte.
+  async function cargarResto(r) {
+    const conInt = tiene("FICHAJE") && r.extras && r.extras.intercambios;
+    if (!conInt) $("#int-caja").classList.add("oculto");
+    let d = {};
+    try { d = await P.api("misDatos", { sesion: estado.sesion, mes: $("#f-mes").value || mesActual(), anio: new Date().getFullYear() }); } catch (e) { if (!estado.sesion) return; }
+    if (tiene("AUSENCIAS")) cargarAusencias(d.ausencias);
+    cargarCalendario(d.calendario);
+    if (tiene("FICHAJE")) cargarSolicitudes(d.correcciones);
+    if (conInt) cargarIntercambios(d.intercambios);
+  }
+
+  // Vuelta desde la firma: entra sin repetir el PIN si la sesión sigue viva.
+  async function volver(paso) {
+    const btn = $("#btn-entrar");
+    P.ocupado(btn, true, "Entrando");
+    estado.sesion = paso.sesion; estado.email = paso.email;
+    try {
+      const r = await P.api("miJornada", { sesion: paso.sesion, mes: mesActual() });
+      estado.nombre = r.nombre; pintar(r); mostrar("p-fichar"); cargarResto(r);
+    } catch (e) { if (estado.sesion) { estado.sesion = ""; $("#id-error").textContent = e.message; $("#id-error").classList.remove("oculto"); } }
+    P.ocupado(btn, false);
+  }
+
+  // Documentos pendientes de firma: cada enlace vigente, con su botón.
+  function pintarFirmas(l) {
+    const n = l.reduce((s, x) => s + x.titulos.length, 0), caja = $("#firmar-caja");
+    caja.classList.toggle("oculto", !n); if (!n) return;
+    $("#firmar-titulo").textContent = n === 1 ? "Tienes 1 documento por firmar" : "Tienes " + n + " documentos por firmar";
+    const ul = $("#firmar-lista"), bs = $("#firmar-botones"); ul.innerHTML = ""; bs.innerHTML = "";
+    l.forEach(x => x.titulos.forEach(t => ul.appendChild(P.el("li", { text: t }))));
+    l.forEach((x, i) => bs.appendChild(P.el("button", { class: "btn grande", type: "button", text: l.length === 1 ? "Leer y firmar" : "Leer y firmar (envío " + (i + 1) + ")", onclick: () => {
+      P.pasoFichar.guardar(estado.sesion, estado.email);
+      const q = P.consultaEnlace();
+      location.href = "firmar.html" + (q ? q + "&" : "?") + "t=" + encodeURIComponent(x.token) + (/[?&]demo=1(&|$)/.test(location.search) ? "&demo=1" : "");
+    } })));
   }
 
   function cerrarSesion(aviso) {
@@ -77,6 +112,7 @@
     estado.hoy = r.hoy || [];
     estado.mes = r.mes || null;
     estado.extras = r.extras || {};
+    if (Array.isArray(r.porFirmar)) pintarFirmas(r.porFirmar);
     pintarExtras();
     $("#f-nombre").textContent = r.nombre;
     $("#f-fecha").textContent = P.fechaLarga(new Date());
@@ -222,9 +258,9 @@
   // ---------- Vacaciones y ausencias ----------
   const ESTADOS_AUS = { SOLICITADA: ["Pendiente", "aviso"], APROBADA: ["Aprobada", "ok"], RECHAZADA: ["Rechazada", "error"], ANULADA: ["Anulada", "neutro"] };
   function textoFechas(a) { return a.horaDesde ? P.fechaCorta(P.fechaDeClave(a.desde)) + " de " + a.horaDesde + " a " + a.horaHasta : a.desde === a.hasta ? P.fechaCorta(P.fechaDeClave(a.desde)) : P.fechaCorta(P.fechaDeClave(a.desde)) + " al " + P.fechaCorta(P.fechaDeClave(a.hasta)) + (a.dias ? " (" + a.dias + " d)" : ""); }
-  async function cargarAusencias() {
+  async function cargarAusencias(datos) {
     try {
-      const r = await P.api("misAusencias", { sesion: estado.sesion, anio: new Date().getFullYear() });
+      const r = datos || await P.api("misAusencias", { sesion: estado.sesion, anio: new Date().getFullYear() });
       estado.tipos = r.tipos || [];
       const v = r.vacaciones || {};
       const kp = $("#aus-vac"); kp.innerHTML = "";
@@ -272,9 +308,9 @@
 
   // ---------- Intercambios de turno ----------
   const ESTADOS_INT = { PROPUESTO: "Esperando respuesta", ACEPTADO: "Aceptado, falta validar", VALIDADO: "Validado", RECHAZADO: "No validado", RECHAZADO_COMPANERO: "Rechazado" };
-  async function cargarIntercambios() {
+  async function cargarIntercambios(datos) {
     try {
-      const r = await P.api("misIntercambios", { sesion: estado.sesion });
+      const r = datos || await P.api("misIntercambios", { sesion: estado.sesion });
       $("#int-caja").classList.toggle("oculto", !r.activos);
       const sel = $("#int-comp"); sel.innerHTML = "";
       (r.companeros || []).forEach(c => sel.appendChild(P.el("option", { value: c.id, text: c.nombre })));
@@ -351,9 +387,9 @@
   // ---------- Mi calendario ----------
   const DIAS_SEM = ["L", "M", "X", "J", "V", "S", "D"];
   const hoyClave = () => P.claveDia(new Date());
-  async function cargarCalendario() {
+  async function cargarCalendario(datos) {
     const mes = $("#f-mes").value || mesActual();
-    try { estado.cal = await P.api("miCalendario", { sesion: estado.sesion, mes: mes }); } catch (e) { estado.cal = null; }
+    try { estado.cal = datos || await P.api("miCalendario", { sesion: estado.sesion, mes: mes }); } catch (e) { estado.cal = null; }
     pintarCalendario();
   }
   function solicitadaEn(k) { return ((estado.cal && estado.cal.solicitadas) || []).find(a => a.desde <= k && a.hasta >= k); }
@@ -490,10 +526,10 @@
     caja.appendChild(P.el("div", { style: "margin-top:4px;display:flex;gap:6px;flex-wrap:wrap" }, [si, no]));
     return caja;
   }
-  async function cargarSolicitudes() {
+  async function cargarSolicitudes(datos) {
     const tb = $("#sol-lista"); if (!tb) return;
     try {
-      const r = await P.api("misCorrecciones", { sesion: estado.sesion });
+      const r = datos || await P.api("misCorrecciones", { sesion: estado.sesion });
       tb.innerHTML = "";
       (r.solicitudes || []).forEach(x => { const e = ESTADOS_SOL[x.estado] || [x.estado, "neutro"]; tb.appendChild(P.el("tr", {}, [P.el("td", { text: x.dia ? P.diaCorto(x.dia) : "" }), P.el("td", { class: "peq", text: x.texto }), P.el("td", {}, [P.el("span", { class: "chip " + e[1], text: e[0] }), x.respuesta ? P.el("div", { class: "peq", text: x.respuesta }) : null, x.ajuste ? cajaAjuste(x) : null])])); });
       if (!tb.children.length) tb.appendChild(P.el("tr", {}, [P.el("td", { colspan: 3, class: "peq", text: "No has enviado solicitudes." })]));
@@ -522,6 +558,7 @@
     $("#btn-conf-no").addEventListener("click", () => { $("#conf-no-caja").classList.remove("oculto"); $("#conf-comentario").focus(); });
     $("#btn-conf-enviar").addEventListener("click", e => enviarConformidad(false, e.currentTarget));
     $("#btn-avisos").addEventListener("click", e => cambiarAvisos(e.currentTarget));
-    if (P.modoDemo()) { $("#id-error").textContent = "La web no está conectada al servidor todavía."; $("#id-error").classList.remove("oculto"); }
+    if (P.modoDemo()) { $("#id-error").textContent = "La web no está conectada al servidor todavía."; $("#id-error").classList.remove("oculto"); return; }
+    const paso = P.pasoFichar.tomar(); if (paso) volver(paso);
   });
 })();

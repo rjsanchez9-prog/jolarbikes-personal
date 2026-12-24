@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Panel de administración · Zuuma</title>
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="icon" href="assets/favicon.png?v=2">
-  <link rel="stylesheet" href="styles.css?v=11">
-  <link rel="stylesheet" href="panel.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="panel.css?v=11">
   <script src="marcas.js?v=4"></script>
 </head>
 <body class="panel">
@@ -179,19 +181,16 @@
     <div class="botones"><button class="btn secundario" id="dialogo-no" type="button">Cancelar</button><button class="btn" id="dialogo-si" type="button">Aceptar</button></div>
   </dialog>
 
-  <script src="vendor/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
-  <script src="config.js?v=13"></script>
-  <script src="panel-demo.js?v=18"></script>
-  <script src="panel-demo-bikephy.js?v=4"></script>
-  <script src="panel-demo-24.js?v=6"></script>
-  <script src="panel-demo-25.js?v=2"></script>
-  <script src="common.js?v=10"></script>
+  <script async src="vendor/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
+  <script src="config.js?v=14"></script>
+  <script>if (/[?&]demo=/.test(location.search)) ["panel-demo.js?v=18", "panel-demo-bikephy.js?v=4", "panel-demo-24.js?v=6", "panel-demo-25.js?v=3"].forEach(function (s) { document.write('<script src="' + s + '"><\/script>'); });</script>
+  <script src="common.js?v=11"></script>
   <script src="extraccion.js?v=5"></script>
-  <script src="panel.js?v=17"></script>
-  <script src="panel-contabilidad.js?v=12"></script>
+  <script src="panel.js?v=18"></script>
+  <script src="panel-contabilidad.js?v=13"></script>
   <script src="panel-ausencias.js?v=2"></script>
   <script src="panel-nominas.js?v=3"></script>
   <script src="panel-clientes.js?v=7"></script>
-  <script src="panel-hoy.js?v=2"></script>
+  <script src="panel-hoy.js?v=3"></script>
 </body>
 </html>

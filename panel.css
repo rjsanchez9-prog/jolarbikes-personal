@@ -577,3 +577,8 @@ tr.fila-error td { background: #FFF6F5; }
   .hoy-unico #v-hoy .cab-vista .acciones .btn { flex: 1 1 0; width: auto; min-width: 0; flex-direction: column; gap: 4px; padding: 8px 4px; font-size: 0.74rem; line-height: 1.2; white-space: normal; text-align: center; }
   .hoy-unico #v-hoy .bandeja > li > .icono-circulo { align-self: start; width: 30px; height: 30px; }
 }
+
+/* 2.7.0: datos poniéndose al día por detrás */
+.girando .ico { animation: giro 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .girando .ico { animation: none; opacity: 0.45; } }
+.poniendose { opacity: 0.5; }

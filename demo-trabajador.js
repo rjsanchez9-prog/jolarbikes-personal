@@ -6,6 +6,8 @@
   "use strict";
   const Q = new URLSearchParams(location.search);
   if (Q.get("demo") !== "1") return;
+  // Tras firmar en la demostración, la página de fichar ya no enseña documentos pendientes.
+  let firmado = false; try { firmado = sessionStorage.getItem("zuuma_demo_firmado") === "1"; sessionStorage.removeItem("zuuma_demo_firmado"); } catch (e) {}
   const ES_FIRMAR = /firmar(\.html)?$/.test(location.pathname);
   if (ES_FIRMAR && !Q.get("t")) { Q.set("t", "demo"); history.replaceState(null, "", location.pathname + "?" + Q.toString()); }
 
@@ -87,7 +89,7 @@
   function jornada(d) {
     const prox = []; for (let i = 0; i < 7; i++) { const x = dia(sumar(HOY, i)); prox.push({ dia: x.fecha, texto: x.tramosTeoricos, festivo: x.festivo, ausencia: x.ausencia }); }
     const a = aprobadaEn(HOY), ant = mes(mesAnterior);
-    return { sesion: "demo", nombre: "Laura Martín Ruiz", hoy: hoyReg.slice(), mes: mes(d.mes || HOY.slice(0, 7)),
+    return { sesion: "demo", nombre: "Laura Martín Ruiz", porFirmar: firmado ? [] : [{ token: "demo", titulos: DOCS.map(x => x.titulo) }], hoy: hoyReg.slice(), mes: mes(d.mes || HOY.slice(0, 7)),
       extras: { horarioHoy: a ? { ausencia: tipoDe(a).nombre } : { texto: HORARIO }, proximos: prox, verSaldo: true, saldoAcumuladoMin: saldoAnual(), saldoPeriodo: "ANUAL", geolocalizacion: "OPCIONAL", intercambios: true, cerrado: false, avisosMovil: false,
         conformidad: { mes: mesAnterior, estado: conforme, trabajadoMin: ant.totalMin, teoricoMin: ant.calendario.reduce((s, x) => s + x.teoricoMin, 0), cubiertoMin: ant.calendario.reduce((s, x) => s + x.cubiertoMin, 0), saldoMin: ant.saldoMin } } };
   }
@@ -154,8 +156,8 @@
     tokenInfo: () => ({ nombre: "Laura", pendientes: DOCS.map(x => ({ titulo: x.titulo })), emailOculto: "la***@ejemplo.es", caduca: iso(sumar(HOY, 7), "23:59"), pinPendiente: true }),
     pedirCodigo: () => { setTimeout(() => { const c = document.getElementById("codigo"); if (c) c.value = "246810"; }, 50); return {}; },
     verificarCodigo: () => ({ sesion: "demo", trabajador: { nombre: "Laura", apellidos: "Martín Ruiz", dni: "12345678Z", email: "laura@ejemplo.es" }, pinPendiente: true, documentos: DOCS }),
-    firmar: () => ({ hash: Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join("") }),
-    fijarPin: () => ({})
+    firmar: () => ({ sesionFichar: "demo", hash: Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join("") }),
+    fijarPin: () => { try { sessionStorage.setItem("zuuma_demo_firmado", "1"); } catch (e) {} return { sesionFichar: "demo" }; }
   };
 
   // Se registra antes que jornada.js y firmar.js: cuando ellos arrancan, el portal ya usa la simulación.

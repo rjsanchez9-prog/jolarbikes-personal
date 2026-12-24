@@ -82,6 +82,9 @@
     let personal = null, cuentas = conta() ? null : [];
     const dibujar = () => {
       if (!vigente()) return;
+      // Tras resolver algo, la lista anterior se queda atenuada (y sin poder pulsarse) hasta que llega la nueva.
+      if (!personal && c.querySelector(".bandeja")) { c.inert = true; c.classList.add("poniendose"); return; }
+      c.inert = false; c.classList.remove("poniendose");
       const items = agrupar(personal || []).concat(cuentas || []), cargando = !personal || !cuentas;
       c.innerHTML = "";
       c.appendChild(el("div", { class: "cab-tarjeta" }, [el("h2", { text: "Pendiente" })]));

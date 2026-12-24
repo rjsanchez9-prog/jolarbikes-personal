@@ -94,6 +94,17 @@
   };
 })();
 
+/* 2.7.0 · Datos que la persona dio en su alta, en su ficha. Inventados. */
+(function () {
+  "use strict";
+  var D = window.DEMO_24; if (!D) return;
+  D.trabajadores.forEach(function (t) { if (t.docs && t.estado === "ACTIVO") t.docs.DATOS_ALTA = { estado: "OK", fecha: "2027-01-04T10:00:00Z" }; });
+  D.A.adminDatosPersona = function (d) {
+    var t = D.trabajadores.filter(function (x) { return x.id === d.trabajadorId; })[0];
+    return { fecha: "2027-01-04T10:00:00Z", datos: [["direccion", "Domicilio completo", "Calle de Ejemplo, 12"], ["fechaNacimiento", "Fecha de nacimiento", "12/05/1994"], ["numSS", "Número de afiliación a la Seguridad Social", "00 0000000000 00"], ["iban", "IBAN para el ingreso de la nómina", "ES00 0000 0000 0000 0000 0000"], ["titularCuenta", "Titular de la cuenta", D.nombreDe(t)], ["emergenciaNombre", "Contacto de emergencia", "Persona de Ejemplo"], ["emergenciaTelefono", "Teléfono de emergencia", "600 000 000"]].map(function (x) { return { id: x[0], etiqueta: x[1], valor: x[2] }; }) };
+  };
+})();
+
 /* 2.6.2 · La demo vista por la persona responsable de un solo centro: ?demo=1&como=responsable */
 (function () {
   "use strict";

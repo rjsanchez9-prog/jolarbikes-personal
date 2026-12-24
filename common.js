@@ -342,7 +342,7 @@
   }
 
   // ---------- Acceso de administración (email + código; clave solo de emergencia) ----------
-  function loginAdmin(alEntrar) {
+  function loginAdmin(alEntrar, extra) {
     const err = msg => { const n = $("#login-error"); if (!msg) { n.classList.add("oculto"); return; } n.textContent = msg; n.classList.remove("oculto"); };
     const email = () => $("#login-email").value.trim().toLowerCase();
     $("#login-email").value = almacen.get("adminEmail", "") || "";
@@ -360,7 +360,7 @@
     async function entrar(datos, btn) {
       err(""); ocupado(btn, true, "Entrando");
       try {
-        const r = await api("adminLogin", datos);
+        const r = await api("adminLogin", Object.assign({}, extra ? extra() : {}, datos));
         almacen.set("adminSesion", { sesion: r.sesion, hasta: Date.now() + 5.5 * 3600 * 1000 });
         $("#login-codigo").value = ""; $("#clave").value = ""; $("#login-paso2").classList.add("oculto");
         ocupado(btn, false);
@@ -387,6 +387,14 @@
     get(k, def) { try { const v = localStorage.getItem(clave(k)); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
     set(k, v) { try { localStorage.setItem(clave(k), JSON.stringify(v)); } catch (e) {} },
     del(k) { try { localStorage.removeItem(clave(k)); } catch (e) {} }
+  };
+
+  // ---------- Paso de fichar a firmar y vuelta sin repetir el PIN ----------
+  // La sesión de fichar solo se guarda durante el paso de una página a otra, en esta pestaña, y se borra al leerla.
+  const pasoFichar = {
+    guardar(sesion, email) { try { sessionStorage.setItem(clave("paso"), JSON.stringify({ sesion: sesion, email: email || "", hasta: Date.now() + 14 * 60000 })); } catch (e) {} },
+    hay() { try { const x = JSON.parse(sessionStorage.getItem(clave("paso"))); return x && x.sesion && x.hasta > Date.now() ? x : null; } catch (e) { return null; } },
+    tomar() { const x = pasoFichar.hay(); try { sessionStorage.removeItem(clave("paso")); } catch (e) {} return x; }
   };
 
   function modoDemo() { return !C.API_URL; }
@@ -546,5 +554,5 @@
     return { nodo, valor, texto: () => textoPlan(valor()) };
   }
 
-  window.Portal = { api, avisosSoportados, activarAvisos, desactivarAvisos, avisosActivos, consultaEnlace, esIOS, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, almacen, modoDemo, loginAdmin, alCaducar: null, leerArchivoBase64, descargarBase64, saldoATexto, claveDia, fechaDeClave, diaCorto, SelectorPack, textoPlan, MODULOS_PACK: MODULOS };
+  window.Portal = { api, avisosSoportados, activarAvisos, desactivarAvisos, avisosActivos, consultaEnlace, esIOS, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, almacen, pasoFichar, modoDemo, loginAdmin, alCaducar: null, leerArchivoBase64, descargarBase64, saldoATexto, claveDia, fechaDeClave, diaCorto, SelectorPack, textoPlan, MODULOS_PACK: MODULOS };
 })();

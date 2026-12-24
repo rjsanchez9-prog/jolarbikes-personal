@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Firmar documentos · Zuuma</title>
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="icon" href="assets/favicon.png?v=2">
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
   <script src="marcas.js?v=4"></script>
 </head>
 <body>
@@ -18,9 +20,9 @@
   <main class="contenedor" id="app">
     <!-- Paso 0: sin enlace -->
     <section id="p-sin-enlace" class="tarjeta oculto">
-      <h1>Necesitas tu enlace personal</h1>
-      <p>Para firmar documentos tienes que abrir el enlace que administración te ha enviado por email. Si no lo encuentras, revisa la carpeta de correo no deseado o pide que te lo reenvíen.</p>
-      <a class="btn secundario" href="index.html">Volver al inicio</a>
+      <h1>Entra para ver tus documentos</h1>
+      <p>Con tu email y tu PIN verás lo que tienes por firmar, en el mismo sitio donde fichas. Si es tu primera vez y todavía no tienes PIN, abre el enlace que te hemos enviado por email (mira también en el correo no deseado).</p>
+      <a class="btn grande" href="jornada.html">Entrar con mi email y mi PIN</a>
     </section>
 
     <!-- Paso 1: identificación -->
@@ -29,6 +31,7 @@
       <p id="inicio-texto">Tienes <strong id="n-pendientes"></strong> documento(s) pendiente(s) de firma. Para comprobar que eres tú, te enviaremos un código de verificación a <strong id="email-oculto"></strong>.</p>
       <div id="lista-pendientes" class="aviso-caja info"></div>
       <button class="btn grande" id="btn-pedir">Enviarme el código</button>
+      <p class="oculto" id="volver-fichar"><a href="jornada.html">Volver a fichar sin firmar ahora</a></p>
       <div class="espacio"></div>
       <p class="peq">El enlace caduca el <span id="caduca"></span>. Si no eres esta persona, cierra esta página.</p>
     </section>
@@ -95,7 +98,7 @@
     <section id="p-fin" class="tarjeta oculto">
       <h1 id="fin-titulo">Todo firmado</h1>
       <div class="aviso-caja ok" id="fin-texto">Has firmado todos los documentos pendientes. En unos minutos recibirás un email con la copia en PDF de cada uno. Si algún documento requiere también la firma de la empresa, recibirás la versión definitiva cuando la empresa lo firme.</div>
-      <a class="btn grande" href="jornada.html">Ir a fichar</a>
+      <a class="btn grande" id="btn-fin" href="jornada.html">Ir a fichar</a>
     </section>
 
     <section id="p-error" class="tarjeta oculto">
@@ -107,9 +110,9 @@
 
   <footer class="pie"><a href="privacidad.html">Información sobre protección de datos</a></footer>
 
-  <script src="config.js?v=13"></script>
-  <script src="demo-trabajador.js?v=1"></script>
-  <script src="common.js?v=10"></script>
-  <script src="firmar.js?v=4"></script>
+  <script src="config.js?v=14"></script>
+  <script src="demo-trabajador.js?v=2"></script>
+  <script src="common.js?v=11"></script>
+  <script src="firmar.js?v=5"></script>
 </body>
 </html>

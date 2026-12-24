@@ -406,3 +406,8 @@ img.marca-logo-empresa { height: 42px; width: auto; max-width: 200px; object-fit
 /* Logotipo de Zuuma: es apaisado, así que va más bajo que los logotipos de empresa. */
 .cab img[src*="logo-oscuro.svg"] { height: 27px; }
 .hero img[src*="logo-claro.svg"] { width: 80%; max-width: 330px; margin-bottom: 14px; }
+
+/* 2.7.0: documentos por firmar en la página de fichar */
+.firmar-aviso { border-left: 5px solid var(--rojo); }
+.firmar-aviso ul { margin: 0 0 12px; padding-left: 20px; }
+.firmar-aviso .btn { margin-bottom: 8px; }

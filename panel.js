@@ -10,7 +10,7 @@
   const HOY_UNICO = !/[?&]hoy=0(&|$)/.test(location.search);
 
   // ---------- Estado ----------
-  const S = { sesion: null, email: "", empresa: {}, catalogo: [], org: null, ambito: { global: true }, resumen: null, presencia: null, vista: "", sub: {}, cache: {}, timerHoy: null, filtros: { centroId: "", departamentoId: "" } };
+  const S = { sesion: null, email: "", empresa: {}, catalogo: [], org: null, ambito: { global: true }, resumen: null, presencia: null, vista: "", sub: {}, cache: {}, timerHoy: null, cambios: 0, login: null, filtros: { centroId: "", departamentoId: "" } };
   const TEXTO_DOC = { OK: "Completo", PENDIENTE_EMPRESA: "Falta la firma de la empresa", FALTA: "Falta", CADUCADO: "Caducado", VERSION_ANTIGUA: "Versión antigua", NO_APLICA: "No aplica" };
   // 2.5.0: documentos que no se piden a una persona (por su centro, departamento o una excepción en su ficha).
   const textoEstado = e => !e.noCorresponde ? (TEXTO_DOC[e.estado] || e.estado) : e.estado === "NO_APLICA" ? "No le corresponde" : (TEXTO_DOC[e.estado] || e.estado) + " (ya no se le pide)";
@@ -94,7 +94,29 @@
   }
 
   // ---------- Servidor ----------
-  async function api(accion, datos, op) { return P.api(accion, Object.assign({ sesion: S.sesion }, datos || {}), op); }
+  // 2.7.0: las lecturas que se piden a la vez viajan juntas (una para personal y otra para contabilidad). Cada una responde o falla por su cuenta.
+  const EN_LOTE = ["adminResumen", "adminPresencia", "adminSolicitudes", "adminCorrecciones", "adminAusencias", "adminIncidencias", "adminSaldos", "contaResumen", "contaListar"];
+  const cola = {};
+  const directa = (accion, datos, op) => P.api(accion, Object.assign({ sesion: S.sesion }, datos || {}), op);
+  function api(accion, datos, op) {
+    if (EN_LOTE.indexOf(accion) < 0) S.cambios++; // puede haber cambiado algo: lo que se esté leyendo se da por antiguo
+    if (DEMO || EN_LOTE.indexOf(accion) < 0) return directa(accion, datos, op);
+    return new Promise((ok, ko) => {
+      const g = accion.indexOf("conta") === 0 ? "conta" : "personal";
+      if (!cola[g]) { cola[g] = []; setTimeout(() => { const l = cola[g]; delete cola[g]; while (l.length) enviarLote(l.splice(0, 10)); }, 0); }
+      const igual = cola[g].find(x => x.accion === accion && JSON.stringify(x.datos) === JSON.stringify(datos || {}));
+      if (igual) { const o = igual.ok, k = igual.ko; igual.ok = v => { o(v); ok(v); }; igual.ko = e => { k(e); ko(e); }; return; }
+      cola[g].push({ accion, datos: datos || {}, op: op || {}, ok, ko });
+    });
+  }
+  async function enviarLote(l) {
+    const sueltas = () => l.forEach(x => directa(x.accion, x.datos, x.op).then(x.ok, x.ko));
+    if (l.length === 1) return sueltas();
+    try {
+      const r = await directa("adminLote", { lote: l.map(x => ({ a: x.accion, d: x.datos })) }, { timeoutMs: Math.max.apply(null, l.map(x => x.op.timeoutMs || 60000)) });
+      l.forEach((x, i) => { const y = r.lote[i]; if (y && y.ok) x.ok(y); else x.ko(new Error((y && y.error) || "Error desconocido del servidor.")); });
+    } catch (e) { if (/desconocida/i.test(e.message)) sueltas(); else l.forEach(x => x.ko(e)); }
+  }
   async function llamar(btn, accion, datos, ok, op) {
     if (btn) P.ocupado(btn, true, "");
     try { const r = await api(accion, datos, op); if (ok) await ok(r); return r; }
@@ -103,8 +125,9 @@
   }
   function cacheGet(clave, maxMs) { const c = S.cache[clave]; return c && Date.now() - c.t < (maxMs || 60000) ? c.v : null; }
   function cachePut(clave, v) { S.cache[clave] = { t: Date.now(), v: v }; return v; }
-  function cacheBorrar(prefijo) { Object.keys(S.cache).forEach(k => { if (!prefijo || k.indexOf(prefijo) === 0) delete S.cache[k]; }); }
-  async function conCache(clave, maxMs, fn) { const c = cacheGet(clave, maxMs); if (c) return c; return cachePut(clave, await fn()); }
+  // Si se borra mientras se está leyendo, lo leído no se guarda (podría ser anterior al cambio).
+  function cacheBorrar(prefijo) { S.borrados = (S.borrados || 0) + 1; Object.keys(S.cache).forEach(k => { if (!prefijo || k.indexOf(prefijo) === 0) delete S.cache[k]; }); }
+  async function conCache(clave, maxMs, fn) { const c = cacheGet(clave, maxMs); if (c) return c; const n = S.borrados, v = await fn(); return S.borrados === n ? cachePut(clave, v) : v; }
   const claveF = () => "|" + S.filtros.centroId + "|" + S.filtros.departamentoId;
 
   // ---------- Diálogos ----------
@@ -196,9 +219,11 @@
   })();
 
   // ---------- Sesión ----------
-  async function entrarConRespuesta(r) {
+  // Con la entrada ya vienen los datos de la primera pantalla.
+  const loteEntrada = () => ({ lote: [{ a: "adminResumen" }, { a: "adminPresencia", d: { centroId: S.filtros.centroId, departamentoId: S.filtros.departamentoId } }] });
+  function ponerSesion(r) {
+    S.login = Object.assign({}, r); delete S.login.lote;
     S.sesion = r.sesion; S.email = r.email || ""; S.empresa = r.empresa || {}; S.catalogo = r.catalogo || []; S.admins = r.admins || []; S.org = r.org || null; S.ambito = r.ambito || { global: true };
-    $("#p-login").classList.add("oculto"); $("#p-app").classList.remove("oculto");
     $("#a-empresa").textContent = S.empresa.nombreComercial || C.NOMBRE_COMERCIAL || "Empresa";
     document.title = "Panel de administración · Zuuma";
     $("#a-quien").textContent = S.email || "Administración"; $("#a-avatar").textContent = iniciales(S.email.split("@")[0].replace(/[._-]/g, " ")) || "A";
@@ -206,28 +231,86 @@
     aplicarModulos();
     $("#version").textContent = "Zuuma v" + (C.VERSION || "") + (DEMO ? " · demostración" : "") + (C.ENTORNO === "PRUEBAS" ? " · pruebas" : "");
     pintarFiltros();
-    await recargar();
+  }
+  async function entrarConRespuesta(r, foto) {
+    ponerSesion(r);
+    $("#p-login").classList.add("oculto"); $("#p-app").classList.remove("oculto");
+    if (foto) { S.resumen = foto.resumen; S.presencia = foto.presencia; if (S.resumen && S.resumen.catalogo) S.catalogo = S.resumen.catalogo; pintarInsignias(); }
+    else await recargar(null, r.lote);
+    if (!S.sesion) return;
     enrutar();
+    // Con «Hoy» ya en pantalla, se adelanta la carga del registro de jornada para que abra al momento.
+    if (!DEMO && tiene("FICHAJE")) setTimeout(() => { if (S.sesion && S.vista === "hoy" && !document.hidden) conCache("jornada" + JF.mes + "|" + JF.trabajadorId + claveF(), 60000, () => api("adminJornada", Object.assign({ mes: JF.mes, trabajadorId: JF.trabajadorId }, filtros()), { timeoutMs: 120000 })).catch(() => {}); }, 4000);
     conGanchos("trasEntrar", g => Promise.resolve(g(S)).catch(e => console.error(e)));
   }
   async function reanudar() {
     const s = P.almacen.get("adminSesion", null);
     if (!s || s.hasta < Date.now()) return false;
-    try { await entrarConRespuesta(await P.api("adminLogin", { sesion: s.sesion })); return true; }
+    const foto = leerFoto(s.sesion);
+    if (foto) {
+      S.cache = {}; Object.keys(foto.cache || {}).forEach(k => cachePut(k, foto.cache[k]));
+      if (window.PanelContabilidad && foto.conta) window.PanelContabilidad.K.hoy = { t: Date.now(), v: foto.conta };
+      await entrarConRespuesta(foto.login, foto);
+      ponerAlDia(s.sesion);
+      return true;
+    }
+    try { await entrarConRespuesta(await P.api("adminLogin", Object.assign({ sesion: s.sesion }, loteEntrada()))); return true; }
     catch (e) { P.almacen.del("adminSesion"); return false; }
+  }
+
+  // ---------- Última pantalla guardada ----------
+  // Al volver a abrir o recargar esta pestaña se ve al momento lo último y se pone al día por detrás.
+  // Solo vive en esta pestaña (se borra al cerrarla o al salir) y solo vale para la misma sesión.
+  const CLAVE_FOTO = "zuuma_panel_foto";
+  const borrarFoto = () => { try { sessionStorage.removeItem(CLAVE_FOTO); } catch (e) {} };
+  function guardarFoto() {
+    if (DEMO || !S.sesion || !S.resumen || !S.login) return;
+    try {
+      const K = window.PanelContabilidad && window.PanelContabilidad.K, cache = {};
+      cargasHoy().forEach(c => { const v = cacheGet(c[0], 12 * 3600000); if (v) cache[c[0]] = v; });
+      sessionStorage.setItem(CLAVE_FOTO, JSON.stringify({ t: Date.now(), v: C.VERSION, dia: hoyK(), login: S.login, resumen: S.resumen, presencia: S.filtros.centroId || S.filtros.departamentoId ? null : S.presencia, cache, conta: K && K.hoy ? K.hoy.v : null }));
+    } catch (e) { borrarFoto(); }
+  }
+  function leerFoto(sesion) {
+    try { const f = JSON.parse(sessionStorage.getItem(CLAVE_FOTO)); return f && f.v === C.VERSION && f.dia === hoyK() && f.login.sesion === sesion && f.presencia ? f : null; } catch (e) { return null; }
+  }
+  async function ponerAlDia(sesion) {
+    const b = $("#btn-recargar"); b.classList.add("girando"); b.title = "Poniendo los datos al día";
+    try {
+      const antes = S.cambios, [r] = await Promise.all([
+        P.api("adminLogin", Object.assign({ sesion: sesion }, loteEntrada())),
+        S.vista === "hoy" ? Promise.all(cargasHoy().map(c => api(c[1], c[2], c[3]).then(v => { if (S.cambios === antes) cachePut(c[0], v); else delete S.cache[c[0]]; }, () => { delete S.cache[c[0]]; }))) : null,
+        S.vista === "hoy" && tiene("CONTABILIDAD") && global() && window.PanelContabilidad ? window.PanelContabilidad.pendientesHoy(true).catch(() => { window.PanelContabilidad.K.hoy = null; }) : null
+      ]);
+      if (S.sesion !== sesion) return;
+      if (S.vista !== "hoy") cacheBorrar();
+      ponerSesion(r);
+      const l = (r.lote || []).map(x => x && x.ok ? x : null);
+      // Si mientras tanto se ha cambiado algo, lo leído puede ser anterior a ese cambio: se vuelve a pedir.
+      if (S.cambios !== antes || !l[0]) { if (window.PanelContabilidad) window.PanelContabilidad.K.hoy = null; await recargar(); return; }
+      S.resumen = l[0]; if (l[1]) S.presencia = l[1]; if (l[0].catalogo) S.catalogo = l[0].catalogo;
+      pintarInsignias();
+      const v = $("#v-" + S.vista);
+      if (S.vista && !(v && v.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) pintarVista(S.vista, true);
+    } catch (e) {
+      if (!S.sesion) return; // la sesión había caducado: ya se ha vuelto a la entrada
+      if (/sesi/i.test(e.message)) { P.alCaducar(); return; }
+      P.toast("Ves los últimos datos guardados. No se han podido poner al día: " + e.message, 9000);
+    } finally { b.classList.remove("girando"); b.title = "Volver a cargar los datos"; }
   }
   function salir() {
     if (S.sesion && !DEMO) P.api("adminSalir", { sesion: S.sesion }).catch(() => {});
-    S.sesion = null; if (!DEMO) P.almacen.del("adminSesion");
+    S.sesion = null; S.login = null; borrarFoto(); if (!DEMO) P.almacen.del("adminSesion");
     clearInterval(S.timerHoy); cajon.cerrar();
     $("#p-app").classList.add("oculto"); $("#p-login").classList.remove("oculto");
     if (DEMO) location.reload();
   }
-  async function recargar(btn) {
+  async function recargar(btn, lote) {
     cacheBorrar();
     if (btn) P.ocupado(btn, true, "");
     try {
-      const [r, p] = await Promise.all([api("adminResumen"), tiene("FICHAJE") || tiene("AUSENCIAS") ? api("adminPresencia", filtros()).catch(() => null) : null]);
+      const l = (lote || []).map(x => x && x.ok ? x : null);
+      const [r, p] = l[0] ? [l[0], l[1] || null] : await Promise.all([api("adminResumen"), tiene("FICHAJE") || tiene("AUSENCIAS") ? api("adminPresencia", filtros()).catch(() => null) : null]);
       S.resumen = r; S.presencia = p;
       if (r && r.catalogo) S.catalogo = r.catalogo;
       if (!S.org) { try { S.org = await api("adminOrganizacion"); pintarFiltros(); } catch (e) {} }
@@ -382,9 +465,19 @@
     ].filter(Boolean).forEach(k => kp.appendChild(el("a", { class: "kpi-tarjeta", href: "#" + k[2], style: "--c:" + k[0] }, [circulo(k[1]), el("div", {}, [el("div", { class: "cifra", text: String(k[3]) }), el("div", { class: "etiqueta", text: k[4] + (k[5] ? " · " + k[5] : "") })])])));
   }
   // Reúne lo pendiente de personal. `tipo` y `p` (1 = primero) los usa la pantalla «Hoy» única; `fallos`, lo que no se ha podido leer.
+  // Lecturas de la pantalla «Hoy»: [clave, acción, datos, opciones].
+  function cargasHoy() {
+    const mesAnt = mesAnterior(), desde7 = sumarDias(hoyK(), -7), l = [];
+    if (tiene("FICHAJE")) l.push(["solicitudes", "adminSolicitudes", { estado: "PENDIENTE" }], ["correcciones", "adminCorrecciones", { estado: "PENDIENTE" }],
+      ["incidencias" + desde7 + claveF(), "adminIncidencias", Object.assign({ desde: desde7, hasta: hoyK() }, filtros()), { timeoutMs: 120000 }],
+      ["saldos" + mesAnt + claveF(), "adminSaldos", Object.assign({ mes: mesAnt }, filtros()), { timeoutMs: 120000 }]);
+    if (tiene("AUSENCIAS")) l.push(["ausencias" + mesK() + claveF(), "adminAusencias", Object.assign({ mes: mesK() }, filtros()), { timeoutMs: 90000 }]);
+    return l;
+  }
   async function reunirPendientes(despues, fallos) {
     const mesAnt = mesAnterior(), desde7 = sumarDias(hoyK(), -7);
     const mal = texto => () => { if (fallos) fallos.push(texto); return null; };
+    const correcciones = Promise.all(GANCHOS.pendientesJornada.map(g => Promise.resolve(g({ despues: despues, inicio: true })).catch(() => { mal("las correcciones de fichajes")(); return []; })));
     const [sol, aus, inc, sal] = await Promise.all([
       tiene("FICHAJE") ? conCache("solicitudes", 60000, () => api("adminSolicitudes", { estado: "PENDIENTE" })).catch(mal("las solicitudes de la plantilla")) : null,
       tiene("AUSENCIAS") ? conCache("ausencias" + mesK() + claveF(), 60000, () => api("adminAusencias", Object.assign({ mes: mesK() }, filtros()), { timeoutMs: 90000 })).catch(mal("las ausencias")) : null,
@@ -392,7 +485,7 @@
       tiene("FICHAJE") ? conCache("saldos" + mesAnt + claveF(), 120000, () => api("adminSaldos", Object.assign({ mes: mesAnt }, filtros()), { timeoutMs: 120000 })).catch(mal("el cierre del mes")) : null
     ]);
     const items = [];
-    const extra = await Promise.all(GANCHOS.pendientesJornada.map(g => Promise.resolve(g({ despues: despues, inicio: true })).catch(() => { mal("las correcciones de fichajes")(); return []; })));
+    const extra = await correcciones;
     extra.forEach(l => (l || []).forEach(it => items.push(it)));
     (sol && sol.solicitudes || []).filter(s => !(s.tienePropuesta && GANCHOS.pendientesJornada.length)).forEach(s => items.push({ fecha: s.fecha, icono: "editar", clase: "aviso", quien: s.nombre, que: "Pide corregir el " + P.diaCorto(s.dia) + ": " + s.texto, acciones: [boton("Corregir", "mini", () => abrirFichajeManual({ trabajadorId: s.trabajadorId, fecha: s.dia, nota: "Solicitud del trabajador: " + String(s.texto).slice(0, 150), solicitudId: s.id }, despues), "reloj-mas"), boton("Ya está", "mini secundario", b => resolverSolicitud(s, "RESUELTA", b, despues), "check"), boton("Rechazar", "mini blanco", b => resolverSolicitud(s, "RECHAZADA", b, despues), "cerrar")] }));
     (sol && sol.intercambios || []).filter(x => x.estado === "ACEPTADO").forEach(x => items.push({ fecha: x.creado || hoyK(), icono: "intercambio", clase: "azul", quien: x.solicitante + " y " + x.companero, que: "Se cambian el turno: " + P.diaCorto(x.diaSolicitante) + " por " + P.diaCorto(x.diaCompanero) + (x.motivo ? ". " + x.motivo : ""), acciones: [boton("Validar", "mini ok", b => validarIntercambio(x, true, b, despues), "check"), boton("Rechazar", "mini blanco", b => validarIntercambio(x, false, b, despues), "cerrar")] }));
@@ -568,6 +661,23 @@
     if (!nuevo) [tiene("FICHAJE") && { id: "horario", texto: "Horario", pintar: (c, p) => pintarFichaHorario(c, p, t) }, tiene("FIRMAS") && { id: "documentos", texto: "Documentos", pintar: (c, p) => pintarFichaDocumentos(c, p, t) }, tiene("FICHAJE") && { id: "jornada", texto: "Jornada", pintar: (c, p) => pintarFichaJornada(c, p, t) }, tiene("AUSENCIAS") && { id: "ausencias", texto: "Ausencias", pintar: (c, p) => pintarFichaAusencias(c, p, t) }].filter(Boolean).forEach(x => pestanas.push(x));
     cajon.abrir({ titulo: nuevo ? "Nueva persona" : nombreCompleto(t), sub: nuevo ? "Alta en el portal" : [t.puesto, nombreCentro(t.centroId) || t.centro, t.estado === "BAJA" ? "de baja" : ""].filter(Boolean).join(" · "), icono: "personas", pestanas: pestanas, pestanaInicial: pestanaInicial });
   }
+  // Lo que la persona escribió y firmó en su alta: se consulta, no se vuelve a escribir. Solo administradores generales.
+  function cajaDatosAlta(t) {
+    const cu = el("div", { style: "margin-top:10px" }), d = el("details", { class: "avanzado" }, [el("summary", { text: "Datos que dio en su alta (cuenta, Seguridad Social, dirección)" }), cu]);
+    let pedido = false;
+    d.addEventListener("toggle", async () => {
+      if (!d.open || pedido) return; pedido = true; cargandoEn(cu, "Buscando sus datos");
+      try {
+        const r = await api("adminDatosPersona", { trabajadorId: t.id }); cu.innerHTML = "";
+        if (!r.datos.length) { cu.appendChild(el("p", { class: "peq", text: r.fecha ? "Firmó sus datos el " + P.fechaCorta(r.fecha) + ". Están en el PDF firmado, en la pestaña Documentos." : "Todavía no ha firmado sus datos." })); return; }
+        const tb = tabla(["Dato", "Valor", ""]);
+        r.datos.forEach(x => tb.tBodies[0].appendChild(fila([x.etiqueta, { text: x.valor }, el("td", {}, [boton("Copiar", "mini blanco", () => navigator.clipboard.writeText(x.valor).then(() => P.toast("Copiado: " + x.etiqueta), () => P.toast("No se ha podido copiar.")))])])));
+        cu.appendChild(el("div", { class: "tabla-scroll" }, [tb]));
+        cu.appendChild(el("p", { class: "peq", text: "Los escribió y firmó la persona el " + P.fechaCorta(r.fecha) + ". Si cambia algo, envíale de nuevo el documento «" + ((S.catalogo.find(x => x.id === "DATOS_ALTA") || {}).titulo || "Datos del alta") + "»: le saldrá relleno y solo tendrá que corregirlo." }));
+      } catch (e) { pedido = false; cu.innerHTML = ""; cu.appendChild(el("p", { class: "peq", text: e.message })); }
+    });
+    return d;
+  }
   function pintarFichaDatos(c, pie, t) {
     const org = S.org || { centros: [], departamentos: [] };
     const f = {};
@@ -596,6 +706,7 @@
       el("div", { class: "dos" }, [campo("Ve su saldo", f.saldo), campo("Recordatorio", f.rec)]),
       campo("Aviso a la hora de fichar", f.avHora, "Le llega al móvil a la hora de su entrada, pausa, vuelta y salida según su horario, si tiene los avisos activados en su dispositivo."),
       campo("Calendarios de festivos", f.fest, "Separados por comas. Vacío: los de su centro.")]));
+    if (t.id && !t.suprimido && tiene("FIRMAS") && global() && t.docs && t.docs.DATOS_ALTA && t.docs.DATOS_ALTA.fecha) c.appendChild(cajaDatosAlta(t));
     const guardar = boton("Guardar", "", async b => {
       const d = { id: t.id || "", nombre: f.nombre.value.trim(), apellidos: f.apellidos.value.trim(), dni: f.dni.value.trim().toUpperCase(), email: f.email.value.trim().toLowerCase(), movil: f.movil.value.trim(), puesto: f.puesto.value.trim(), centro: f.centro.value.trim(), fechaAlta: f.fechaAlta.value, estado: f.estado.value, fechaBaja: f.fechaBaja.value, departamentoId: f.departamentoId.value, jornada: f.jornada.value, porcentaje: f.porcentaje.value, vacacionesDias: f.vacacionesDias.value, codigo: f.codigo.value.trim(), codigoNomina: f.codigoNomina.value.trim(), ajustes: Object.assign({}, aj, { canalesFichaje: f.canales.value, geolocalizacion: f.geo.value, mostrarSaldoTrabajador: f.saldo.value, recordatorioFichar: f.rec.value, avisoHoraFichaje: f.avHora.value, festivosCalendarios: f.fest.value.trim() }) };
       if (hayCentros()) d.centroId = f.centroId.value;
@@ -2023,7 +2134,9 @@
       try { await entrarConRespuesta(await P.api("adminLogin", { clave: "demo" })); } catch (e) { P.toast(e.message, 8000); }
       return;
     }
-    const acceso = P.loginAdmin(entrarConRespuesta);
+    const acceso = P.loginAdmin(entrarConRespuesta, loteEntrada);
+    window.addEventListener("pagehide", guardarFoto);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) guardarFoto(); });
     P.alCaducar = () => { salir(); acceso.error("La sesión ha caducado. Vuelve a entrar."); };
     if (P.modoDemo()) { acceso.error("La web no está conectada al servidor todavía (falta API_URL en config.js)."); return; }
     await reanudar();
