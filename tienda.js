@@ -489,6 +489,7 @@
     const m = /^#activar=([\w-]{20,80})$/.exec(location.hash); if (m) { P.almacen.set("tiendaDispositivo", m[1]); history.replaceState(null, "", location.pathname + location.search); }
     await D.iniciar(alCambiar);
     if (D.dentro) return dentro();
+    $("#acceso").hidden = false; $("#acceso").innerHTML = `<p class="sub" role="status">Abriendo la tienda…</p>`;
     const s = P.almacen.get("adminSesion", null);
     if (s && s.hasta > Date.now() && !P.almacen.get("tiendaSalio", 0)) { try { await D.entrar({ sesionAdmin: s.sesion }); return dentro(); } catch (e) {} }
     acceso("");
