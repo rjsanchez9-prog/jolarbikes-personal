@@ -50,7 +50,7 @@ button { cursor: pointer; }
 .quienes button { width: 100%; min-height: 44px; display: flex; gap: 10px; align-items: baseline; justify-content: space-between; border: 0; border-top: 1px solid var(--gris-claro); background: none; text-align: left; padding: 9px 4px; font-weight: 600; }
 .quienes button:hover { background: #fff; }
 .quienes button > b { font-weight: 600; }
-.quienes button > span { color: var(--gris); font-weight: 500; font-size: .87rem; }
+.quienes button > span { white-space: nowrap; color: var(--gris); font-weight: 500; font-size: .87rem; }
 .ojo { margin: 10px 0 0; font-weight: 600; font-size: .9rem; color: #8a1720; }
 
 /* Filtros y lista */

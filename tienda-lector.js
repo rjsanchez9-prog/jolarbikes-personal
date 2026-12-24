@@ -4,6 +4,8 @@
   "use strict";
   const R = window.TiendaReglas;
   const OFICIO = "pinchazo|pinchada|revision|frenos?|cambio|cadena|cubiertas?|rueda|ruedas|trasera|delantera|sangrar|sangrado|purgar|horquilla|radios?|centrar|puesta a punto|limpieza|montar|montaje|reparar|reparacion|taller|pastillas|ruido|direccion|eje|pedalier|amortiguador|transmision|cassette|desviador|tubeless|liquido|bujes?|arreglar|mirar";
+  // Trabajos en los que el número de detrás es el precio. En las piezas puede ser la medida o el modelo.
+  const SERVICIO = "pinchazo|pinchada|revision|puesta a punto|limpieza|centrar|sangrar|sangrado|purgar|frenos|montaje|reparacion|arreglar";
   const re = s => new RegExp("(?:^|\\s)(?:" + s + ")(?=$|[\\s,.;:])");
   const TIPO = [
     [re("cita"), "TALLER", "CITA"],
@@ -16,6 +18,7 @@
     [re("reserva|reservada|reservado|senal|reyes|papa noel"), "VENTA", "RESERVADA"],
     [re(OFICIO), "TALLER", ""]
   ];
+  const COMUN = "cita|debe|deja|a|por|que|para|de|del|la|el|los|las|y|al|le|se|presupuesto|presu|pedir|pedido|encargar|encargo|reserva|garantia|taller|llamar|avisar|preguntar|mandar|enviar|comprar|recordar|tarea|tiene|con|quiere|recoger|bici|bicicleta|cambiar|ajustar|poner|scott|syncros|cube|spark|scale|addict|aspect|contessa|foil";
   const DIAS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
   const plano = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const claves = c => [c.n, c.ap].map(R.normal).filter(Boolean);
@@ -48,13 +51,14 @@
     }
     for (const [x, t, e] of TIPO) if (x.test(plano(s))) { r.tipo = t; r.estado = e; break; }
     const cifra = "(\\d{1,3}(?:\\.\\d{3})+|\\d{1,6})(?:[,.](\\d{1,2}))?";
+    const una = (p().match(/\d+(?:[.,]\d+)*/g) || []).length === 1, directo = "\\s(?:debe|a deber|por|son|cobrar|vale de|presupuesto de|a favor)\\s";
     m = p().match(new RegExp("\\s" + cifra + "\\s*(?:€|euros?|eur)(?=[\\s,.])")) ||
-      p().match(new RegExp("\\s(?:debe|a deber|por|son|cobrar|vale de|presupuesto(?: de)?|a favor)\\s" + cifra + "(?=[\\s,])")) ||
-      (r.tipo === "VENTA" && r.estado === "ENTREGADA" || r.tipo === "A_FAVOR" ? p().match(new RegExp("\\s" + cifra + "(?=[\\s,])")) : null) ||
-      (r.tipo === "TALLER" ? p().match(new RegExp("(?:" + OFICIO + ")\\s" + cifra + "\\s*$")) : null);
+      p().match(new RegExp(directo + cifra + "(?=\\s+(?:de|por)\\s)")) ||
+      (una ? p().match(new RegExp(directo + cifra + "\\s*$")) || p().match(new RegExp(directo + "(\\d{2,}|\\d{1,3}(?:\\.\\d{3})+)(?:[,.](\\d{1,2}))?(?=[\\s,])")) : null) ||
+      (una && r.tipo === "TALLER" ? p().match(new RegExp("\\s(?:" + SERVICIO + ")(?:\\s(?:trasera|delantera|general|completa))*\\s" + cifra + "\\s*$")) : null);
     if (m) { r.importe = +m[1].replace(/\./g, "") * 100 + (m[2] ? +(m[2] + "0").slice(0, 2) : 0); const t = m[0].trim(); quita(/^\d/.test(t) ? t : t.slice(t.search(/\d/))); }
     // Un número suelto al final puede ser el precio o el modelo de la bici: se pregunta, no se da por hecho.
-    else if (r.tipo !== "TAREA" && (m = p().match(/\s(\d{1,5})(?:[,.](\d{1,2}))?\s*$/)) && !/\b(talla|t|x)\s\S+\s*$/.test(p())) r.quiza = +m[1] * 100 + (m[2] ? +(m[2] + "0").slice(0, 2) : 0);
+    else if (r.tipo !== "TAREA" && (m = p().match(/\s(\d{1,5})(?:[,.](\d{1,2}))?\s*$/)) && !/\s(talla|t|x)\s\S+\s*$/.test(p())) r.quiza = +m[1] * 100 + (m[2] ? +(m[2] + "0").slice(0, 2) : 0);
     if (r.tipo === "PRESUPUESTO") r.estado = r.importe ? "ENVIADO" : "POR_HACER";
     (equipo || []).some(e => { const k = R.normal(e).split(" ")[0]; if (m = p().match(new RegExp("\\s(?:que lo haga|se encarga|lo lleva|para que)\\s" + k + "(?=\\s)"))) { r.resp = e; quita(m[0].trim()); return true; } });
 
@@ -69,8 +73,17 @@
     const corte = plano(s).replace(/^(?:cita|llamar|avisar|preguntar|mandar|enviar|recordar|presupuesto|pedir|encargar|reserva|garantia|taller)\s+(?:(?:a|para|de|con)\s+)?/, "");
     const ini = s.slice(s.length - corte.length), pal = [];
     for (const w of ini.split(" ")) { if (!w || /\d/.test(w) || re(OFICIO + "|cita|debe|deja|a|por|que|para|presupuesto|pedir|pedido|encargo|garantia|reserva|tiene|con|quiere|recoger|bici|bicicleta|cambiar|ajustar|poner|comprar|scott|syncros|cube|spark|scale|addict|aspect|contessa|foil").test(plano(w))) break; pal.push(w.replace(/[,.;:]$/, "")); if (/[,;:]$/.test(w) || pal.length === 4) break; }
+    // «Jose Luis» no es Luis: si al lado de lo que encaja hay otro nombre, se pregunta.
+    const nombres = new Set(); if (l.length === 1 && mejor) clientes.forEach(c => claves(c).forEach(k => k.split(" ").forEach(w => { if (w.length > 2) nombres.add(w); })));
+    const pegado = l.length === 1 && mejor > 0 && (() => {
+      const k = claves(l[0]).find(x => x.length === mejor && n.includes(" " + x + " ")), i = n.indexOf(" " + k + " "), orig = " " + s + " ";
+      const an = n.slice(0, i).trim().split(" ").pop(), de = n.slice(i + k.length + 2).trim().split(" ")[0], may = w => new RegExp("(^|\\s)[A-ZÁÉÍÓÚÑ]").test(orig.slice(n.indexOf(" " + w + " "), n.indexOf(" " + w + " ") + 2));
+      const otro = w => w && !/\d/.test(w) && !re(OFICIO + "|" + COMUN).test(w.replace(/[,.;:]$/, "")) && (nombres.has(w.replace(/[,.;:]$/, "")) || may(w));
+      if (/^[a-z]+ (?:[a-z]+ )?(?:debe|a deber|cita|tiene|quiere)\b/.test(n.slice(i + k.length + 2)) && !re(OFICIO + "|" + COMUN).test(de)) return true;
+      return otro(an) || (!/[,;:]$/.test(k) && otro(de));
+    })();
     const nom = pal.join(" ").replace(/\s(?:de|del|la|el|y)$/i, "");
-    if (l.length === 1 && (mejor === 0 || claves(l[0]).some(k => k.length === mejor && (k.includes(" ") || k === R.normal(l[0].ap) || !clientes.some(c => c !== l[0] && claves(c).some(x => x.startsWith(k + " "))))))) r.cliente = l[0].id;
+    if (l.length === 1 && !pegado && (mejor === 0 || claves(l[0]).some(k => k.length === mejor && (k.includes(" ") || k === R.normal(l[0].ap) || !clientes.some(c => c !== l[0] && claves(c).some(x => x.startsWith(k + " "))))))) r.cliente = l[0].id;
     else if (l.length) r.candidatos = l.concat(buscar(clientes, nom, 6)).filter((c, i, a) => a.indexOf(c) === i).slice(0, 6);
     else if (nom.length > 2) {
       r.candidatos = buscar(clientes, nom, 6);

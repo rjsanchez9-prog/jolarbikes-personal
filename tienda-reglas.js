@@ -53,13 +53,16 @@ var TiendaReglas = (function () {
   // ---------- Dinero ----------
   function resto(f) { return (f.importe || 0) - (f.cobrado || 0); }
   function entregada(f) { return f.estado === TIPOS[f.tipo].fin && ['TALLER', 'VENTA', 'PEDIDO', 'GARANTIA', 'REVISION'].indexOf(f.tipo) >= 0; }
+  /** Entregado y sin pagar del todo, aunque se haya dado por perdido. Nada puede hacer que esto desaparezca sin dejar motivo. */
+  function deudaViva(f) { return entregada(f) && resto(f) > 0; }
+  function debia(f) { return deudaViva(f) || (!!f.debia && resto(f) > 0 && f.estado !== 'ANULADA'); }
   /** Céntimos que debe el cliente por esta ficha: solo cuenta cuando ya se lo ha llevado. */
   function debe(f) { return f.tipo !== 'A_FAVOR' && entregada(f) && !f.perdido ? Math.max(0, resto(f)) : 0; }
   /** Céntimos que la tienda le tiene al cliente: saldo a favor sin gastar, o lo cobrado de algo anulado o de más. */
   function favor(f) {
     if (f.tipo === 'A_FAVOR') return f.estado === 'ANULADA' ? 0 : Math.max(0, resto(f));
     if (f.estado === 'ANULADA' || (f.tipo === 'PRESUPUESTO' && f.estado === 'RECHAZADO')) return Math.max(0, f.cobrado || 0);
-    return f.importe > 0 ? Math.max(0, -resto(f)) : 0;
+    return f.importe > 0 || entregada(f) ? Math.max(0, -resto(f)) : 0;
   }
   function cerrada(f) {
     if (f.estado === 'ANULADA') return favor(f) === 0;
@@ -135,6 +138,8 @@ var TiendaReglas = (function () {
   // ---------- Cambios ----------
   function vacio() { return { clientes: {}, fichas: {}, movs: {}, hist: [], ajustes: {}, plantillas: {} }; }
   function fallo(m) { return { error: m }; }
+  /** Se puede hacer, pero diciendo por qué: queda escrito en el historial. */
+  function pideMotivo(m) { return { error: m, motivo: true }; }
   function centimos(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && Math.abs(v) <= 100000000 ? v : null; }
   function idBueno(id) { return /^[A-Za-z0-9_-]{4,60}$/.test(String(id || '')); }
 
@@ -148,8 +153,16 @@ var TiendaReglas = (function () {
       st.hist.push({ id: (o.opId || o.id) + '-' + st.hist.length, opId: o.opId || '', fecha: ahora, ficha: ficha || '', cliente: cliente || '', accion: accion, antes: antes === undefined ? '' : String(antes), despues: despues === undefined ? '' : String(despues), texto: texto || '', por: o.por || '' });
     };
     var f = o.ficha ? st.fichas[o.ficha] : null;
-    var toca1 = function (t, x) { x.act = ahora; tocados.push([t, x.id]); };
+    var toca1 = function (t, x) { x.act = ahora; if (t === 'fichas' && o.opId) x.ops = (x.ops || []).concat(o.opId).slice(-8); tocados.push([t, x.id]); };
+    var hace15 = function (d) { return Math.abs(new Date(ahora) - new Date(d)) < 900000; };
     if (o.ficha && !f) return fallo('No se encuentra la ficha.');
+    // Un reenvío después de una escritura cortada: ya está aplicado en la ficha.
+    if (f && o.opId && f.ops && f.ops.indexOf(o.opId) >= 0) return { ok: true, repetida: true, tocados: [['fichas', f.id]] };
+    // Algo hecho sin conexión que llega cuando otra persona ya ha movido la ficha: manda lo más reciente.
+    if ((o.op === 'estado' || o.op === 'convertir') && o.antes && o.antes !== f.estado && new Date(ahora) < new Date(f.movido)) {
+      apunta('TARDE', f.id, f.cliente, nombrePaso(f.tipo, o.antes), nombrePaso(o.tipo || f.tipo, o.estado || TIPOS[o.tipo].inicio));
+      return { ok: true, tocados: [], aviso: 'Un cambio tuyo llegó tarde: ' + (f.texto || 'la ficha') + ' ya estaba en «' + nombrePaso(f.tipo, f.estado) + '» y se ha quedado así.' };
+    }
 
     switch (o.op) {
       case 'cliente': {
@@ -176,6 +189,7 @@ var TiendaReglas = (function () {
         if (imp === null || imp < 0) return fallo('El importe no es válido.');
         var est = d.estado || T.inicio;
         if (!T.pasos.some(function (p) { return p[0] === est; })) return fallo('Ese paso no existe.');
+        if (d.tipo === 'VENTA' && est === 'ENTREGADA' && !imp) return fallo('¿Cuánto debe? Pon el importe.');
         f = { id: o.id, tipo: d.tipo, estado: est, texto: limpio(d.texto), cliente: destino(st, d.cliente), clienteTexto: limpio(d.clienteTexto, 120), bici: limpio(d.bici, 120), importe: imp, cobrado: 0, fecha: d.fecha ? dia(d.fecha) : '', hora: /^\d{2}:\d{2}$/.test(d.hora || '') ? d.hora : '', resp: limpio(d.resp, 60), proveedor: limpio(d.proveedor, 80), avisos: 0, ultimoAviso: '', perdido: '', origen: limpio(d.origen, 40), dudoso: false, creado: ahora, por: o.por || '', movido: ahora };
         st.fichas[f.id] = f; apunta('CREAR', f.id, f.cliente, '', T.nombre + ' · ' + nombrePaso(f.tipo, f.estado), f.texto); toca1('fichas', f); break;
       }
@@ -187,7 +201,9 @@ var TiendaReglas = (function () {
           if (k === 'importe') { val = centimos(val); if (val === null || val < 0) return fallo('El importe no es válido.'); }
           else if (k === 'cliente') { if (val && !st.clientes[val]) return fallo('No se encuentra el cliente.'); val = destino(st, val); }
           else if (k === 'fecha') val = val ? dia(val) : '';
+          else if (k === 'hora') { val = String(val || ''); if (val && !/^\d{2}:\d{2}$/.test(val)) return fallo('La hora no es válida.'); }
           else val = limpio(val, k === 'texto' ? 300 : 120);
+          if (k === 'importe' && val < f.importe && (debia(f) || (f.tipo === 'A_FAVOR' && resto(f) > 0)) && !limpio(o.motivo) && !hace15(f.creado)) return pideMotivo(f.tipo === 'A_FAVOR' ? 'Vas a bajar el saldo a favor.' : 'Vas a bajar lo que debe.');
           if (k === 'texto' && !val) return fallo('El texto no puede quedar vacío.');
           if (val === f[k] || (!val && !f[k])) continue;
           van.push([k, val]);
@@ -196,7 +212,7 @@ var TiendaReglas = (function () {
         for (i = 0; i < van.length; i++) {
           k = van[i][0]; val = van[i][1];
           if (o.antes && o.antes[k] !== undefined && o.antes[k] !== f[k]) aviso = 'Otra persona también cambió esta ficha. Se ha quedado lo último y lo anterior está en el historial.';
-          apunta('CAMPO_' + k.toUpperCase(), f.id, f.cliente, f[k], val); f[k] = val; algo = true;
+          apunta('CAMPO_' + k.toUpperCase(), f.id, f.cliente, f[k], val, k === 'importe' ? limpio(o.motivo) : ''); f[k] = val; algo = true;
         }
         if (algo) toca1('fichas', f); break;
       }
@@ -204,6 +220,9 @@ var TiendaReglas = (function () {
         if (!TIPOS[f.tipo].pasos.some(function (p) { return p[0] === o.estado; })) return fallo('Ese paso no existe.');
         if (f.estado === o.estado) return { ok: true, tocados: [] };
         if (f.tipo === 'A_FAVOR' && o.estado === 'USADO' && resto(f) > 0) return fallo('Todavía le quedan ' + euros(resto(f)) + ' a favor.');
+        if (f.estado === 'ANULADA') return fallo('Está anulada. Recupérala primero.');
+        if (deudaViva(f) && !hace15(f.movido)) { if (!limpio(o.motivo)) return pideMotivo('Estaba entregada y sin pagar.'); f.debia = true; }
+        if (o.estado === TIPOS[f.tipo].fin) f.debia = false;
         apunta('ESTADO', f.id, f.cliente, nombrePaso(f.tipo, f.estado), nombrePaso(f.tipo, o.estado), limpio(o.motivo));
         f.estado = o.estado; f.movido = ahora; f.avisos = 0; f.ultimoAviso = ''; if (f.perdido && !entregada(f)) f.perdido = '';
         if (o.fecha !== undefined) f.fecha = o.fecha ? dia(o.fecha) : ''; else if (f.fecha && dia(f.fecha) <= dia(ahora)) f.fecha = '';
@@ -214,7 +233,10 @@ var TiendaReglas = (function () {
         var e2 = o.estado || T2.inicio; if (!T2.pasos.some(function (p) { return p[0] === e2; })) return fallo('Ese paso no existe.');
         if (f.tipo === o.tipo && f.estado === e2) return { ok: true, tocados: [] };
         if ((f.tipo === 'A_FAVOR') !== (o.tipo === 'A_FAVOR') && (f.cobrado || 0)) return fallo('Ya tiene movimientos de dinero: crea una ficha nueva.');
-        if (debe(f) && !(o.tipo === 'VENTA' || o.tipo === 'TALLER' || o.tipo === 'PEDIDO')) return fallo('Esta ficha tiene dinero pendiente y no puede cambiar a ese tipo.');
+        if (f.estado === 'ANULADA') return fallo('Está anulada. Recupérala primero.');
+        if ((f.cobrado || 0) && (o.tipo === 'TAREA' || o.tipo === 'REVISION')) return fallo('Tiene dinero cobrado y no puede pasar a ' + T2.nombre.toLowerCase() + '.');
+        if (deudaViva(f)) e2 = 'ENTREGADA';
+        if (debia(f) && !(o.tipo === 'VENTA' || o.tipo === 'TALLER' || o.tipo === 'PEDIDO')) return fallo('Esta ficha tiene dinero pendiente y no puede cambiar a ese tipo.');
         apunta('TIPO', f.id, f.cliente, TIPOS[f.tipo].nombre + ' · ' + nombrePaso(f.tipo, f.estado), T2.nombre + ' · ' + nombrePaso(o.tipo, e2));
         f.tipo = o.tipo; f.estado = e2; f.movido = ahora; f.avisos = 0; f.ultimoAviso = ''; if (f.perdido && !entregada(f)) f.perdido = ''; toca1('fichas', f); break;
       }
@@ -240,7 +262,8 @@ var TiendaReglas = (function () {
         if (st.movs[o.id]) return { ok: true, repetida: true, tocados: [['fichas', st.movs[o.id].ficha]] };
         var mv = st.movs[o.mov]; if (!mv) return fallo('No se encuentra ese cobro.');
         if (mv.anulado || mv.anula) return fallo('Ese movimiento ya está anulado.');
-        f = st.fichas[mv.ficha]; mv.anulado = true;
+        f = st.fichas[mv.ficha]; if (f.cobrado - mv.cent < 0) return fallo('Ese dinero ya se devolvió. Quita antes la devolución.');
+        mv.anulado = true;
         st.movs[o.id] = { id: o.id, opId: o.opId || '', ficha: mv.ficha, cliente: mv.cliente, fecha: ahora, clase: 'ANULACION', cent: -mv.cent, medio: mv.medio, nota: limpio(o.nota), por: o.por || '', anula: mv.id, anulado: false, dudoso: false };
         tocados.push(['movs', mv.id], ['movs', o.id]);
         f.cobrado -= mv.cent; f.dudoso = false; if (f.tipo === 'A_FAVOR') f.estado = resto(f) <= 0 ? 'USADO' : 'DISPONIBLE';
@@ -249,14 +272,16 @@ var TiendaReglas = (function () {
       case 'revisado': { if (!f.dudoso) return { ok: true, tocados: [] }; f.dudoso = false; apunta('REVISADO', f.id, f.cliente); toca1('fichas', f); break; }
       case 'perdido': {
         if (o.quitar) { if (!f.perdido) return { ok: true, tocados: [] }; apunta('PERDIDO_NO', f.id, f.cliente, f.perdido, ''); f.perdido = ''; f.movido = ahora; toca1('fichas', f); break; }
+        if (f.perdido && f.perdido === limpio(o.motivo)) return { ok: true, tocados: [] };
         if (!debe(f)) return fallo('Esta ficha no tiene nada pendiente de cobrar.');
         if (!limpio(o.motivo)) return fallo('Escribe el motivo.');
         apunta('PERDIDO', f.id, f.cliente, '', euros(debe(f)), limpio(o.motivo)); f.perdido = limpio(o.motivo); toca1('fichas', f); break;
       }
       case 'anular': {
         if (f.estado === 'ANULADA') return { ok: true, tocados: [] };
-        var reciente = Math.abs(new Date(ahora) - new Date(f.creado)) < 900000;
-        if ((debe(f) || f.perdido) && !(reciente && !f.cobrado)) return fallo('Un impago no se puede anular. Cóbralo, corrige el importe o dalo por perdido con su motivo.');
+        var reciente = hace15(f.creado);
+        if (f.tipo === 'A_FAVOR' && resto(f) > 0 && !reciente && !limpio(o.motivo)) return pideMotivo('Todavía le quedan ' + euros(resto(f)) + ' a favor.');
+        if (debia(f) && !(reciente && !f.cobrado)) return fallo('Un impago no se puede anular. Cóbralo, corrige el importe o dalo por perdido con su motivo.');
         apunta('ESTADO', f.id, f.cliente, nombrePaso(f.tipo, f.estado), 'Anulada', limpio(o.motivo)); f.estado = 'ANULADA'; f.movido = ahora; toca1('fichas', f); break;
       }
       case 'recuperar': { if (f.estado !== 'ANULADA') return { ok: true, tocados: [] }; f.estado = TIPOS[f.tipo].inicio; f.movido = ahora; apunta('ESTADO', f.id, f.cliente, 'Anulada', nombrePaso(f.tipo, f.estado)); toca1('fichas', f); break; }
@@ -270,7 +295,7 @@ var TiendaReglas = (function () {
       case 'unir': {
         var a = st.clientes[o.de], b = st.clientes[o.a];
         if (!a || !b || o.de === o.a) return fallo('Elige dos contactos distintos.');
-        if (a.unido === o.a) return { ok: true, tocados: [] };
+        if (a.unido === o.a) return { ok: true, repetida: true, tocados: [['clientes', a.id], ['clientes', b.id]].concat(Object.keys(st.fichas).filter(function (x) { return st.fichas[x].cliente === b.id; }).map(function (x) { return ['fichas', x]; })) };
         if (a.unido || b.unido) return fallo('Uno de los dos ya está unido a otro contacto.');
         Object.keys(st.fichas).forEach(function (x) { var g = st.fichas[x]; if (g.cliente === a.id) { g.cliente = b.id; toca1('fichas', g); } });
         Object.keys(st.clientes).forEach(function (x) { if (st.clientes[x].unido === a.id) { st.clientes[x].unido = b.id; toca1('clientes', st.clientes[x]); } });
@@ -293,5 +318,5 @@ var TiendaReglas = (function () {
   function destino(st, id) { var n = 0; while (id && st.clientes[id] && st.clientes[id].unido && n++ < 10) id = st.clientes[id].unido; return id || ''; }
   function ajustesDe(st) { var r = {}; Object.keys(AJUSTES).forEach(function (k) { r[k] = (st.ajustes && st.ajustes[k]) || AJUSTES[k]; }); return r; }
 
-  return { TIPOS: TIPOS, MEDIOS: MEDIOS, AJUSTES: AJUSTES, PLANTILLAS: PLANTILLAS, dia: dia, dias: dias, sumar: sumar, normal: normal, limpio: limpio, telefono: telefono, nombrePaso: nombrePaso, resto: resto, entregada: entregada, debe: debe, favor: favor, cerrada: cerrada, toca: toca, siguiente: siguiente, plantillaDe: plantillaDe, mensaje: mensaje, euros: euros, vacio: vacio, aplicar: aplicar, destino: destino, ajustesDe: ajustesDe };
+  return { TIPOS: TIPOS, MEDIOS: MEDIOS, AJUSTES: AJUSTES, PLANTILLAS: PLANTILLAS, dia: dia, dias: dias, sumar: sumar, normal: normal, limpio: limpio, telefono: telefono, nombrePaso: nombrePaso, resto: resto, entregada: entregada, deudaViva: deudaViva, debe: debe, favor: favor, cerrada: cerrada, toca: toca, siguiente: siguiente, plantillaDe: plantillaDe, mensaje: mensaje, euros: euros, vacio: vacio, aplicar: aplicar, destino: destino, ajustesDe: ajustesDe };
 })();

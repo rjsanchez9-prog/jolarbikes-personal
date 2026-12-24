@@ -25,13 +25,15 @@
   async function leer(k) { const d = await abrir(); return new Promise((ok, no) => { const q = d.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
   async function escribir(pares) { const d = await abrir(); return new Promise((ok, no) => { const t = d.transaction("kv", "readwrite"), s = t.objectStore("kv"); Object.keys(pares).forEach(k => s.put(pares[k], k)); t.oncomplete = ok; t.onerror = () => no(t.error); t.onabort = () => no(t.error); }); }
   async function vaciar() { const d = await abrir(); return new Promise(ok => { const t = d.transaction("kv", "readwrite"); t.objectStore("kv").clear(); t.oncomplete = ok; t.onerror = ok; }); }
+  async function todo(prefijo) { const d = await abrir(); return new Promise((ok, no) => { const q = d.transaction("kv").objectStore("kv").getAll(IDBKeyRange.bound(prefijo, prefijo + "\uffff")); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
+  async function borrar(claves) { const d = await abrir(); return new Promise(ok => { const t = d.transaction("kv", "readwrite"); claves.forEach(k => t.objectStore("kv").delete(k)); t.oncomplete = ok; t.onerror = ok; }); }
   let guardado = Promise.resolve(), sinDisco = false;
+  const disco = f => { if (DEMO) return Promise.resolve(); guardado = guardado.then(f).then(() => { sinDisco = false; }).catch(() => { if (!sinDisco) { sinDisco = true; avisar(); } }); return guardado; };
   function guardar(conBase) {
-    if (DEMO) return Promise.resolve();
-    const x = { cola: cola.slice(), rechazados: rechazados.slice(), meta: { rev, yo, equipo, tienda, sesion, admin, uso: Date.now() } };
-    if (conBase) x.base = base;
-    guardado = guardado.then(() => escribir(x)).then(() => { sinDisco = false; }).catch(() => { if (!sinDisco) { sinDisco = true; avisar(); } });
-    return guardado;
+    // Cada cambio pendiente tiene su propia clave (op|…): dos pestañas abiertas no se pisan la cola.
+    const x = { meta: { yo, equipo, tienda, sesion, admin, uso: Date.now() } };
+    if (conBase) x.base = Object.assign({}, base, { rev });
+    return disco(() => escribir(x));
   }
 
   // ---------- Cambios ----------
@@ -43,11 +45,12 @@
   }
   /** Hace un cambio ahora mismo. Devuelve { error } si las reglas no lo permiten. */
   function hacer(o) {
-    o = Object.assign({ opId: id("o"), por: yo, hecho: new Date().toISOString() }, o);
+    o = Object.assign({ opId: id("o"), por: yo, hecho: new Date().toISOString(), sec: Date.now() * 1000 + (ultimoId % 1000) }, o);
+    if ((o.op === "estado" || o.op === "convertir") && !o.antes && vista.fichas[o.ficha]) o.antes = vista.fichas[o.ficha].estado;
     const r = R.aplicar(vista, o);
     if (r.error) return r;
     const nuevos = vista.hist.filter(h => h.opId === o.opId); recientes = recientes.concat(nuevos);
-    if (r.tocados.length || nuevos.length) { cola.push(o); guardar(); programar(400); }
+    if (r.tocados.length || nuevos.length) { if (r.aviso) o.aviso = r.aviso; cola.push(o); disco(() => escribir({ ["op|" + o.opId]: o })); programar(400); }
     avisar();
     return Object.assign(r, { op: o });
   }
@@ -69,13 +72,15 @@
       ["clientes", "fichas", "movs"].forEach(t => (r.cambios[t] || []).forEach(x => { base[t][x.id] = x; }));
       if (r.ajustes) base.ajustes = r.ajustes; if (r.plantillas) base.plantillas = r.plantillas; if (r.equipo) equipo = r.equipo;
       rev = r.rev; ultima = Date.now(); fallo = "";
-      const hechos = {}; (r.resultados || []).forEach(x => { hechos[x.opId] = x; });
-      lote.forEach(o => { const x = hechos[o.opId]; if (x && x.error) { rechazados.push({ op: o, error: x.error, cuando: Date.now() }); recientes = recientes.filter(h => h.opId !== o.opId); } });
+      const hechos = {}, fuera = []; (r.resultados || []).forEach(x => { hechos[x.opId] = x; });
+      lote.forEach(o => { const x = hechos[o.opId]; if (x && x.error) { const m = { op: o, error: x.error, cuando: Date.now() }; rechazados.push(m); disco(() => escribir({ ["mal|" + o.opId]: m })); recientes = recientes.filter(h => h.opId !== o.opId); } });
+      lote.forEach(o => { const x = hechos[o.opId]; if (x) fuera.push("op|" + o.opId); if (x && x.aviso && x.aviso !== o.aviso) avisar(x.aviso); });
       cola = cola.filter(o => !hechos[o.opId]);
-      rehacer(); await guardar(true);
+      // Primero se guarda lo confirmado y después se quita de la cola.
+      rehacer(); await guardar(true); await disco(() => borrar(fuera));
     } catch (e) {
       fallo = e.message || "Sin conexión";
-      if (/desactivado este dispositivo/i.test(fallo)) { await vaciar(); base = R.vacio(); cola = []; rehacer(); }
+      if (/desactivado este dispositivo/i.test(fallo)) { base = R.vacio(); rev = 0; rehacer(); await guardar(true); }
       if (/sesi[oó]n|desactivado|acceso/i.test(fallo) && !/conexi[oó]n con el servidor/i.test(fallo)) { sesion = ""; guardar(); }
     }
   }
@@ -89,8 +94,10 @@
     if (DEMO) { const d = window.TiendaDemo(R); base = d.estado; yo = d.yo; equipo = d.equipo; tienda = d.tienda; sesion = "demo"; vista = copia(base); return; }
     try {
       const m = await leer("meta");
-      if (m && Date.now() - m.uso > CADUCA) await vaciar();
-      else if (m) { rev = m.rev; yo = m.yo; equipo = m.equipo || []; tienda = m.tienda || ""; sesion = m.sesion || ""; admin = !!m.admin; base = (await leer("base")) || base; cola = (await leer("cola")) || []; rechazados = (await leer("rechazados")) || []; if (!Object.keys(base.fichas).length) rev = 0; rehacer(); }
+      cola = (await todo("op|")).sort((a, b) => a.sec - b.sec); rechazados = await todo("mal|");
+      // Tras 14 días sin usarse se borra la copia de los datos, nunca lo que falta por subir.
+      if (m && Date.now() - m.uso > CADUCA) { yo = m.yo; await borrar(["base", "meta"]); }
+      else if (m) { yo = m.yo; equipo = m.equipo || []; tienda = m.tienda || ""; sesion = m.sesion || ""; admin = !!m.admin; base = (await leer("base")) || base; rev = base.rev || 0; rehacer(); }
     } catch (e) { sinDisco = true; }
     window.addEventListener("online", () => programar(100));
     document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - ultima > 15000) programar(100); });
@@ -103,7 +110,7 @@
     get estado() { return { pendientes: cola.length, rechazados, subiendo: !!subiendo, fallo, sinDisco, ultima }; },
     // Personas y dispositivos se tocan con la sesión de administración, no con la de la tienda.
     gestion: (a, d) => { const s = P.almacen.get("adminSesion", null); return s && s.hasta > Date.now() ? P.api(a, Object.assign({ sesion: s.sesion }, d)) : Promise.reject(new Error("Entra primero en Administración y vuelve a abrir esta ventana.")); },
-    descartar(i) { rechazados.splice(i, 1); guardar(); avisar(); },
+    descartar(i) { const m = rechazados.splice(i, 1)[0]; disco(() => borrar(["mal|" + m.op.opId])); avisar(); },
     historial: (f, c) => DEMO ? Promise.resolve({ hist: [] }) : P.api("tiendaFicha", { sesion, ficha: f || "", cliente: c || "" })
   };
 })();

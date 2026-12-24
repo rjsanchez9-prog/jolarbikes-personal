@@ -30,7 +30,11 @@
     clearTimeout(tAviso); tAviso = setTimeout(() => { $("#aviso").innerHTML = ""; }, deshacer ? 8000 : 4500);
   }
   /** Hace el cambio; si las reglas lo rechazan, lo dice y devuelve null. */
-  function haz(o) { const r = D.hacer(o); if (r.error) { di(r.error); return null; } if (r.aviso) di(r.aviso); return r; }
+  function haz(o) {
+    const r = D.hacer(o);
+    if (r.motivo) { setTimeout(() => dialogo(`<h2>¿Por qué?</h2><p>${esc(r.error)} El motivo queda en el historial.</p><label>Motivo<input autocomplete="off"></label><div class="pie"><button type="button" class="b t" data-r="no">Cancelar</button><button type="button" class="b" data-r="si">Seguir</button></div>`, (x, d) => { const v = d.querySelector("input").value.trim(); if (!v) { di("Escribe el motivo."); return false; } haz(Object.assign({}, o, { motivo: v })); }).querySelector("input").focus(), 0); if (!escribiendo()) pintaPanel(); return null; }
+    if (r.error) { di(r.error); return null; } if (r.aviso) di(r.aviso); return r;
+  }
   function dialogo(html, alElegir) {
     const d = $("#dlg"); d.innerHTML = html; d.returnValue = "";
     d.onclick = e => { if (e.target === d) return d.close(); const b = e.target.closest("[data-r]"); if (!b) return; if (b.dataset.r === "no") return d.close(); if (alElegir(b.dataset.r, d) !== false) d.close(); };
@@ -86,6 +90,7 @@
   function guardarFrase() {
     if (!S.q.trim()) return;
     const x = entendido(); let idc = x.cliente;
+    if (x.tipo === "VENTA" && x.estado === "ENTREGADA" && !x.importe) { di("¿Cuánto debe? Pon el importe."); const i = $("[data-e=quiza]") || $("[data-e=importe]"); if (i) i.focus(); return; }
     if (x.importeMal) return di("El importe no se entiende. Escríbelo como 45 o 45,50.");
     if (!idc && (x.candidatos.length || x.nuevo) && !x.cliNuevo && !x.sin && (x.tipo !== "TAREA" || x.candidatos.length)) { di("Elige de quién es, o créalo como cliente nuevo."); const b = $(".quienes button"); if (b) b.focus(); return; }
     if (!idc && x.cliNuevo) { idc = D.id("c"); if (!haz({ op: "cliente", id: idc, campos: { n: x.nuevo, tel: x.tel } })) return; }
@@ -119,9 +124,9 @@
     return `<h1>${new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, x => x.toUpperCase())}</h1>
       <div class="sec"><h2>Cobrado hoy</h2>${R.MEDIOS.filter(m => medio[m[0]]).map(m => `<div class="din num"><span>${m[1]}</span><span>${R.euros(medio[m[0]])}</span></div>`).join("")}<div class="din total num"><span>Total</span><span>${R.euros(M.reduce((a, m) => a + m.cent, 0))}</span></div></div>
       <div class="sec"><h2>Bicis en el taller: ${bicis.length}</h2>${pas.map(x => `<div class="din num"><span>${x[0]}</span><span>${x[1]}</span></div>`).join("")}</div>
-      <div class="sec"><h2>Próximas citas</h2>${citas.length ? citas.slice(0, 6).map(f => `<div class="din"><button type="button" class="enl" data-f="${esc(f.id)}">${esc(nom(cli(f.cliente)) || f.clienteTexto || f.texto)}</button><span class="num">${fecha(f.fecha, f.hora)}</span></div>`).join("") : `<p class="sub">No hay citas apuntadas.</p>`}</div>`;
+      <div class="sec"><h2>Próximas citas</h2>${citas.length ? citas.slice(0, 6).map(f => `<div class="din"><button type="button" class="enl" data-f="${esc(f.id)}">${esc(nom(cli(f.cliente)) || f.clienteTexto || f.texto)}</button><span class="num">${esc(fecha(f.fecha, f.hora))}</span></div>`).join("") : `<p class="sub">No hay citas apuntadas.</p>`}</div>`;
   }
-  const NH = { CREAR: "Creada", ESTADO: "", COBRO: "Cobro", DEVOLUCION: "Devolución", ANULACION: "Cobro anulado", AVISO: "Aviso preparado por WhatsApp", AVISO_NO: "Aviso deshecho", PERDIDO: "Dado por perdido", PERDIDO_NO: "Vuelve a estar pendiente", UNIR: "Contacto unido", TIPO: "", REVISADO: "Cobro revisado", CLIENTE_NUEVO: "Cliente creado" };
+  const NH = { CREAR: "Creada", ESTADO: "", COBRO: "Cobro", DEVOLUCION: "Devolución", ANULACION: "Cobro anulado", AVISO: "Aviso preparado por WhatsApp", AVISO_NO: "Aviso deshecho", PERDIDO: "Dado por perdido", PERDIDO_NO: "Vuelve a estar pendiente", UNIR: "Contacto unido", TIPO: "", REVISADO: "Cobro revisado", TARDE: "Un cambio llegó tarde y no se aplicó", CLIENTE_NUEVO: "Cliente creado" };
   const NC = { TEXTO: "Texto", CLIENTE: "Cliente", CLIENTETEXTO: "Cliente", BICI: "Bici", IMPORTE: "Importe", FECHA: "Fecha", HORA: "Hora", RESP: "Lo lleva", PROVEEDOR: "Proveedor", N: "Nombre", AP: "Apodo", TEL: "Teléfono", TEL2: "Otro teléfono", MAIL: "Correo", NOTAS: "Notas" };
   function histHtml(h) {
     return h.slice().sort((a, b) => b.fecha.localeCompare(a.fecha)).map(x => {
@@ -205,7 +210,7 @@
       if (f.tipo === "VENTA" && f.importe >= 30000 && f.cliente) setTimeout(() => revision(g), 0);
     };
     if (R.resto(f) > 0) cobra(f, fin, "Entregar y cobrar");
-    else if (!f.importe && !f.cobrado) dialogo(`<h2>¿Cuánto es?</h2><p class="sub">${esc(f.texto)}</p><label>Importe en euros<input class="cant num" inputmode="decimal" placeholder="0"></label><div class="medios"><button type="button" class="b" data-r="si">Seguir</button><button type="button" class="b s" data-r="nada">No se cobra</button></div>`, (r, d) => { if (r === "nada") return fin(); const q = cent(d.querySelector(".cant").value); if (!q) { di("Escribe el importe, por ejemplo 45,50."); return false; } haz({ op: "campos", ficha: f.id, campos: { importe: q } }); cobra(D.st.fichas[f.id], fin, "Entregar y cobrar"); return false; });
+    else if (!f.importe) dialogo(`<h2>¿Cuánto es?</h2><p class="sub">${esc(f.texto)}</p><label>Importe en euros<input class="cant num" inputmode="decimal" placeholder="0"></label><div class="medios"><button type="button" class="b" data-r="si">Seguir</button><button type="button" class="b s" data-r="nada">No se cobra</button></div>`, (r, d) => { if (r === "nada") return fin(); const q = cent(d.querySelector(".cant").value); if (!q) { di("Escribe el importe, por ejemplo 45,50."); return false; } haz({ op: "campos", ficha: f.id, campos: { importe: q } }); cobra(D.st.fichas[f.id], fin, "Entregar y cobrar"); return false; });
     else fin();
   }
   function revision(f) {
@@ -238,16 +243,22 @@
     $("#papel").innerHTML = `<h1>${esc(D.tienda)}</h1><div>Resguardo de taller ${esc(n)}</div><table>${[["Fecha de entrada", new Date(f.creado).toLocaleDateString("es-ES")], ["Cliente", nomT(c) || f.clienteTexto], ["Teléfono", c && c.tel], ["Bici", f.bici], ["Trabajo", f.texto], ["Importe previsto", f.importe ? R.euros(f.importe) : "Por confirmar"], ["Pagado a cuenta", f.cobrado ? R.euros(f.cobrado) : ""]].filter(x => x[1]).map(x => `<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join("")}</table><div>Presenta este resguardo al recoger la bici.</div>`;
     window.print();
   }
+  /** Un cambio contado con palabras, para poder repetirlo si no se guardó. */
+  function cuenta(o) {
+    const m = D.st.movs[o.mov], f = D.st.fichas[o.ficha || (m && m.ficha)], d = o.datos || {}, c = cli((f && f.cliente) || d.cliente || o.cliente || (o.op === "cliente" ? o.id : "")), md = R.MEDIOS.find(x => x[0] === o.medio);
+    const q = { crear: "Ficha nueva", campos: "Cambio de datos", estado: "Pasar a " + (f && o.estado ? R.nombrePaso(f.tipo, o.estado).toLowerCase() : ""), convertir: "Cambio de tipo", dinero: o.clase === "COBRO" ? "Cobro" : "Devolución", anularMov: "Quitar un cobro", nota: "Nota: " + (o.texto || ""), aviso: "Aviso por WhatsApp", perdido: "Dar por perdido", anular: "Anular", cliente: "Datos del cliente", unir: "Unir contactos", ajuste: "Ajustes" }[o.op] || "Cambio";
+    return [q + (o.cent ? " de " + R.euros(o.cent) + (md ? " en " + md[1].toLowerCase() : "") : ""), nomT(c) || (o.campos && (o.campos.n || o.campos.ap)), (f && f.texto) || d.texto, d.importe ? R.euros(d.importe) : "", fecha(o.hecho, 1)].filter(Boolean).join(" · ");
+  }
   function ajustes() {
     const n = { LISTA: "Bici lista", RECIBIDO: "Pedido recibido", RECOGER: "Recordar que lo recoja", DEUDA: "Pago pendiente", PRESUPUESTO: "Presupuesto sin respuesta", REVISION: "Ofrecer revisión", CITA: "Recordar la cita" }, z = { recoger: "Listo y sin recoger", deuda: "Pago pendiente", proveedor: "Proveedor sin contestar", presupuesto: "Presupuesto sin respuesta", taller: "Bici sin tocar en el taller" }, A = aj(), e = D.estado;
-    dialogo(`<h2>${esc(D.yo)}</h2>${e.rechazados.length ? `<div class="ojo">No se pudo guardar:</div>${e.rechazados.map((x, i) => `<p>${esc(x.error)} <span class="sub">${esc((x.op.datos && x.op.datos.texto) || x.op.texto || x.op.op)}</span> <button type="button" class="enl" data-r="tirar${i}">Entendido</button></p>`).join("")}` : ""}
+    dialogo(`<h2>${esc(D.yo)}</h2>${e.rechazados.length ? `<div class="ojo">No se pudo guardar:</div>${e.rechazados.map((x, i) => `<p>${esc(x.error)}<br><span class="sub">${esc(cuenta(x.op))}</span> <button type="button" class="enl" data-r="tirar${i}">Entendido</button></p>`).join("")}` : ""}
       <h2 style="font-size:1rem;margin-top:14px">A los cuántos días os avisa</h2>${Object.keys(z).map(k => `<div class="din" style="align-items:center"><span>${z[k]}</span><input class="num" type="number" min="1" max="365" data-dias="${k}" value="${A[k][0]}" aria-label="${z[k]}, días" style="width:76px;height:40px;border:1px solid #cfcad9;border-radius:8px;padding:0 8px"></div>`).join("")}
       <h2 style="font-size:1rem;margin-top:18px">Mensajes de WhatsApp</h2><p class="sub">Entre llaves va lo que se rellena solo: {nombre}, {texto}, {importe}, {pendiente}, {fecha}, {tienda}.</p>${Object.keys(n).map(k => `<label style="margin-top:10px">${n[k]}<textarea rows="3" data-plantilla="${k}">${esc(D.st.plantillas[k] || R.PLANTILLAS[k])}</textarea></label>`).join("")}
       ${D.admin ? `<p style="margin-top:16px"><button type="button" class="b s" data-r="equipo">Personas y dispositivos</button></p>` : ""}
       <div class="pie"><button type="button" class="b t" data-r="salir">Salir de este dispositivo</button><button type="button" class="b" data-r="ok">Guardar</button></div>`, (r, d) => {
       if (/^tirar/.test(r)) { D.descartar(+r.slice(5)); return; }
       if (r === "equipo") { setTimeout(equipo, 0); return; }
-      if (r === "salir") { if (D.estado.pendientes && !confirm("Hay " + plural(D.estado.pendientes, "cambio", "cambios") + " sin subir y se perderían. ¿Salir de todos modos?")) return false; D.salir().then(() => location.reload()); return; }
+      if (r === "salir") { if (D.estado.pendientes && !confirm("Hay " + plural(D.estado.pendientes, "cambio", "cambios") + " sin subir y se perderían. ¿Salir de todos modos?")) return false; P.almacen.set("tiendaSalio", 1); D.salir().then(() => location.reload()); return; }
       d.querySelectorAll("[data-dias]").forEach(i => { const k = i.dataset.dias, v = +i.value; if (v && v !== A[k][0]) haz({ op: "ajuste", clave: k, valor: [v, Math.max(v, A[k][1])] }); });
       d.querySelectorAll("[data-plantilla]").forEach(i => { const k = i.dataset.plantilla, v = i.value.trim(); if (v && v !== (D.st.plantillas[k] || R.PLANTILLAS[k])) haz({ op: "ajuste", clave: k, valor: v }); });
       di("Ajustes guardados");
@@ -325,7 +336,7 @@
     const t = e.target, d = t.dataset;
     if (d.e) { const v = d.e === "importe" ? cent(t.value) : t.value; if (v === null) { S.cambios.importeMal = true; return di("El importe no se entiende. Escríbelo como 45 o 45,50."); } delete S.cambios.importeMal; S.cambios[d.e] = v; if (d.e === "tipo") S.cambios.estado = R.TIPOS[v].inicio; pintaEntendido(); }
     else if (d.campo) {
-      const f = f0(); if (!f) return; let v = t.value; if (d.campo === "importe") { v = cent(v); if (v === null) { t.value = enCaja(f.importe); return di("El importe no se entiende. Escríbelo como 45 o 45,50."); } }
+      const f = f0(); if (!f) return; let v = t.value; if (d.campo === "importe") { if (!v.trim()) { t.value = enCaja(f.importe); return; } v = cent(v); if (v === null) { t.value = enCaja(f.importe); return di("El importe no se entiende. Escríbelo como 45 o 45,50."); } }
       if (d.campo === "texto" && !v.trim()) { t.value = f.texto; return; } haz({ op: "campos", ficha: f.id, campos: { [d.campo]: v }, antes: { [d.campo]: f[d.campo] } });
     } else if (d.cc) { if (!haz({ op: "cliente", id: S.cliente, campos: { [d.cc]: t.value } })) t.value = cli(S.cliente)[d.cc] || ""; }
   });
@@ -334,8 +345,10 @@
     e.preventDefault(); const t = e.target, i = t.elements.x;
     if (t.id === "alta") guardarFrase();
     else if (t.hasAttribute("data-nota") && i.value.trim()) { const v = i.value; i.value = ""; i.blur(); haz({ op: "nota", ficha: S.ficha, texto: v }); }
-    else if (t.hasAttribute("data-nueva") && i.value.trim()) { const x = L.leer(i.value, [], D.equipo, hoy()), id = D.id("f"); i.value = ""; i.blur(); if (haz({ op: "crear", id, datos: { tipo: x.tipo, estado: x.estado || undefined, texto: L.texto(x, cli(S.cliente)), cliente: S.cliente, importe: x.importe, fecha: x.fecha, hora: x.hora, resp: x.resp } })) di("Guardado en " + R.TIPOS[x.tipo].nombre.toLowerCase(), () => haz({ op: "anular", ficha: id, motivo: "Deshecho al momento" })); }
+    else if (t.hasAttribute("data-nueva") && i.value.trim()) { const x = L.leer(i.value, [], D.equipo, hoy()), id = D.id("f"); x.nombre = x.nuevo = ""; if (x.quiza && !x.importe || x.tipo === "VENTA" && x.estado === "ENTREGADA" && !x.importe) { preguntaImporte(x, i); return; } apunta(x, i, id); }
   });
+  function preguntaImporte(x, i) { dialogo(`<h2>¿Cuánto es?</h2><p class="sub">${esc(i.value)}</p><label>Importe en euros<input class="cant num" inputmode="decimal" value="${enCaja(x.quiza)}"></label><div class="medios"><button type="button" class="b" data-r="si">Seguir</button>${x.tipo === "VENTA" && x.estado === "ENTREGADA" ? `<button type="button" class="b t" data-r="no">Cancelar</button>` : `<button type="button" class="b s" data-r="sin">Sin importe</button>`}</div>`, (r, d) => { if (r === "si") { const q = cent(d.querySelector(".cant").value); if (!q) { di("Escribe el importe, por ejemplo 45,50."); return false; } x.importe = q; } apunta(x, i, D.id("f")); }).querySelector(".cant").select(); }
+  function apunta(x, i, id) { i.value = ""; i.blur(); if (haz({ op: "crear", id, datos: { tipo: x.tipo, estado: x.estado || undefined, texto: L.texto(x, cli(S.cliente)), cliente: S.cliente, importe: x.importe, fecha: x.fecha, hora: x.hora, resp: x.resp } })) di("Guardado en " + R.TIPOS[x.tipo].nombre.toLowerCase(), () => haz({ op: "anular", ficha: id, motivo: "Deshecho al momento" })); }
   document.addEventListener("keydown", e => {
     if ($("#dlg").open) return; const a = document.activeElement, enCampo = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName);
     if (e.key === "Escape") { if (a && a.id === "frase" && S.q) { S.q = ""; S.cambios = {}; a.value = ""; pintaEntendido(); } else if (S.ficha || S.cliente) ACC.cerrar(); }
@@ -346,18 +359,19 @@
   // ---------- Arranque ----------
   function acceso(msg) {
     $("#app").hidden = true; const z = $("#acceso"); z.hidden = false;
-    z.innerHTML = `<form id="entra"><img src="assets/logo-claro.svg?v=1" alt="Zuuma"><h1>Tienda</h1><p class="sub">Entra con el correo y el PIN con los que fichas.</p><label>Correo<input name="email" type="email" required autocomplete="username" value="${esc(P.almacen.get("tiendaEmail", ""))}"></label><label>PIN<input name="pin" type="password" inputmode="numeric" maxlength="4" required autocomplete="off"></label><button class="b">Entrar</button>${msg ? `<p class="err">${esc(msg)}</p>` : ""}</form>`;
-    $("#entra").onsubmit = async e => { e.preventDefault(); e.stopPropagation(); const f = e.target, em = f.elements.email.value.trim(), b = f.querySelector("button"); b.disabled = true; b.textContent = "Entrando…"; try { await D.entrar({ dispositivo: P.almacen.get("tiendaDispositivo", ""), email: em, pin: f.elements.pin.value }); P.almacen.set("tiendaEmail", em); dentro(); } catch (x) { acceso(x.message); } };
+    z.innerHTML = `<form id="entra"><img src="assets/logo-claro.svg?v=1" alt="Zuuma"><h1>Tienda</h1><p class="sub">Entra con el correo y el PIN con los que fichas.</p><label>Correo<input name="email" type="email" required autocomplete="username" value="${esc(P.almacen.get("tiendaEmail", ""))}"></label><label>PIN<input name="pin" type="password" inputmode="numeric" maxlength="4" required autocomplete="off"></label><button class="b">Entrar</button>${(P.almacen.get("adminSesion", null) || {}).hasta > Date.now() ? `<button type="button" class="b s" id="entraAdm">Entrar como administración</button>` : ""}${msg ? `<p class="err">${esc(msg)}</p>` : ""}</form>`;
+    if ($("#entraAdm")) $("#entraAdm").onclick = async () => { try { await D.entrar({ sesionAdmin: P.almacen.get("adminSesion", {}).sesion }); P.almacen.del("tiendaSalio"); dentro(); } catch (x) { acceso(x.message); } };
+    $("#entra").onsubmit = async e => { e.preventDefault(); e.stopPropagation(); const f = e.target, em = f.elements.email.value.trim(), b = f.querySelector("button"); b.disabled = true; b.textContent = "Entrando…"; try { await D.entrar({ dispositivo: P.almacen.get("tiendaDispositivo", ""), email: em, pin: f.elements.pin.value }); P.almacen.set("tiendaEmail", em); P.almacen.del("tiendaSalio"); dentro(); } catch (x) { acceso(x.message); } };
   }
   function dentro() { $("#acceso").hidden = true; $("#app").hidden = false; ruta(); }
-  function alCambiar() { if (!D.dentro) { if (!$("#app").hidden) acceso(D.estado.fallo || "Vuelve a entrar para seguir. Lo que no se había subido sigue guardado."); return; } if (!$("#app").hidden) pintaSiQuieto(); }
+  function alCambiar(aviso) { if (typeof aviso === "string") di(aviso); if (!D.dentro) { if (!$("#app").hidden) acceso(D.estado.fallo || "Vuelve a entrar para seguir. Lo que no se había subido sigue guardado."); return; } if (!$("#app").hidden) pintaSiQuieto(); }
   window.addEventListener("hashchange", ruta);
   (async function () {
     const m = /^#activar=([\w-]{20,80})$/.exec(location.hash); if (m) { P.almacen.set("tiendaDispositivo", m[1]); history.replaceState(null, "", location.pathname + location.search); }
     await D.iniciar(alCambiar);
     if (D.dentro) return dentro();
     const s = P.almacen.get("adminSesion", null);
-    if (s && s.hasta > Date.now()) { try { await D.entrar({ sesionAdmin: s.sesion }); return dentro(); } catch (e) {} }
+    if (s && s.hasta > Date.now() && !P.almacen.get("tiendaSalio", 0)) { try { await D.entrar({ sesionAdmin: s.sesion }); return dentro(); } catch (e) {} }
     acceso("");
   })();
   if ("serviceWorker" in navigator && !D.DEMO && location.protocol === "https:") navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
