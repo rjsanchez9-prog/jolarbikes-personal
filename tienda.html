@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="assets/icono-180.png">
   <link rel="manifest" href="tienda.webmanifest">
   <link rel="stylesheet" href="styles.css?v=12">
-  <link rel="stylesheet" href="tienda.css?v=2">
+  <link rel="stylesheet" href="tienda.css?v=3">
   <script src="marcas.js?v=4"></script>
 </head>
 <body class="tienda">
@@ -19,6 +19,8 @@
       <symbol id="t-VENTA" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 10V6.500a3 3 0 0 1 6 0V10"/></symbol>
       <symbol id="t-PEDIDO" viewBox="0 0 24 24"><path d="M12 3.500 20 7.500v9l-8 4-8-4v-9z"/><path d="m4 7.500 8 4 8-4M12 11.500v9"/></symbol>
       <symbol id="t-PRESUPUESTO" viewBox="0 0 24 24"><path d="M6 3.500h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8.500h6M9 12.500h6"/></symbol>
+      <symbol id="t-ENVIO" viewBox="0 0 24 24"><path d="M3.500 6.500h10.500v10H3.500zM14 10h3.800l2.700 3v3.500H14"/><circle cx="7.500" cy="17.500" r="1.800"/><circle cx="16.500" cy="17.500" r="1.800"/></symbol>
+      <symbol id="t-agenda" viewBox="0 0 24 24"><rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/></symbol>
       <symbol id="t-GARANTIA" viewBox="0 0 24 24"><path d="M12 3.500 19 6v6c0 4.500-3 7.300-7 8.500-4-1.200-7-4-7-8.500V6z"/><path d="m9 12 2.200 2.200L15.300 10"/></symbol>
       <symbol id="t-REVISION" viewBox="0 0 24 24"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300"/><path d="M19.500 3.500v4h-4"/></symbol>
       <symbol id="t-A_FAVOR" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M15.500 8.800a4.200 4.200 0 1 0 0 6.400M7 11h5.500M7 13.500h4.500"/></symbol>
@@ -37,9 +39,11 @@
       <a class="logo" href="#hoy" aria-label="Ir a Hoy"><img src="assets/logo-oscuro.svg?v=1" alt=""></a>
       <nav class="tabs" aria-label="Apartados">
         <a href="#hoy" data-tab="hoy"><svg class="ico"><use href="#t-hoy"/></svg>Hoy</a>
+        <a href="#agenda" data-tab="agenda"><svg class="ico"><use href="#t-agenda"/></svg>Agenda</a>
         <a href="#clientes" data-tab="clientes"><svg class="ico"><use href="#t-clientes"/></svg>Clientes</a>
       </nav>
       <button class="nube" id="nube" type="button" hidden></button>
+      <button class="yo" id="ayuda" type="button">Ayuda</button>
       <button class="yo" id="yo" type="button"></button>
     </header>
     <div class="cuerpo">
@@ -49,15 +53,16 @@
   </div>
 
   <dialog id="dlg"></dialog>
+  <section id="guia" aria-label="Guía" aria-live="polite" hidden></section>
   <div id="aviso" role="status" aria-live="polite"></div>
   <section id="papel" aria-hidden="true"></section>
 
   <script src="config.js?v=15"></script>
   <script src="common.js?v=11"></script>
-  <script src="tienda-reglas.js?v=2"></script>
-  <script>if (/[?&]demo=/.test(location.search)) document.write('<script src="tienda-demo.js?v=2"><\/script>');</script>
-  <script src="tienda-datos.js?v=2"></script>
-  <script src="tienda-lector.js?v=2"></script>
-  <script src="tienda.js?v=2"></script>
+  <script src="tienda-reglas.js?v=3"></script>
+  <script>if (/[?&]demo=/.test(location.search)) document.write('<script src="tienda-demo.js?v=3"><\/script>');</script>
+  <script src="tienda-datos.js?v=3"></script>
+  <script src="tienda-lector.js?v=3"></script>
+  <script src="tienda.js?v=3"></script>
 </body>
 </html>

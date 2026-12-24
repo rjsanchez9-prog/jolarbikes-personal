@@ -10,6 +10,7 @@ var TiendaReglas = (function () {
     VENTA: { nombre: 'Venta', inicio: 'RESERVADA', fin: 'ENTREGADA', pasos: [['RESERVADA', 'Reservada'], ['LISTA', 'Lista'], ['ENTREGADA', 'Entregada']] },
     PEDIDO: { nombre: 'Pedido', inicio: 'POR_PEDIR', fin: 'ENTREGADA', pasos: [['POR_PEDIR', 'Por pedir'], ['PEDIDO', 'Pedido'], ['RECIBIDO', 'Recibido'], ['ENTREGADA', 'Entregado']] },
     PRESUPUESTO: { nombre: 'Presupuesto', inicio: 'POR_HACER', fin: 'RECHAZADO', pasos: [['POR_HACER', 'Por hacer'], ['ENVIADO', 'Enviado'], ['RECHAZADO', 'No lo quiere']] },
+    ENVIO: { nombre: 'Pedido web', inicio: 'POR_PREPARAR', fin: 'ENVIADO', pasos: [['POR_PREPARAR', 'Por preparar'], ['PREPARADO', 'Preparado'], ['ENVIADO', 'Enviado']] },
     GARANTIA: { nombre: 'Garantía', inicio: 'POR_TRAMITAR', fin: 'ENTREGADA', pasos: [['POR_TRAMITAR', 'Por tramitar'], ['TRAMITADA', 'Tramitada'], ['RESUELTA', 'Resuelta'], ['ENTREGADA', 'Entregada']] },
     REVISION: { nombre: 'Revisión', inicio: 'PENDIENTE', fin: 'HECHA', pasos: [['PENDIENTE', 'Por ofrecer'], ['HECHA', 'Hecha']] },
     A_FAVOR: { nombre: 'A favor', inicio: 'DISPONIBLE', fin: 'USADO', pasos: [['DISPONIBLE', 'Disponible'], ['USADO', 'Usado']] },
@@ -18,6 +19,8 @@ var TiendaReglas = (function () {
   var MEDIOS = [['EFECTIVO', 'Efectivo'], ['TARJETA', 'Tarjeta'], ['BIZUM', 'Bizum'], ['TRANSFERENCIA', 'Transferencia'], ['FINANCIADO', 'Financiado']];
   // Días sin moverse a partir de los que un trabajo vuelve a tocaros: [primer aviso, urgente].
   var AJUSTES = { recoger: [3, 7], deuda: [7, 30], proveedor: [17, 30], presupuesto: [7, 20], taller: [3, 7] };
+  // Horario del taller y bicis por hueco. Cuando la web está conectada manda el suyo y sustituye a este.
+  var AGENDA = { capacidad: 2, intervalo: 30, invierno: [['09:30', '13:30'], ['17:00', '20:00']], verano: [['09:30', '13:30'], ['17:30', '20:30']], dias: [1, 2, 3, 4, 5], verano_desde: '', verano_hasta: '', cerrado: [], solo_manana: ['12-24', '12-31'] };
   var PLANTILLAS = {
     LISTA: 'Hola {nombre}, tu bici ya está lista. Puedes pasar a recogerla cuando quieras.{importe} {tienda}',
     RECIBIDO: 'Hola {nombre}, ya ha llegado lo que pediste: {texto}. Te lo guardamos en la tienda.{importe} {tienda}',
@@ -49,6 +52,49 @@ var TiendaReglas = (function () {
     var p = TIPOS[tipo] ? TIPOS[tipo].pasos.filter(function (x) { return x[0] === estado; })[0] : null;
     return p ? p[1] : estado;
   }
+
+  // ---------- Quién lo lleva ----------
+  // Cada parte del trabajo tiene sus personas, y la ficha cambia de manos sola según avanza. «Lo lleva», si se pone, manda.
+  var AREAS = { recepcion: 'Recepción de taller y citas', taller: 'Taller, recambios y montaje', proveedores: 'Pedidos a proveedores', atencion: 'Atención al cliente, garantías y pedidos web' };
+  function area(f) {
+    if (f.tipo === 'TAREA') return '';
+    if (f.tipo === 'TALLER' && !debe(f)) { if (f.estado === 'CITA') return 'recepcion'; if (['ENTRADA', 'EN_MARCHA', 'ESPERA_PIEZA'].indexOf(f.estado) >= 0) return 'taller'; }
+    if (f.tipo === 'PEDIDO' && (f.estado === 'POR_PEDIR' || f.estado === 'PEDIDO')) return 'proveedores';
+    if (montaje(f) && (f.estado === 'POR_PREPARAR' || f.estado === 'RESERVADA')) return 'taller';
+    return 'atencion';
+  }
+  function repartoDe(st) { var g = (st.ajustes && st.ajustes.reparto) || {}, r = {}; Object.keys(AREAS).forEach(function (k) { r[k] = g[k] || []; }); return r; }
+  /** Nombres de quienes lo llevan ahora. Vacío: cualquiera. */
+  function quienes(f, st) { return f.resp ? [f.resp] : area(f) ? repartoDe(st)[area(f)] : []; }
+  function deWeb(f) { return /^web:/.test(f.origen || ''); }
+  function montaje(f) { return /^web:[^:]*:bici/.test(f.origen || ''); }
+
+  // ---------- Agenda del taller ----------
+  function agendaDe(st) { var g = (st.ajustes && st.ajustes.agenda) || {}, r = {}; Object.keys(AGENDA).forEach(function (k) { r[k] = g[k] === undefined ? AGENDA[k] : g[k]; }); return r; }
+  function ultimoDomingo(ano, mes) { var d = new Date(Date.UTC(ano, mes, 0)); d.setUTCDate(d.getUTCDate() - d.getUTCDay()); return d.toISOString().slice(0, 10); }
+  function esVerano(ag, k) {
+    var a = ag.verano_desde, b = ag.verano_hasta, md = k.slice(5);
+    if (a && b) return a <= b ? md >= a && md <= b : md >= a || md <= b;
+    return k >= ultimoDomingo(Number(k.slice(0, 4)), 3) && k < ultimoDomingo(Number(k.slice(0, 4)), 10);
+  }
+  /** Horas a las que se puede dejar una bici ese día, según el horario. Vacío si está cerrado. */
+  function horasDia(ag, k) {
+    var ds = (num(k) + 3) % 7 + 1, out = [], min = function (h) { return Number(h.slice(0, 2)) * 60 + Number(h.slice(3)); }, p = function (n) { return (n < 10 ? '0' : '') + n; };
+    if (ag.dias.map(Number).indexOf(ds) < 0 || ag.cerrado.indexOf(k) >= 0) return out;
+    (esVerano(ag, k) ? ag.verano : ag.invierno).forEach(function (t) {
+      if (ag.solo_manana.indexOf(k.slice(5)) >= 0 && t[0] >= '14:00') return;
+      for (var m = min(t[0]); m + ag.intervalo <= min(t[1]); m += ag.intervalo) out.push(p(Math.floor(m / 60)) + ':' + p(m % 60));
+    });
+    return out;
+  }
+  /** El día por huecos: [{ hora, citas, libres, cerrado, fuera }]. «fuera» es una cita puesta a una hora que no está en el horario. */
+  function huecosDia(st, k) {
+    var ag = agendaDe(st), b = ((st.ajustes && st.ajustes.bloqueos) || {})[k] || {}, hs = {}, horas = horasDia(ag, k);
+    horas.forEach(function (h) { hs[h] = { hora: h, citas: [], cerrado: b['*'] || b[h] || '', fuera: false }; });
+    Object.keys(st.fichas).forEach(function (id) { var f = st.fichas[id]; if (f.tipo !== 'TALLER' || f.estado !== 'CITA' || f.fecha !== k) return; var h = f.hora || ''; (hs[h] = hs[h] || { hora: h, citas: [], cerrado: '', fuera: true }).citas.push(f); });
+    return Object.keys(hs).sort().map(function (h) { var x = hs[h]; x.libres = x.cerrado || x.fuera ? 0 : Math.max(0, ag.capacidad - x.citas.length); return x; });
+  }
+  function hayHueco(st, k, hora) { return huecosDia(st, k).some(function (x) { return x.hora === hora && x.libres > 0; }); }
 
   // ---------- Dinero ----------
   function resto(f) { return (f.importe || 0) - (f.cobrado || 0); }
@@ -89,21 +135,23 @@ var TiendaReglas = (function () {
     if (f.tipo !== 'A_FAVOR' && favor(f)) return r('TIENDA', 'devolver', 'Devolver', f.estado === 'ANULADA' ? 'Hay que devolverle lo que pagó' : 'Pagó de más', 1);
     switch (f.tipo + '.' + f.estado) {
       case 'TALLER.CITA': return r('TIENDA', 'avanzar', 'Ha llegado', vence ? 'Tenía cita y no consta que viniera' : 'Tiene cita hoy', vence);
-      case 'TALLER.ENTRADA': case 'TALLER.EN_MARCHA': return r('TIENDA', 'lista', 'Lista', '', Math.max(vence, nivel(aj.taller, d)));
+      case 'TALLER.ENTRADA': case 'TALLER.EN_MARCHA': return r('TIENDA', 'lista', 'Ya está lista', '', Math.max(vence, nivel(aj.taller, d)));
       case 'TALLER.ESPERA_PIEZA': return d >= aj.proveedor[0] ? r('TIENDA', 'avanzar', 'Ha llegado', 'La pieza no ha llegado', nivel(aj.proveedor, d)) : r('PROVEEDOR', 'avanzar', 'Ha llegado', '', 0);
-      case 'PEDIDO.POR_PEDIR': return r('TIENDA', 'avanzar', 'Pedido', '', Math.max(vence, nivel([2, 5], d)));
+      case 'PEDIDO.POR_PEDIR': return r('TIENDA', 'avanzar', 'Ya pedido', '', Math.max(vence, nivel([2, 5], d)));
       case 'PEDIDO.PEDIDO': return d >= aj.proveedor[0] ? r('TIENDA', 'avanzar', 'Ha llegado', 'Pedido y sin recibir', nivel(aj.proveedor, d)) : r('PROVEEDOR', 'avanzar', 'Ha llegado', '', 0);
-      case 'VENTA.RESERVADA': return r('TIENDA', 'avanzar', 'Lista', '', vence);
+      case 'VENTA.RESERVADA': return r('TIENDA', 'avanzar', 'Ya está listo', montaje(f) ? 'Montaje pendiente, viene a recogerla' : deWeb(f) ? 'Pedido web, viene a recogerlo' : '', deWeb(f) ? nivel([1, 2], d) : vence);
+      case 'ENVIO.POR_PREPARAR': return r('TIENDA', 'avanzar', montaje(f) ? 'Ya está montada' : 'Ya preparado', montaje(f) ? 'Montaje pendiente para envío' : 'Pedido web por preparar', nivel([1, 2], d));
+      case 'ENVIO.PREPARADO': return r('TIENDA', 'avanzar', 'Ya enviado', 'Preparado y sin enviar', nivel([1, 2], d));
       case 'TALLER.LISTA': case 'VENTA.LISTA': case 'PEDIDO.RECIBIDO': case 'GARANTIA.RESUELTA':
         if (!f.avisos) return r('TIENDA', 'avisar', 'Avisar', 'Está listo y no se le ha avisado', nivel(aj.recoger, d));
         return espera >= aj.recoger[0] ? r('TIENDA', 'recordar', 'Recordar', 'Listo y sin recoger', nivel(aj.recoger, d)) : r('CLIENTE', 'entregar', 'Entregar', '', nivel(aj.recoger, d));
-      case 'PRESUPUESTO.POR_HACER': return r('TIENDA', 'avanzar', 'Enviado', '', Math.max(vence, nivel([1, 3], d)));
+      case 'PRESUPUESTO.POR_HACER': return r('TIENDA', 'avanzar', 'Ya enviado', '', Math.max(vence, nivel([1, 3], d)));
       case 'PRESUPUESTO.ENVIADO': return espera >= aj.presupuesto[0] ? r('TIENDA', 'recordar', 'Preguntar', 'Sin respuesta', nivel(aj.presupuesto, d)) : r('CLIENTE', 'aceptar', 'Aceptado', '', 0);
-      case 'GARANTIA.POR_TRAMITAR': return r('TIENDA', 'avanzar', 'Tramitada', '', nivel([2, 7], d));
-      case 'GARANTIA.TRAMITADA': return d >= aj.proveedor[0] ? r('TIENDA', 'avanzar', 'Resuelta', 'La marca no ha contestado', nivel(aj.proveedor, d)) : r('PROVEEDOR', 'avanzar', 'Resuelta', '', 0);
-      case 'REVISION.PENDIENTE': return f.avisos && dAviso < aj.presupuesto[0] ? r('CLIENTE', 'avanzar', 'Hecha', '', 0) : r('TIENDA', f.avisos ? 'recordar' : 'avisar', f.avisos ? 'Recordar' : 'Ofrecer', 'Toca la revisión después de la compra', 0);
+      case 'GARANTIA.POR_TRAMITAR': return r('TIENDA', 'avanzar', 'Ya tramitada', '', nivel([2, 7], d));
+      case 'GARANTIA.TRAMITADA': return d >= aj.proveedor[0] ? r('TIENDA', 'avanzar', 'Ya resuelta', 'La marca no ha contestado', nivel(aj.proveedor, d)) : r('PROVEEDOR', 'avanzar', 'Ya resuelta', '', 0);
+      case 'REVISION.PENDIENTE': return f.avisos && dAviso < aj.presupuesto[0] ? r('CLIENTE', 'avanzar', 'Ya hecha', '', 0) : r('TIENDA', f.avisos ? 'recordar' : 'avisar', f.avisos ? 'Recordar' : 'Ofrecer', 'Toca la revisión después de la compra', 0);
       case 'A_FAVOR.DISPONIBLE': return r('CLIENTE', 'usar', 'Usar', '', 0);
-      default: return r('TIENDA', 'avanzar', 'Hecha', vence ? 'Era para el ' + dia(f.fecha).split('-').reverse().slice(0, 2).join('/') : '', vence);
+      default: return r('TIENDA', 'avanzar', 'Ya hecha', vence ? 'Era para el ' + dia(f.fecha).split('-').reverse().slice(0, 2).join('/') : '', vence);
     }
   }
   /** Paso siguiente natural. ESPERA_PIEZA vuelve a EN_MARCHA. */
@@ -191,6 +239,10 @@ var TiendaReglas = (function () {
         if (!T.pasos.some(function (p) { return p[0] === est; })) return fallo('Ese paso no existe.');
         if (d.tipo === 'VENTA' && est === 'ENTREGADA' && !imp) return fallo('¿Cuánto debe? Pon el importe.');
         f = { id: o.id, tipo: d.tipo, estado: est, texto: limpio(d.texto), cliente: destino(st, d.cliente), clienteTexto: limpio(d.clienteTexto, 120), bici: limpio(d.bici, 120), importe: imp, cobrado: 0, fecha: d.fecha ? dia(d.fecha) : '', hora: /^\d{2}:\d{2}$/.test(d.hora || '') ? d.hora : '', resp: limpio(d.resp, 60), proveedor: limpio(d.proveedor, 80), avisos: 0, ultimoAviso: '', perdido: '', origen: limpio(d.origen, 40), dudoso: false, creado: ahora, por: o.por || '', movido: ahora };
+        if (est === 'CITA' && f.fecha && f.hora && !hayHueco(st, f.fecha, f.hora)) {
+          if (o.por === 'Web' && !o.forzar) return { error: 'Esa hora ya no está libre.', lleno: true };
+          aviso = 'Guardada, pero esa hora ya estaba llena o cerrada.';
+        }
         st.fichas[f.id] = f; apunta('CREAR', f.id, f.cliente, '', T.nombre + ' · ' + nombrePaso(f.tipo, f.estado), f.texto); toca1('fichas', f); break;
       }
       case 'campos': {
@@ -304,8 +356,34 @@ var TiendaReglas = (function () {
         if (!b.mail) b.mail = a.mail; if (a.notas) b.notas = (b.notas ? b.notas + '\n' : '') + a.notas;
         a.unido = b.id; apunta('UNIR', '', b.id, a.n || a.ap, b.n || b.ap, a.id); toca1('clientes', a); toca1('clientes', b); break;
       }
+      case 'firma': {
+        if (o.momento !== 'ENTRADA' && o.momento !== 'ENTREGA') return fallo('Firma no válida.');
+        if (!/^(?:[ML]\d{1,3} \d{1,3}){2,600}$/.test(String(o.trazo || ''))) return fallo('No se ha podido leer la firma. Prueba otra vez.');
+        f.firmas = f.firmas || {};
+        if (f.firmas[o.momento] && !hace15(f.firmas[o.momento].fecha)) return fallo('Ya está firmada.');
+        f.firmas[o.momento] = { trazo: o.trazo, fecha: ahora, por: o.por || '' };
+        apunta('FIRMA', f.id, f.cliente, '', o.momento === 'ENTRADA' ? 'Al dejar la bici' : 'Al recogerla'); toca1('fichas', f); break;
+      }
+      case 'bloqueo': {
+        // Horas del taller cerradas a mano. '*' es el día entero.
+        var kd = dia(o.dia), hb = Array.isArray(o.horas) ? o.horas : [];
+        if (!kd || !hb.length || hb.length > 60 || !hb.every(function (h) { return h === '*' || /^\d{2}:\d{2}$/.test(h); })) return fallo('Elige el día y la hora.');
+        var bl = {}, viejos = st.ajustes.bloqueos || {}, limite = sumar(dia(ahora), -7);
+        Object.keys(viejos).forEach(function (x) { if (x >= limite) bl[x] = Object.assign({}, viejos[x]); });
+        bl[kd] = bl[kd] || {};
+        hb.forEach(function (h) { if (o.quitar) delete bl[kd][h]; else bl[kd][h] = limpio(o.motivo, 60) || 'Cerrado'; });
+        if (!Object.keys(bl[kd]).length) delete bl[kd];
+        st.ajustes.bloqueos = bl; apunta(o.quitar ? 'BLOQUEO_NO' : 'BLOQUEO', '', '', kd, hb.join(' '), limpio(o.motivo, 60)); tocados.push(['ajustes', 'bloqueos']); break;
+      }
       case 'ajuste': {
-        if (PLANTILLAS[o.clave] !== undefined) { st.plantillas[o.clave] = limpio(o.valor, 600); }
+        if (o.clave === 'reparto') {
+          var rp = o.valor || {}, ln = function (x) { return (Array.isArray(x) ? x : []).map(function (n) { return limpio(n, 40); }).filter(Boolean).slice(0, 6); };
+          st.ajustes.reparto = {}; Object.keys(AREAS).forEach(function (k) { st.ajustes.reparto[k] = ln(rp[k]); });
+        } else if (o.clave === 'agenda' && o.por === 'Web') {
+          var ga = o.valor || {}, tramos = function (x) { return Array.isArray(x) && x.length <= 6 && x.every(function (t) { return Array.isArray(t) && /^\d{2}:\d{2}$/.test(t[0]) && /^\d{2}:\d{2}$/.test(t[1]) && t[0] < t[1]; }); }, ls = function (x, re, n) { return Array.isArray(x) && x.length <= n && x.every(function (y) { return re.test(y); }); };
+          if (!(ga.capacidad >= 1 && ga.capacidad <= 20 && ga.intervalo >= 15 && ga.intervalo <= 60 && tramos(ga.invierno) && tramos(ga.verano) && ls(ga.dias, /^[1-7]$/, 7) && ls(ga.cerrado, /^\d{4}-\d{2}-\d{2}$/, 400) && ls(ga.solo_manana, /^\d{2}-\d{2}$/, 60) && /^(\d{2}-\d{2})?$/.test(ga.verano_desde) && /^(\d{2}-\d{2})?$/.test(ga.verano_hasta))) return fallo('El horario que manda la web no es válido.');
+          var gn = {}; Object.keys(AGENDA).forEach(function (k) { gn[k] = ga[k]; }); st.ajustes.agenda = gn;
+        } else if (PLANTILLAS[o.clave] !== undefined) { st.plantillas[o.clave] = limpio(o.valor, 600); }
         else if (AJUSTES[o.clave] && Array.isArray(o.valor) && o.valor.length === 2 && o.valor.every(function (n) { return n >= 1 && n <= 365 && Math.floor(n) === n; }) && o.valor[0] <= o.valor[1]) { st.ajustes[o.clave] = o.valor; }
         else return fallo('Ese ajuste no es válido.');
         apunta('AJUSTE', '', '', o.clave, JSON.stringify(o.valor)); tocados.push(['ajustes', o.clave]); break;
@@ -318,5 +396,5 @@ var TiendaReglas = (function () {
   function destino(st, id) { var n = 0; while (id && st.clientes[id] && st.clientes[id].unido && n++ < 10) id = st.clientes[id].unido; return id || ''; }
   function ajustesDe(st) { var r = {}; Object.keys(AJUSTES).forEach(function (k) { r[k] = (st.ajustes && st.ajustes[k]) || AJUSTES[k]; }); return r; }
 
-  return { TIPOS: TIPOS, MEDIOS: MEDIOS, AJUSTES: AJUSTES, PLANTILLAS: PLANTILLAS, dia: dia, dias: dias, sumar: sumar, normal: normal, limpio: limpio, telefono: telefono, nombrePaso: nombrePaso, resto: resto, entregada: entregada, deudaViva: deudaViva, debe: debe, favor: favor, cerrada: cerrada, toca: toca, siguiente: siguiente, plantillaDe: plantillaDe, mensaje: mensaje, euros: euros, vacio: vacio, aplicar: aplicar, destino: destino, ajustesDe: ajustesDe };
+  return { AREAS: AREAS, area: area, repartoDe: repartoDe, quienes: quienes, deWeb: deWeb, montaje: montaje, agendaDe: agendaDe, horasDia: horasDia, huecosDia: huecosDia, hayHueco: hayHueco, TIPOS: TIPOS, MEDIOS: MEDIOS, AJUSTES: AJUSTES, PLANTILLAS: PLANTILLAS, dia: dia, dias: dias, sumar: sumar, normal: normal, limpio: limpio, telefono: telefono, nombrePaso: nombrePaso, resto: resto, entregada: entregada, deudaViva: deudaViva, debe: debe, favor: favor, cerrada: cerrada, toca: toca, siguiente: siguiente, plantillaDe: plantillaDe, mensaje: mensaje, euros: euros, vacio: vacio, aplicar: aplicar, destino: destino, ajustesDe: ajustesDe };
 })();

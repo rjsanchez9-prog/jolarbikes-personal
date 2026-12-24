@@ -6,9 +6,15 @@ window.TiendaDemo = function (R) {
   const G = [["Marta Olmedo Ruiz", "", 3], ["Francisco Lara Peña", "El Rubio", 1], ["Ignacio Vela Torres", "Nacho el de la panadería", 0], ["Rocío Campos Díaz", "", 0], ["Manuel Heredia Soto", "Lolo", 0], ["Manuel Bravo Gil", "", 0], ["Tomás Rivero Cano", "Tomi", 1], ["Elena Prieto Marín", "", 0], ["Julián Osorio Vega", "El Largo", 0], ["Carmen Lozano Reina", "", 0], ["Adrián Cuesta Mora", "", 0], ["Club Ciclista El Molino", "", 0], ["", "Pantera", 0], ["Beatriz Salas Nieto", "", 0], ["Óscar Medina Polo", "Osqui", 0], ["Lucía Fajardo Rey", "", 0], ["Pablo Arcos León", "", 0], ["Sergio Ibáñez Roca", "El Suizo", 0]];
   const C = G.map((g, i) => { const id = "cli-" + (100 + i); R.aplicar(st, { op: "cliente", id, opId: "d" + n++, por: "Jose", hecho: hace(300 - i * 9), campos: { n: g[0], ap: g[1], tel: i === 12 ? "" : "600 000 " + (110 + i * 7), notas: i === 1 ? "Prefiere que se le escriba, no contesta llamadas." : "" } }); return id; });
   // [días desde que entró, por, datos, [ [días, por, cambio], ... ] ]
+  const J = "Antonio José";
+  R.aplicar(st, { op: "ajuste", opId: "d" + n++, por: "Jose", clave: "reparto", valor: { recepcion: [J], taller: ["Rafa"], proveedores: [J], atencion: [J, "Lorena"] } });
+  const a0 = +hoy.slice(0, 4), fiestas = ["01-01", "01-06", "02-28", "05-01", "08-15", "10-12", "11-01", "12-08", "12-25"];
+  R.aplicar(st, { op: "ajuste", opId: "d" + n++, por: "Web", clave: "agenda", valor: Object.assign(R.agendaDe(st), { cerrado: [].concat(...[a0, a0 + 1].map(a => fiestas.map(x => a + "-" + x))) }) });
+  const abre = (d, k) => { let v = R.sumar(hoy, d); for (let i = 0; i < 40; i++, v = R.sumar(v, 1)) if (R.horasDia(R.agendaDe(st), v).length && !k--) return v; return v; }, prox = abre(1, 0), prox2 = abre(1, 1);
+  R.aplicar(st, { op: "bloqueo", opId: "d" + n++, por: "Rafa", dia: prox, horas: ["11:00", "11:30"], motivo: "Montajes" });
   const F = [
-    [0, "Lorena", { tipo: "TALLER", estado: "CITA", cliente: C[3], texto: "Revisión general y sangrado de frenos", bici: "Scott Contessa Active 930", fecha: hoy, hora: "17:30", origen: "web" }],
-    [2, "Lorena", { tipo: "TALLER", estado: "CITA", cliente: C[13], texto: "Ruido en el pedalier", bici: "Cube Attain", fecha: R.sumar(hoy, 4), hora: "10:00", origen: "web" }],
+    [0, "Lorena", { tipo: "TALLER", estado: "CITA", cliente: C[3], texto: "Revisión general y sangrado de frenos", bici: "Scott Contessa Active 930", fecha: hoy, hora: "17:30", origen: "web:demo0:cita" }],
+    [2, "Lorena", { tipo: "TALLER", estado: "CITA", cliente: C[13], texto: "Ruido en el pedalier", bici: "Cube Attain", fecha: prox, hora: "10:00", origen: "web:demo1:cita" }],
     [1, "Rafa", { tipo: "TALLER", cliente: C[1], texto: "Pinchazo trasera y ajustar cambio", bici: "Scott Aspect 950", importe: 2200 }, [[0, "Rafa", { op: "estado", estado: "EN_MARCHA" }]]],
     [4, "Rafa", { tipo: "TALLER", cliente: C[11], texto: "Montar 3 cubiertas tubeless", importe: 14100 }],
     [9, "Rafa", { tipo: "TALLER", cliente: C[6], texto: "Cambiar horquilla, viene con golpe", bici: "Scott Spark 960", importe: 31000 }, [[8, "Rafa", { op: "estado", estado: "ESPERA_PIEZA" }], [8, "Rafa", { op: "nota", texto: "Pedida la horquilla. El distribuidor dice una semana." }]]],
@@ -32,12 +38,16 @@ window.TiendaDemo = function (R) {
     [2, "Lorena", { tipo: "TAREA", texto: "Llamar al transportista por la caja rota", resp: "Lorena" }],
     [0, "Jose", { tipo: "TALLER", cliente: C[9], texto: "Cambiar cámara", importe: 1200 }, [[0, "Rafa", { op: "estado", estado: "ENTREGADA" }], [0, "Rafa", { op: "dinero", cent: 1200, clase: "COBRO", medio: "EFECTIVO" }]]],
     [120, "Rafa", { tipo: "TALLER", cliente: C[1], texto: "Revisión completa", bici: "Scott Aspect 950", importe: 6000 }, [[118, "Rafa", { op: "estado", estado: "ENTREGADA" }], [118, "Jose", { op: "dinero", cent: 6000, clase: "COBRO", medio: "TARJETA" }]]],
-    [210, "Jose", { tipo: "VENTA", estado: "ENTREGADA", cliente: C[1], texto: "Luces delantera y trasera", importe: 3990 }, [[210, "Jose", { op: "dinero", cent: 3990, clase: "COBRO", medio: "EFECTIVO" }]]]
+    [210, "Jose", { tipo: "VENTA", estado: "ENTREGADA", cliente: C[1], texto: "Luces delantera y trasera", importe: 3990 }, [[210, "Jose", { op: "dinero", cent: 3990, clase: "COBRO", medio: "EFECTIVO" }]]],
+    [0, "Web", { tipo: "ENVIO", cliente: C[2], texto: "Pedido web 7901: Scott Aspect 950 talla M", bici: "Scott Aspect 950 talla M", origen: "web:7901:bici" }],
+    [0, "Web", { tipo: "ENVIO", cliente: C[9], texto: "Pedido web 7902: 2 x Bidón, Casco talla L", origen: "web:7902:resto" }],
+    [1, "Lorena", { tipo: "TALLER", estado: "CITA", cliente: C[5], texto: "Cambiar cubiertas", fecha: prox, hora: "10:00" }],
+    [1, "Web", { tipo: "TALLER", estado: "CITA", cliente: C[0], texto: "Revisión y puesta a punto", fecha: prox2, hora: "17:00", origen: "web:demo2:cita" }]
   ];
   F.forEach((x, i) => {
     const id = "ficha-" + (100 + i), ap = o => { const r = R.aplicar(st, Object.assign({ opId: "d" + n++ }, o)); if (r.error) throw new Error("Demo: " + r.error + " " + x[2].texto); };
     ap({ op: "crear", id, por: x[1], hecho: hace(x[0], 10), datos: x[2] });
     (x[3] || []).forEach((h, j) => ap(Object.assign({ ficha: id, por: h[1], hecho: hace(h[0], 11 + j), id: "mov-" + i + "-" + j }, h[2])));
   });
-  return { estado: st, yo: "Jose", equipo: ["Jose", "Lorena", "Rafa"], tienda: "Bicis El Molino" };
+  return { estado: st, yo: "Jose", equipo: ["Jose", "Lorena", "Rafa", "Antonio José"], tienda: "Bicis El Molino" };
 };

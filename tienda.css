@@ -25,7 +25,7 @@ button { cursor: pointer; }
 .tabs a { display: flex; align-items: center; gap: 8px; padding: 0 14px; color: rgba(255,255,255,.7); text-decoration: none; font-weight: 600; border-bottom: 3px solid transparent; border-top: 3px solid transparent; }
 .tabs a[aria-current] { color: #fff; border-bottom-color: var(--amarillo); }
 .nube, .yo { background: none; border: 0; color: rgba(255,255,255,.85) !important; min-height: 44px; font-weight: 600; font-size: .87rem; }
-.yo { margin-left: auto; }
+.yo { margin-left: auto; } .yo + .yo { margin-left: 0 !important; }
 .nube { margin-left: auto; } .nube:not([hidden]) + .yo { margin-left: 0; }
 .nube.mal { color: #ffd2c8 !important; text-decoration: underline; }
 
@@ -52,6 +52,24 @@ button { cursor: pointer; }
 .quienes button > b { font-weight: 600; }
 .quienes button > span { white-space: nowrap; color: var(--gris); font-weight: 500; font-size: .87rem; }
 .ojo { margin: 10px 0 0; font-weight: 600; font-size: .9rem; color: #8a1720; }
+
+/* Apuntar, agenda, guía y firma */
+.grande { width: 100%; min-height: 58px; font-size: 1.1rem; border-radius: 10px; } .grande + .escribe { margin-top: 12px; }
+.cosas { list-style: none; margin: 10px 0 0; padding: 0; } .cosas button { width: 100%; min-height: 50px; display: flex; align-items: center; gap: 14px; border: 0; border-top: 1px solid var(--gris-claro); background: none; text-align: left; font-weight: 600; padding: 4px 2px; } .cosas button:hover { background: var(--fondo); } .cosas .ico { color: var(--rojo); }
+#dlg .cli-z + label, #dlg label + .dl, #dlg .cli-z label + label { margin-top: 12px; }
+.elegido { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--fondo); border-radius: 10px; padding: 8px 14px; margin-top: 8px; }
+.tit { font-size: 1.36rem; margin: 0; }
+.dias { display: flex; gap: 8px; overflow-x: auto; margin-top: 14px; padding: 3px 3px 8px; }
+.dias button { flex: none; min-width: 118px; min-height: 60px; text-align: left; border: 1px solid #cfcad9; border-radius: 10px; background: #fff; padding: 8px 12px; } .dias button b { display: block; font-weight: 700; white-space: nowrap; } .dias button span { color: var(--gris); font-size: .85rem; } .dias button[aria-pressed=true] { background: var(--tinta); color: #fff; border-color: var(--tinta); } .dias button[aria-pressed=true] span { color: rgba(255,255,255,.8); }
+.huecos { list-style: none; margin: 16px 0 0; padding: 0; } .huecos li { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 12px; align-items: center; border-bottom: 1px solid var(--gris-claro); padding: 8px 0; min-height: 60px; }
+.huecos .hora { font-weight: 800; } .huecos .cerrado { color: var(--gris); } .huecos .bs { display: flex; gap: 6px; align-items: center; } .huecos .b { min-height: 42px; }
+.huecos .qs button { display: block; width: 100%; border: 0; background: none; text-align: left; padding: 3px 0; min-height: 40px; } .huecos .qs button b { display: block; font-weight: 700; } .huecos .qs button span { display: block; overflow-wrap: anywhere; }
+#guia { position: fixed; right: 24px; bottom: 24px; z-index: 50; width: min(380px, calc(100vw - 24px)); background: #fff; border-radius: 14px; padding: 18px 20px; box-shadow: 0 12px 44px rgba(27,21,48,.35); } #guia h2 { font-size: 1.1rem; margin: 2px 0 4px; } #guia p { margin: 0 0 14px; } #guia > div { display: flex; gap: 8px; justify-content: flex-end; } #guia .b.t { margin-right: auto; padding-left: 0; }
+.enfocado { outline: 4px solid var(--naranja) !important; outline-offset: 4px; border-radius: 10px; } .yo.enfocado { outline-offset: -4px; }
+.lienzo { width: 100%; aspect-ratio: 5 / 2; border: 2px solid var(--tinta); border-radius: 10px; touch-action: none; background: #fff; display: block; } .firma { width: 200px; background: #fff; border-radius: 8px; display: block; } .firma path { fill: none; stroke: #1b1530; stroke-width: 2.500; stroke-linecap: round; stroke-linejoin: round; }
+.reparto { border: 0; border-top: 1px solid var(--gris-claro); margin: 8px 0 0; padding: 8px 0 0; } .reparto legend { font-size: .9rem; font-weight: 600; float: left; width: 100%; } .tienda .reparto label { display: inline-flex; align-items: center; gap: 7px; margin: 0 16px 0 0 !important; min-height: 40px; color: var(--tinta); } .tienda .reparto input { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--rojo); }
+
+#dlg .dl label { margin-top: 12px; }
 
 /* Filtros y lista */
 .filtros { display: flex; gap: 22px; margin: 22px 0 4px; border-bottom: 1px solid var(--gris-claro); overflow-x: auto; scrollbar-width: none; }
@@ -148,7 +166,8 @@ button { cursor: pointer; }
   .filtros { gap: 20px; margin-right: -16px; padding-right: 16px; }
   .escribe input.frase { font-size: 1rem; padding-right: 98px; } .escribe > .b { padding: 0 12px; }
   .cuentas { gap: 10px 26px; } .cuentas dd { font-size: 1.15rem; }
-  #aviso { bottom: 74px; }
+  #aviso { bottom: 74px; } #guia { right: 12px; bottom: 70px; }
+  .huecos li { grid-template-columns: 50px minmax(0, 1fr); } .huecos .bs { grid-column: 2; } .huecos .bs:empty { display: none; }
 }
 @media print {
   body > *:not(#papel) { display: none !important; } #papel { display: block; font-size: 12pt; color: #000; }
