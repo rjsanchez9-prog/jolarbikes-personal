@@ -1,0 +1,43 @@
+/* Datos inventados para ?demo=1. Ninguna persona, teléfono ni importe es real; nada sale del navegador. */
+window.TiendaDemo = function (R) {
+  "use strict";
+  const st = R.vacio(), hoy = R.dia(new Date()), hace = (d, h) => { const x = new Date(R.sumar(hoy, -d) + "T00:00:00"); x.setHours(h || 11, (d * 17) % 60); return (x > new Date() ? new Date(Date.now() - 60000) : x).toISOString(); };
+  let n = 0;
+  const G = [["Marta Olmedo Ruiz", "", 3], ["Francisco Lara Peña", "El Rubio", 1], ["Ignacio Vela Torres", "Nacho el de la panadería", 0], ["Rocío Campos Díaz", "", 0], ["Manuel Heredia Soto", "Lolo", 0], ["Manuel Bravo Gil", "", 0], ["Tomás Rivero Cano", "Tomi", 1], ["Elena Prieto Marín", "", 0], ["Julián Osorio Vega", "El Largo", 0], ["Carmen Lozano Reina", "", 0], ["Adrián Cuesta Mora", "", 0], ["Club Ciclista El Molino", "", 0], ["", "Pantera", 0], ["Beatriz Salas Nieto", "", 0], ["Óscar Medina Polo", "Osqui", 0], ["Lucía Fajardo Rey", "", 0], ["Pablo Arcos León", "", 0], ["Sergio Ibáñez Roca", "El Suizo", 0]];
+  const C = G.map((g, i) => { const id = "cli-" + (100 + i); R.aplicar(st, { op: "cliente", id, opId: "d" + n++, por: "Jose", hecho: hace(300 - i * 9), campos: { n: g[0], ap: g[1], tel: i === 12 ? "" : "600 000 " + (110 + i * 7), notas: i === 1 ? "Prefiere que se le escriba, no contesta llamadas." : "" } }); return id; });
+  // [días desde que entró, por, datos, [ [días, por, cambio], ... ] ]
+  const F = [
+    [0, "Lorena", { tipo: "TALLER", estado: "CITA", cliente: C[3], texto: "Revisión general y sangrado de frenos", bici: "Scott Contessa Active 930", fecha: hoy, hora: "17:30", origen: "web" }],
+    [2, "Lorena", { tipo: "TALLER", estado: "CITA", cliente: C[13], texto: "Ruido en el pedalier", bici: "Cube Attain", fecha: R.sumar(hoy, 4), hora: "10:00", origen: "web" }],
+    [1, "Rafa", { tipo: "TALLER", cliente: C[1], texto: "Pinchazo trasera y ajustar cambio", bici: "Scott Aspect 950", importe: 2200 }, [[0, "Rafa", { op: "estado", estado: "EN_MARCHA" }]]],
+    [4, "Rafa", { tipo: "TALLER", cliente: C[11], texto: "Montar 3 cubiertas tubeless", importe: 14100 }],
+    [9, "Rafa", { tipo: "TALLER", cliente: C[6], texto: "Cambiar horquilla, viene con golpe", bici: "Scott Spark 960", importe: 31000 }, [[8, "Rafa", { op: "estado", estado: "ESPERA_PIEZA" }], [8, "Rafa", { op: "nota", texto: "Pedida la horquilla. El distribuidor dice una semana." }]]],
+    [3, "Lorena", { tipo: "TALLER", cliente: C[7], texto: "Puesta a punto", bici: "Cube Aim", importe: 4500 }, [[0, "Rafa", { op: "estado", estado: "LISTA" }]]],
+    [15, "Rafa", { tipo: "TALLER", cliente: C[8], texto: "Cadena, cassette y pastillas", bici: "Scott Scale 970", importe: 11850 }, [[12, "Rafa", { op: "estado", estado: "LISTA" }], [12, "Lorena", { op: "aviso", clave: "LISTA" }]]],
+    [6, "Lorena", { tipo: "TALLER", cliente: C[15], texto: "Centrar rueda delantera", importe: 1500 }, [[1, "Rafa", { op: "estado", estado: "LISTA" }], [1, "Lorena", { op: "aviso", clave: "LISTA" }]]],
+    [41, "Jose", { tipo: "VENTA", estado: "ENTREGADA", cliente: C[4], texto: "Zapatillas y culotte", importe: 18900 }, [[41, "Jose", { op: "dinero", cent: 6000, clase: "COBRO", medio: "EFECTIVO" }], [20, "Lorena", { op: "aviso", clave: "DEUDA" }]]],
+    [101, "Jose", { tipo: "VENTA", estado: "ENTREGADA", cliente: C[12], texto: "Cubiertas y cámaras", importe: 7400 }],
+    [3, "Rafa", { tipo: "TALLER", cliente: C[16], texto: "Pastillas de freno", importe: 2800 }, [[2, "Rafa", { op: "estado", estado: "ENTREGADA" }]]],
+    [1, "Jose", { tipo: "PEDIDO", cliente: C[9], texto: "Casco talla M blanco", importe: 8990, proveedor: "Scott" }],
+    [23, "Jose", { tipo: "PEDIDO", cliente: C[10], texto: "Ruedas de carbono 45 mm", importe: 89000, proveedor: "Syncros" }, [[23, "Jose", { op: "dinero", cent: 20000, clase: "COBRO", medio: "TARJETA" }], [22, "Jose", { op: "estado", estado: "PEDIDO" }]]],
+    [6, "Lorena", { tipo: "PEDIDO", cliente: C[14], texto: "Maillot de equipo talla L", importe: 6500, proveedor: "Gobik" }, [[5, "Lorena", { op: "estado", estado: "PEDIDO" }]]],
+    [9, "Lorena", { tipo: "PEDIDO", cliente: C[0], texto: "Potencia 90 mm", importe: 5400 }, [[8, "Lorena", { op: "estado", estado: "PEDIDO" }], [1, "Lorena", { op: "estado", estado: "RECIBIDO" }]]],
+    [11, "Jose", { tipo: "PRESUPUESTO", estado: "ENVIADO", cliente: C[17], texto: "Scott Addict 30 talla 54", importe: 259900 }],
+    [2, "Jose", { tipo: "PRESUPUESTO", estado: "ENVIADO", cliente: C[5], texto: "Eléctrica para ir a trabajar", importe: 189900 }],
+    [0, "Lorena", { tipo: "PRESUPUESTO", cliente: C[2], texto: "Cambiar a transmisión de 12 velocidades" }],
+    [5, "Jose", { tipo: "VENTA", estado: "RESERVADA", cliente: C[0], texto: "Bici infantil 20 pulgadas roja para Reyes", importe: 32900, fecha: R.sumar(hoy, 9) }, [[5, "Jose", { op: "dinero", cent: 5000, clase: "COBRO", medio: "BIZUM" }]]],
+    [30, "Jose", { tipo: "GARANTIA", cliente: C[6], texto: "Fisura en la vaina", bici: "Scott Spark 960" }, [[26, "Jose", { op: "estado", estado: "TRAMITADA" }]]],
+    [58, "Jose", { tipo: "REVISION", cliente: C[10], texto: "Primera revisión", bici: "Scott Scale 940", fecha: hoy }],
+    [35, "Lorena", { tipo: "A_FAVOR", cliente: C[7], texto: "Devolvió un ciclocomputador", importe: 6000 }],
+    [2, "Lorena", { tipo: "TAREA", texto: "Llamar al transportista por la caja rota", resp: "Lorena" }],
+    [0, "Jose", { tipo: "TALLER", cliente: C[9], texto: "Cambiar cámara", importe: 1200 }, [[0, "Rafa", { op: "estado", estado: "ENTREGADA" }], [0, "Rafa", { op: "dinero", cent: 1200, clase: "COBRO", medio: "EFECTIVO" }]]],
+    [120, "Rafa", { tipo: "TALLER", cliente: C[1], texto: "Revisión completa", bici: "Scott Aspect 950", importe: 6000 }, [[118, "Rafa", { op: "estado", estado: "ENTREGADA" }], [118, "Jose", { op: "dinero", cent: 6000, clase: "COBRO", medio: "TARJETA" }]]],
+    [210, "Jose", { tipo: "VENTA", estado: "ENTREGADA", cliente: C[1], texto: "Luces delantera y trasera", importe: 3990 }, [[210, "Jose", { op: "dinero", cent: 3990, clase: "COBRO", medio: "EFECTIVO" }]]]
+  ];
+  F.forEach((x, i) => {
+    const id = "ficha-" + (100 + i), ap = o => { const r = R.aplicar(st, Object.assign({ opId: "d" + n++ }, o)); if (r.error) throw new Error("Demo: " + r.error + " " + x[2].texto); };
+    ap({ op: "crear", id, por: x[1], hecho: hace(x[0], 10), datos: x[2] });
+    (x[3] || []).forEach((h, j) => ap(Object.assign({ ficha: id, por: h[1], hecho: hace(h[0], 11 + j), id: "mov-" + i + "-" + j }, h[2])));
+  });
+  return { estado: st, yo: "Jose", equipo: ["Jose", "Lorena", "Rafa"], tienda: "Bicis El Molino" };
+};
