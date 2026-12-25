@@ -52,6 +52,8 @@
   }
   const pon = (titulo, h) => { $("#tienda").textContent = v.tienda || ""; document.title = (v.taller ? "Tu bici en el taller" : "Tu presupuesto") + (v.tienda ? " · " + v.tienda : ""); $("#app").innerHTML = `<section class="tarjeta"><h1 tabindex="-1">${titulo}</h1>${h}${pie()}</section>`; };
   function pinta(aviso) {
+    // Un pedido o una venta con algo de mano de obra no es una bici que esté en el taller.
+    if (v.estado && !v.dentro && !/^(CITA|ENVIADO)$/.test(v.estado.e)) v.taller = false;
     const al = aviso ? `<div class="aviso-caja aviso" role="alert">${esc(aviso)}</div>` : "";
     if (v.contesto === "PRESU" && v.valor === "NO") return pon("Gracias por contestar", `<p>Hemos apuntado que no quieres este presupuesto.${v.dentro ? " Te avisamos para que recojas la bici." : ""} Si cambias de idea, llámanos.</p><div class="acciones">${tel()}</div>`);
     if (v.pide === "EXTRA") return pintaExtra(al);
@@ -115,7 +117,7 @@
     try { v = Object.assign({ extras: [], pide: "RECEP", taller: true, dentro: true }, await pide("recepcionVer")); cargado = Date.now(); pinta(); } catch (e) { mal(e.message, /conexi|servidor|terminando/i.test(e.message)); }
   }
   // Si vuelve a la página al rato, se le enseña lo último. No mientras escribe o elige.
-  document.addEventListener("visibilitychange", () => { if (document.hidden || DEMO || ocupado || !v || Date.now() - cargado < 12e4 || document.querySelector("#f-no:not([hidden]), #f-nada:not([hidden]), #b2:not([hidden])")) return; cargado = Date.now(); pide("recepcionVer").then(n => { if (!ocupado) { v = Object.assign({ extras: [], pide: "RECEP", taller: true, dentro: true }, n); pinta(); } }).catch(e => { if (!ocupado && !/conexi|servidor|demasiad/i.test(e.message)) mal(e.message); }); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden || DEMO || ocupado || !v || Date.now() - cargado < 12e4 || document.querySelector("#f-no:not([hidden]), #f-nada:not([hidden]), #b2:not([hidden])")) return; cargado = Date.now(); pide("recepcionVer").then(n => { if (!ocupado) { v = Object.assign({ extras: [], pide: "RECEP", taller: true, dentro: true }, n); pinta(); } }).catch(e => { if (!ocupado && !/conexi|servidor|demasiad/i.test(e.message)) mal(e.message, /terminando/i.test(e.message)); }); });
   window.addEventListener("hashchange", () => location.reload());
   abre();
 })();
