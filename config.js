@@ -25,6 +25,8 @@ window.CONFIG = {
 (function () {
   var C = window.CONFIG, e = null;
   try { e = new URLSearchParams(location.search).get("empresa"); } catch (x) {}
+  // Las páginas que abre un cliente de la tienda van solo por su dirección: ni recuerdan nada ni hacen caso a lo recordado.
+  if (window.SOLO_DIRECCION) { C.EMPRESA = e && /^[a-z0-9-]{2,30}$/i.test(e) && e !== "principal" ? e.toLowerCase() : ""; return; }
   try {
     if (e === "principal" || e === "") localStorage.removeItem("empresa");
     else if (e && /^[a-z0-9-]{2,30}$/i.test(e)) localStorage.setItem("empresa", e.toLowerCase());
@@ -35,7 +37,7 @@ window.CONFIG = {
 (function () {
   var C = window.CONFIG, pedido = null, pruebas = false;
   try { pedido = new URLSearchParams(location.search).get("entorno"); } catch (e) {}
-  try {
+  if (window.SOLO_DIRECCION) pruebas = pedido === "pruebas"; else try {
     if (pedido === "pruebas") localStorage.setItem("entorno", "pruebas");
     else if (pedido === "real") localStorage.removeItem("entorno");
     pruebas = localStorage.getItem("entorno") === "pruebas";

@@ -505,7 +505,7 @@
       if (antes !== JSON.stringify(window.MARCA_EMPRESA || null)) poner();
     } catch (e) {}
   }
-  if (C.EMPRESA) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", marcaEmpresa); else marcaEmpresa(); }
+  if (C.EMPRESA && !window.SOLO_DIRECCION) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", marcaEmpresa); else marcaEmpresa(); }
 
   // ---------- Avisos en el móvil ----------
   function avisosSoportados() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }

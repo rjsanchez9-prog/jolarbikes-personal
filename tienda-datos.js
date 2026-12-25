@@ -103,6 +103,14 @@
     }
   }
 
+  /** Enlace para que el cliente confirme lo que deja. La ficha tiene que haber subido antes, o el enlace no llevaría a nada. */
+  async function enlace(ficha) {
+    if (DEMO) return new URL("recepcion.html?demo=1", location.href).href;
+    for (let i = 0; i < 5 && cola.length; i++) { await sincronizar(); if (fallo && cola.length) throw new Error(fallo); }
+    if (!base.fichas[ficha]) throw new Error("La ficha todavía no ha llegado al servidor.");
+    return (await P.api("tiendaEnlace", { sesion, ficha })).url;
+  }
+
   // ---------- En el móvil de cada uno ----------
   /** Quita de la memoria todo lo de la tienda, menos lo que falta por subir. */
   function vaciarMovil() {
@@ -178,7 +186,7 @@
   }
 
   window.TiendaDatos = {
-    DEMO, id, iniciar, hacer, entrar, salir, sincronizar, foto, verMinis, verFoto, minis: i => minis[i], sinSubir: i => !!(porSubir[i] || apartadas[i]),
+    DEMO, id, iniciar, hacer, entrar, salir, sincronizar, enlace, foto, verMinis, verFoto, minis: i => minis[i], sinSubir: i => !!(porSubir[i] || apartadas[i]),
     get st() { return vista; }, get rev() { return rev; }, get yo() { return yo; }, get equipo() { return equipo; }, get tienda() { return tienda; }, get dentro() { return !!sesion && !tapada; }, get admin() { return admin; }, get movil() { return movil; },
     // A los clientes solo se les escribe desde el terminal de la tienda, que tiene su WhatsApp. Lo dice el servidor.
     get whats() { return whats && !movil; }, get faltas() { return faltas; },

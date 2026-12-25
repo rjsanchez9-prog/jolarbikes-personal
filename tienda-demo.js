@@ -55,6 +55,11 @@ window.TiendaDemo = function (R) {
     ap({ op: "crear", id, por: x[1], hecho: hace(x[0], 10), datos: x[2] });
     (x[3] || []).forEach((h, j) => ap(Object.assign({ ficha: id, por: h[1], hecho: hace(h[0], 11 + j), id: "mov-" + i + "-" + j }, h[2])));
   });
+  // Dos clientes ya han contestado desde su enlace.
+  [["ficha-102", "OK", ""], ["ficha-104", "CAMBIO", "Son dos cubiertas, no tres"]].forEach(x => {
+    R.aplicar(st, { op: "aviso", opId: "d" + n++, por: "Carmen", hecho: hace(1, 12), ficha: x[0], clave: "RECEPCION" });
+    R.aplicar(st, { op: "recepcion", opId: "d" + n++, por: "Cliente", hecho: hace(1, 13), ficha: x[0], valor: x[1], texto: x[2], huella: R.recepHuella(st.fichas[x[0]]), delCliente: true });
+  });
   // Lo mismo que hace el servidor una vez al día.
   R.porArchivar(st, hoy).forEach(id => R.aplicar(st, { op: "seguir", opId: "d" + n++, por: "Automático", ficha: id, valor: "ARCHIVAR", solo: true }));
   return { estado: st, yo: "Andrés", equipo: ["Andrés", "Carmen", "Pablo", "Luis"], tienda: "Bicis El Molino", faltas: [["Pablo", abre(1, 3), abre(1, 4)], ["Carmen", abre(1, 1), abre(1, 1)]] };
