@@ -1,5 +1,5 @@
 /* Panel de administración (propuesta): un solo cuadro de mando con menú lateral, bandeja de pendientes
-   y fichas laterales. Usa el mismo servidor y la misma sesión que admin.html. Con ?demo=1 simula el servidor. */
+   y fichas laterales. Usa el mismo servidor y la misma sesión que la contabilidad. Con ?demo=1 simula el servidor. */
 (function () {
   "use strict";
   const P = window.Portal, C = window.CONFIG || {};
@@ -2155,7 +2155,6 @@
     const activos = await P.avisosActivos().catch(() => false);
     menuEmergente(btn, [
       { texto: activos ? "Quitar los avisos de este dispositivo" : "Recibir avisos en este dispositivo", icono: "movil", fn: () => cambiarAvisos(activos) },
-      HOY_UNICO ? null : { texto: "Administración clásica", icono: "tabla", href: "admin.html?clasico=1" },
       global() ? { texto: "Organización", icono: "organizacion", href: "#organizacion" } : null,
       { texto: "Guía de administración", icono: "ayuda", href: "guia-administracion.html" }
     ].filter(Boolean).concat((() => { const x = []; conGanchos("menuSesion", g => { const r = g(); if (r) [].concat(r).forEach(i => x.push(i)); }); return x; })()).concat([

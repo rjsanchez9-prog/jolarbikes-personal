@@ -178,7 +178,7 @@
     // Antes de una entrada nueva hay que decir a qué hora se salió el día que quedó abierto.
     const falta = estado.olvido && (s === "SIN_FICHAR" || s === "CERRADA");
     if (falta) { botones.innerHTML = ""; $("#f-aviso").textContent = "Indica arriba tu horario del " + diaLargo(estado.olvido.fecha) + " y podrás fichar la entrada."; $("#f-aviso").classList.remove("oculto"); }
-    else if (s === "CERRADA") { $("#f-aviso").textContent = "Si vuelves a trabajar hoy (por ejemplo, turno partido), registra una nueva entrada."; $("#f-aviso").classList.remove("oculto"); }
+    else if (s === "CERRADA") { $("#f-aviso").textContent = "Si vuelves a trabajar hoy, registra una nueva entrada. Para la parada del mediodía usa Pausa y Reanudar, no Salida."; $("#f-aviso").classList.remove("oculto"); }
     else $("#f-aviso").classList.add("oculto");
 
     const tb = $("#f-hoy"); tb.innerHTML = "";
