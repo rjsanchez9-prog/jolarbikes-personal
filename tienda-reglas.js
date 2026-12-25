@@ -41,10 +41,11 @@ var TiendaReglas = (function () {
     CITA: 'Hola {nombre}, te esperamos el {fecha} para dejar la bici en el taller. Si no puedes venir, avísanos. {tienda}',
     RECEPCION: 'Hola {nombre}, ya tenemos tu bici en el taller. Mira si lo que hemos apuntado está bien y confírmalo aquí: {enlace} {tienda}',
     EXTRA: 'Hola {nombre}, al ponernos con tu bici hemos visto algo más:\n{nuevas}\nSon {suma} más y el total quedaría en {total}, IVA incluido. Dinos aquí si lo hacemos: {enlace} {tienda}',
+    ESTADO: 'Hola {nombre}, aquí puedes ver en cualquier momento cómo va lo tuyo ({texto}): {enlace} {tienda}',
     LIBRE: 'Hola {nombre}, '
   };
   // Mensajes que llevan el enlace del cliente.
-  var CON_ENLACE = ['RECEPCION', 'EXTRA', 'PRESU_TALLER', 'PRESU_VENTA', 'PRESUPUESTO', 'SEG_2', 'SEG_3'];
+  var CON_ENLACE = ['ESTADO', 'RECEPCION', 'EXTRA', 'PRESU_TALLER', 'PRESU_VENTA', 'PRESUPUESTO', 'SEG_2', 'SEG_3'];
   var CAMPOS_FICHA = ['texto', 'cliente', 'clienteTexto', 'bici', 'importe', 'fecha', 'hora', 'resp', 'proveedor', 'entrega', 'entregaHora', 'maximo', 'deja', 'llega', 'serie', 'rdia', 'rhora', 'minutos'];
   var CAMPOS_CLIENTE = ['n', 'ap', 'tel', 'tel2', 'mail', 'dni', 'nac', 'dir', 'cp', 'pob', 'prov', 'notas'];
   var PROVINCIAS = ['', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Ávila', 'Badajoz', 'Illes Balears', 'Barcelona', 'Burgos', 'Cáceres', 'Cádiz', 'Castellón', 'Ciudad Real', 'Córdoba', 'A Coruña', 'Cuenca', 'Girona', 'Granada', 'Guadalajara', 'Gipuzkoa', 'Huelva', 'Huesca', 'Jaén', 'León', 'Lleida', 'La Rioja', 'Lugo', 'Madrid', 'Málaga', 'Murcia', 'Navarra', 'Ourense', 'Asturias', 'Palencia', 'Las Palmas', 'Pontevedra', 'Salamanca', 'Santa Cruz de Tenerife', 'Cantabria', 'Segovia', 'Sevilla', 'Soria', 'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid', 'Bizkaia', 'Zamora', 'Zaragoza', 'Ceuta', 'Melilla'];
@@ -450,7 +451,36 @@ var TiendaReglas = (function () {
   /** Qué se le pregunta al cliente cuando abre su enlace: lo añadido, el presupuesto o si está bien lo apuntado. */
   function pideCliente(f) { return extraMandado(f) ? 'EXTRA' : presuVivo(f) ? 'PRESU' : recepViva(f) ? 'RECEP' : ''; }
   function extraMandado(f) { return recepViva(f) && !!f.extra && !!f.extra.env && porAceptar(f).length > 0; }
-  function enlaceVivo(f) { return !!pideCliente(f) || (f.tipo === 'PRESUPUESTO' && f.estado === 'ENVIADO') || (f.tipo === 'TALLER' && f.estado === 'CITA' && !!f.presu && f.presu.e === 'ACEPTADO'); }
+  function enlaceVivo(f, hoy) { return !!pideCliente(f) || (f.tipo === 'PRESUPUESTO' && f.estado === 'ENVIADO') || !!estadoCliente(f, hoy); }
+  var DIAS_ENLACE = 30; // cuánto sigue abierto el enlace después de entregar
+  // Cómo se le cuenta al cliente cada paso: [lo que pasa ahora, cómo queda en la lista].
+  var PASOS_CLI = {
+    TALLER: { CITA: ['Tienes cita en el taller', 'Cita en el taller'], ENTRADA: ['Tu bici está en la tienda', 'La bici llega a la tienda'], EN_MARCHA: ['Estamos con tu bici', 'Nos ponemos con ella'], ESPERA_PIEZA: ['Tu bici espera una pieza', 'A la espera de una pieza'], LISTA: ['Tu bici está lista', 'Lista para recoger'], ENTREGADA: ['Bici entregada', 'Entregada'] },
+    VENTA: { RESERVADA: ['Lo tenemos reservado', 'Reservado'], LISTA: ['Ya puedes recogerlo', 'Listo para recoger'], ENTREGADA: ['Entregado', 'Entregado'] },
+    PEDIDO: { POR_PEDIR: ['Lo vamos a pedir', 'Preparamos el pedido'], PEDIDO: ['Está pedido', 'Pedido al proveedor'], RECIBIDO: ['Ya puedes recogerlo', 'Ha llegado a la tienda'], ENTREGADA: ['Entregado', 'Entregado'] }
+  };
+  /** Cómo va lo suyo, para enseñárselo al cliente en su enlace. Nada si todavía no hay nada en marcha o si ya hace tiempo que se entregó. */
+  function estadoCliente(f, hoy) {
+    var P = PASOS_CLI[f.tipo], ps = f.pasos && f.pasos.length ? f.pasos : [[f.estado, f.movido]], si = (f.presu && f.presu.e === 'ACEPTADO') || f.presuOk;
+    if (f.tipo === 'PRESUPUESTO') { if (f.estado !== 'ENVIADO' || !f.acep) return null; }
+    else if (!P || !P[f.estado] || presuNo(f) || !(si || (f.tipo === 'TALLER' && f.estado !== 'CITA'))) return null;
+    if (f.estado === 'ENTREGADA' && dias(ps[ps.length - 1][1] || f.movido, hoy || new Date()) > DIAS_ENLACE) return null;
+    var act = [], ult = '';
+    ps.forEach(function (p) { var n = P && P[p[0]]; if (!n || p[0] === ult) return; ult = p[0]; act.push({ f: p[1], t: n[1] }); });
+    if (f.acep || si) act.push({ f: (f.presu && f.presu.e === 'ACEPTADO' && f.presu.fecha) || (f.presuOk && f.presuOk.fecha) || f.acep.fecha, t: 'Presupuesto aceptado' });
+    if (f.extra && f.extra.fecha && f.extra.nuevo) act.push({ f: f.extra.fecha, t: { SI: 'Aceptas lo que ha salido después', NO: 'No quieres lo que ha salido después', PARTE: 'Aceptas parte de lo que ha salido después' }[f.extra.nuevo] || '' });
+    (f.nov || []).forEach(function (x) { act.push({ f: x.f, t: x.t, nov: 1 }); });
+    var orden = f.tipo === 'TALLER' ? ['ENTRADA', 'EN_MARCHA', 'LISTA', 'ENTREGADA'] : [], en = orden.indexOf(f.estado === 'ESPERA_PIEZA' ? 'EN_MARCHA' : f.estado);
+    return { e: f.estado, t: P ? P[f.estado][0] : 'Presupuesto aceptado', en: en, desde: ps[ps.length - 1][1] || f.movido, dia: f.estado === 'CITA' && f.fecha ? dia(f.fecha) : '', hora: f.estado === 'CITA' && f.fecha ? f.hora || '' : '',
+      hechos: f.tipo === 'TALLER' && (f.estado === 'EN_MARCHA' || f.estado === 'ESPERA_PIEZA') ? cuentan(f.trabajos).filter(function (x) { return x.h && !x.z && x.a !== 'P'; }).map(function (x) { return x.n; }) : [],
+      act: act.filter(function (x) { return x.t && x.f; }).sort(function (a, b) { return new Date(b.f) - new Date(a.f); }).slice(0, 30) };
+  }
+  /** Los pasos por los que va, con su hora. Lo que se corrige en unos minutos no se le enseña al cliente como si hubiera pasado. */
+  function sigueP(x, ahora) {
+    var l = x.pasos || [], u = l[l.length - 1], a = l[l.length - 2]; if (u && u[0] === x.estado) return;
+    if (a && a[0] === x.estado && Math.abs(new Date(ahora) - new Date(u[1])) < 600000) x.pasos = l.slice(0, -1);
+    else x.pasos = l.concat([[x.estado, u ? ahora : x.movido || ahora]]).slice(-20);
+  }
   /** La huella de lo que está viendo: si algo cambia mientras lo mira, su respuesta no vale y se le enseña lo nuevo. */
   function clienteHuella(f, pide) { return pide !== 'EXTRA' ? recepHuella(f) : huella(JSON.stringify([recepDatos(f), f.extra.nota || '', anadidos(f).map(function (x) { return [x.k, x.n, x.p, x.c, x.a]; })])); }
   /** Con la reparación en marcha se puede añadir lo que vaya saliendo. Con un presupuesto sin contestar se cambia el presupuesto. */
@@ -498,7 +528,7 @@ var TiendaReglas = (function () {
       st.hist.push({ id: (o.opId || o.id) + '-' + st.hist.length, opId: o.opId || '', fecha: ahora, ficha: ficha || '', cliente: cliente || '', accion: accion, antes: antes === undefined ? '' : String(antes), despues: despues === undefined ? '' : String(despues), texto: texto || '', por: o.por || '' });
     };
     var f = o.ficha ? st.fichas[o.ficha] : null;
-    var toca1 = function (t, x) { x.act = ahora; if (t === 'fichas' && o.opId) x.ops = (x.ops || []).concat(o.opId).slice(-8); tocados.push([t, x.id]); };
+    var toca1 = function (t, x) { x.act = ahora; if (t === 'fichas') sigueP(x, ahora); if (t === 'fichas' && o.opId) x.ops = (x.ops || []).concat(o.opId).slice(-8); tocados.push([t, x.id]); };
     var hace15 = function (d) { return Math.abs(new Date(ahora) - new Date(d)) < 900000; };
     if (o.ficha && !f) return fallo('No se encuentra la ficha.');
     // Un cliente que pidió que se borraran sus datos no los recupera por algo escrito en otro dispositivo sin conexión.
@@ -617,7 +647,7 @@ var TiendaReglas = (function () {
           if (o.antes && o.antes[k] !== undefined && o.antes[k] !== f[k]) aviso = 'Otra persona también cambió esta ficha. Se ha quedado lo último y lo anterior está en el historial.';
           apunta('CAMPO_' + k.toUpperCase(), f.id, f.cliente, f[k], val, k === 'importe' ? limpio(o.motivo) : ''); f[k] = val; algo = true;
           // El enlace que se mandó al de antes deja de valer, y lo que contestó tampoco cuenta.
-          if (k === 'cliente' && (f.recep || van[i][2])) { f.recep = { e: f.recep && f.recep.e ? 'FALTA' : '', s: ((f.recep && f.recep.s) || 0) + 1 }; delete f.acep; delete f.acepAnt; delete f.cli; delete f.duda; if (f.extra) f.extra = { env: '', nota: f.extra.nota || '' }; }
+          if (k === 'cliente' && (f.recep || van[i][2])) { f.recep = { e: f.recep && f.recep.e ? 'FALTA' : '', s: ((f.recep && f.recep.s) || 0) + 1 }; delete f.acep; delete f.acepAnt; delete f.cli; delete f.duda; delete f.nov; if (f.extra) f.extra = { env: '', nota: f.extra.nota || '' }; }
         }
         if (algo) { toca1('fichas', f); if (!aviso && (cc.rdia !== undefined || cc.rhora !== undefined || cc.fecha !== undefined || cc.hora !== undefined || cc.minutos !== undefined) && pisa(st, f)) aviso = 'Guardado, pero se pisa con otra reparación en la agenda.';
           if (!aviso && f.estado === 'CITA' && (cc.fecha !== undefined || cc.hora !== undefined) && f.fecha && f.hora) { var sin = Object.assign({}, st, { fichas: Object.assign({}, st.fichas) }); delete sin.fichas[f.id]; if (!hayHueco(sin, f.fecha, f.hora)) aviso = 'Guardado, pero esa hora está llena o cerrada.'; } } break;
@@ -826,7 +856,23 @@ var TiendaReglas = (function () {
         if (!f && !st.clientes[o.cliente]) return fallo('No se sabe de quién es la nota.');
         apunta('NOTA', f ? f.id : '', f ? f.cliente : o.cliente, '', '', limpio(o.texto, 2000)); if (f) toca1('fichas', f); break;
       }
+      /** Lo que la tienda le cuenta al cliente en su enlace. */
+      case 'novedad': {
+        var tn = limpio(o.texto, 300); if (!tn) return fallo('Escribe qué quieres contarle.'); if (!idBueno(o.id)) return fallo('Novedad no válida.');
+        if (!f.cliente || f.estado === 'ANULADA' || !(PASOS_CLI[f.tipo] || f.tipo === 'PRESUPUESTO')) return fallo('En esta ficha no hay ningún cliente que lo pueda ver.');
+        if (o.cliente && destino(st, o.cliente) !== f.cliente) return { ok: true, tocados: [], aviso: 'La ficha ha pasado a otro cliente. No se ha publicado.' };
+        if ((f.nov || []).some(function (x) { return x.id === o.id; })) return { ok: true, repetida: true, tocados: [] };
+        f.nov = (f.nov || []).concat([{ id: o.id, f: ahora, t: tn }]).slice(-20); apunta('NOVEDAD', f.id, f.cliente, '', '', tn); toca1('fichas', f); break;
+      }
+      case 'novedadNo': {
+        var qn1 = (f.nov || []).filter(function (x) { return x.id === o.id; })[0]; if (!qn1) return { ok: true, tocados: [] };
+        f.nov = f.nov.filter(function (x) { return x !== qn1; }); apunta('NOVEDAD_NO', f.id, f.cliente, '', '', qn1.t); toca1('fichas', f); break;
+      }
       case 'aviso': {
+        if (o.clave === 'ESTADO') {
+          if (o.cliente && destino(st, o.cliente) !== f.cliente) return { ok: true, tocados: [], aviso: 'La ficha ha pasado a otro cliente y ese enlace ya no vale. Mándaselo al nuevo.' };
+          apunta('AVISO', f.id, f.cliente, '', '', 'ESTADO'); toca1('fichas', f); break;
+        }
         if (o.clave === 'RECEPCION') {
           if (!recepViva(f)) return fallo('A esta bici ya no se le manda el enlace: no está en el taller o no quiso la reparación.');
           if (o.cliente && destino(st, o.cliente) !== f.cliente) return { ok: true, tocados: [], aviso: 'La ficha ha pasado a otro cliente y ese enlace ya no vale. Mándaselo al nuevo.' };
@@ -845,7 +891,7 @@ var TiendaReglas = (function () {
           f.extra = Object.assign({}, f.extra, { env: ahora, mas: false, nuevo: vista(), ant: { env: (f.extra && f.extra.env) || '', mas: !!(f.extra && f.extra.mas), nuevo: (f.extra && f.extra.nuevo) || '', duda: f.duda || null } }); hablada(); apunta('AVISO', f.id, f.cliente, '', '', 'EXTRA'); toca1('fichas', f); break;
         }
         if (CLAVES_SEG.indexOf(o.clave) >= 0 && presuVivo(f)) hablada(); if (CLAVES_SEG.indexOf(o.clave) >= 0 && presuVivo(f)) sigue({ n: segDe(f).n + 1, ult: ahora }); f.avisos = (f.avisos || 0) + 1; f.ultimoAviso = ahora; apunta('AVISO', f.id, f.cliente, '', '', limpio(o.clave, 20)); toca1('fichas', f); break; }
-      case 'avisoNo': { if (o.clave === 'EXTRA') { if (!f.extra || !f.extra.env) return { ok: true, tocados: [] }; var ae = f.extra.ant || {}; f.extra.env = ae.env || ''; f.extra.mas = !!ae.mas; f.extra.nuevo = ae.nuevo || ''; if (ae.duda && !f.duda) f.duda = ae.duda; delete f.extra.ant; apunta('AVISO_NO', f.id, f.cliente); toca1('fichas', f); break; } if (o.clave === 'RECEPCION') { if (!f.recep || f.recep.e !== 'ENVIADO') return { ok: true, tocados: [] }; ponRecep(f, 'FALTA', f.recep.ant); apunta('AVISO_NO', f.id, f.cliente); toca1('fichas', f); break; } if (!f.avisos) return { ok: true, tocados: [] }; f.avisos--; f.ultimoAviso = o.anterior || ''; if (CLAVES_SEG.indexOf(o.clave) >= 0 && f.seg && f.seg.ant) f.seg = f.seg.ant; apunta('AVISO_NO', f.id, f.cliente); toca1('fichas', f); break; }
+      case 'avisoNo': { if (o.clave === 'ESTADO') { apunta('AVISO_NO', f.id, f.cliente); toca1('fichas', f); break; } if (o.clave === 'EXTRA') { if (!f.extra || !f.extra.env) return { ok: true, tocados: [] }; var ae = f.extra.ant || {}; f.extra.env = ae.env || ''; f.extra.mas = !!ae.mas; f.extra.nuevo = ae.nuevo || ''; if (ae.duda && !f.duda) f.duda = ae.duda; delete f.extra.ant; apunta('AVISO_NO', f.id, f.cliente); toca1('fichas', f); break; } if (o.clave === 'RECEPCION') { if (!f.recep || f.recep.e !== 'ENVIADO') return { ok: true, tocados: [] }; ponRecep(f, 'FALTA', f.recep.ant); apunta('AVISO_NO', f.id, f.cliente); toca1('fichas', f); break; } if (!f.avisos) return { ok: true, tocados: [] }; f.avisos--; f.ultimoAviso = o.anterior || ''; if (CLAVES_SEG.indexOf(o.clave) >= 0 && f.seg && f.seg.ant) f.seg = f.seg.ant; apunta('AVISO_NO', f.id, f.cliente); toca1('fichas', f); break; }
       /** Lo que contesta el cliente desde su enlace. Solo lo puede apuntar el servidor. */
       case 'recepcion': {
         if (!o.delCliente) return fallo('Esto solo lo puede contestar el cliente desde su enlace.');
@@ -955,7 +1001,7 @@ var TiendaReglas = (function () {
         var antes = (Array.isArray(o.antiguos) ? o.antiguos : []).concat(antiguosDe(st.hist, idsC, idsF));
         var lim = limpiador(suyos.map(function (x) { return st.clientes[x]; }).concat(Object.keys(idsF).map(function (x) { return { ap: st.fichas[x].clienteTexto }; }), antes));
         Object.keys(idsF).forEach(function (x) {
-          var g = st.fichas[x]; g.clienteTexto = ''; delete g.firmas; if (g.recep) { delete g.recep.texto; delete g.recep.ant; } delete g.duda; if (g.extra) g.extra.nota = '';
+          var g = st.fichas[x]; g.clienteTexto = ''; delete g.firmas; if (g.recep) { delete g.recep.texto; delete g.recep.ant; } delete g.duda; delete g.nov; if (g.extra) g.extra.nota = '';
           ['texto', 'deja', 'llega', 'bici', 'perdido', 'proveedor'].forEach(function (k) { if (g[k]) g[k] = lim(g[k], k === 'bici'); });
           (g.trabajos || []).forEach(function (y) { if (y.n) y.n = lim(y.n); });
           // Las fotos que se quitaron de la ficha se borran del todo. Las de la bici se quedan, sin lo escrito en ellas.
@@ -1011,7 +1057,7 @@ var TiendaReglas = (function () {
           pr = pr.map(function (x) { x = x || {}; if (!idBueno(x.id) || !limpio(x.n) || !bien(x.p, x.m)) mal = true; return { id: String(x.id), n: limpio(x.n, 80), p: x.p, m: x.m }; });
           if (mal || JSON.stringify([ct, pr]).length > 40000) return fallo('Hay un precio o un tiempo que no vale.');
           st.ajustes.tarifa = { cambios: ct, propios: pr };
-        } else if (PLANTILLAS[o.clave] !== undefined) { if ((o.clave === 'RECEPCION' || o.clave === 'EXTRA') && String(o.valor || '').indexOf('{enlace}') < 0) return fallo(o.clave === 'EXTRA' ? 'El mensaje de lo añadido tiene que llevar {enlace}.' : 'El mensaje de la recepción tiene que llevar {enlace}.'); st.plantillas[o.clave] = limpio(o.valor, 600); }
+        } else if (PLANTILLAS[o.clave] !== undefined) { if ((o.clave === 'RECEPCION' || o.clave === 'EXTRA' || o.clave === 'ESTADO') && String(o.valor || '').indexOf('{enlace}') < 0) return fallo(o.clave === 'EXTRA' ? 'El mensaje de lo añadido tiene que llevar {enlace}.' : o.clave === 'ESTADO' ? 'El mensaje de cómo va tiene que llevar {enlace}.' : 'El mensaje de la recepción tiene que llevar {enlace}.'); st.plantillas[o.clave] = limpio(o.valor, 600); }
         else if (Array.isArray(AJUSTES[o.clave]) && Array.isArray(o.valor) && o.valor.length === 2 && o.valor.every(function (n) { return n >= 1 && n <= 365 && Math.floor(n) === n; }) && o.valor[0] <= o.valor[1]) { st.ajustes[o.clave] = o.valor; }
         else return fallo('Ese ajuste no es válido.');
         apunta('AJUSTE', '', '', o.clave, o.clave === 'tarifa' ? 'Tarifa del taller' : JSON.stringify(o.valor)); tocados.push(['ajustes', o.clave]); break;
@@ -1040,7 +1086,7 @@ var TiendaReglas = (function () {
     // Lo que ponía antes en un texto que se corrigió: lo que vale está en la ficha.
     else if (/^CAMPO_(?:TEXTO|DEJA|LLEGA|BICI|PROVEEDOR)$/.test(h.accion)) h.antes = h.despues = '';
     else if (h.accion === 'CREAR') h.texto = '';
-    else if (h.accion === 'RECEP_NO' || h.accion === 'DUDA') { h.texto = ''; h.despues = x.limpia(h.despues || ''); }
+    else if (/^(?:RECEP_NO|DUDA|NOVEDAD|NOVEDAD_NO)$/.test(h.accion)) { h.texto = ''; h.despues = x.limpia(h.despues || ''); }
     else (dato ? ['texto'] : ['antes', 'despues', 'texto']).forEach(function (k) { if (h[k]) h[k] = x.limpia(h[k]); });
     return [h.antes, h.despues, h.texto].join('|') !== a;
   }
@@ -1093,5 +1139,5 @@ var TiendaReglas = (function () {
   function destino(st, id) { var n = 0; while (id && st.clientes[id] && st.clientes[id].unido && n++ < 10) id = st.clientes[id].unido; return id || ''; }
   function ajustesDe(st) { var r = {}; Object.keys(AJUSTES).forEach(function (k) { r[k] = (st.ajustes && st.ajustes[k]) || AJUSTES[k]; }); return r; }
 
-  return { conSaldo: conSaldo, cuentan: cuentan, porAceptar: porAceptar, anadidos: anadidos, linea: linea, pideCliente: pideCliente, enlaceVivo: enlaceVivo, clienteHuella: clienteHuella, puedeExtra: puedeExtra, valeHasta: valeHasta, deMas: deMas, CON_ENLACE: CON_ENLACE, recepDatos: recepDatos, recepHuella: recepHuella, recepViva: recepViva, recepFalta: recepFalta, recepCambiada: recepCambiada, provinciaDe: provinciaDe, documento: documento, revisaCliente: revisaCliente, impideOlvidar: impideOlvidar, limpiaHist: limpiaHist, antiguosDe: antiguosDe, vistaOlvidar: vistaOlvidar, resumenAdmin: resumenAdmin, faltan: faltan, sinTaller: sinTaller, NOES: NOES, llena: llena, interno: interno, presuVivo: presuVivo, noSeArchiva: noSeArchiva, presuNo: presuNo, deTaller: deTaller, seguimiento: seguimiento, porArchivar: porArchivar, resultado: resultado, resumenPresus: resumenPresus, presuClave: presuClave, AREAS: AREAS, area: area, repartoDe: repartoDe, quienes: quienes, deWeb: deWeb, montaje: montaje, agendaDe: agendaDe, horasDia: horasDia, huecosDia: huecosDia, hayHueco: hayHueco, TBICI: TBICI, mecanicos: mecanicos, minutosLista: minutosLista, sumaLista: sumaLista, minutosDe: minutosDe, inicioDe: inicioDe, tramos: tramos, tramosDe: tramosDe, ocupacion: ocupacion, cabe: cabe, primerSitio: primerSitio, franjas: franjas, duracion: duracion, firmaTrabajos: firmaTrabajos, pisa: pisa, TIPOS: TIPOS, MEDIOS: MEDIOS, AJUSTES: AJUSTES, PLANTILLAS: PLANTILLAS, dia: dia, dias: dias, sumar: sumar, normal: normal, limpio: limpio, telefono: telefono, nombrePaso: nombrePaso, prometida: prometida, resto: resto, entregada: entregada, deudaViva: deudaViva, debe: debe, favor: favor, cerrada: cerrada, toca: toca, siguiente: siguiente, plantillaDe: plantillaDe, mensaje: mensaje, euros: euros, vacio: vacio, aplicar: aplicar, destino: destino, ajustesDe: ajustesDe };
+  return { conSaldo: conSaldo, cuentan: cuentan, porAceptar: porAceptar, anadidos: anadidos, linea: linea, pideCliente: pideCliente, enlaceVivo: enlaceVivo, estadoCliente: estadoCliente, clienteHuella: clienteHuella, puedeExtra: puedeExtra, valeHasta: valeHasta, deMas: deMas, CON_ENLACE: CON_ENLACE, recepDatos: recepDatos, recepHuella: recepHuella, recepViva: recepViva, recepFalta: recepFalta, recepCambiada: recepCambiada, provinciaDe: provinciaDe, documento: documento, revisaCliente: revisaCliente, impideOlvidar: impideOlvidar, limpiaHist: limpiaHist, antiguosDe: antiguosDe, vistaOlvidar: vistaOlvidar, resumenAdmin: resumenAdmin, faltan: faltan, sinTaller: sinTaller, NOES: NOES, llena: llena, interno: interno, presuVivo: presuVivo, noSeArchiva: noSeArchiva, presuNo: presuNo, deTaller: deTaller, seguimiento: seguimiento, porArchivar: porArchivar, resultado: resultado, resumenPresus: resumenPresus, presuClave: presuClave, AREAS: AREAS, area: area, repartoDe: repartoDe, quienes: quienes, deWeb: deWeb, montaje: montaje, agendaDe: agendaDe, horasDia: horasDia, huecosDia: huecosDia, hayHueco: hayHueco, TBICI: TBICI, mecanicos: mecanicos, minutosLista: minutosLista, sumaLista: sumaLista, minutosDe: minutosDe, inicioDe: inicioDe, tramos: tramos, tramosDe: tramosDe, ocupacion: ocupacion, cabe: cabe, primerSitio: primerSitio, franjas: franjas, duracion: duracion, firmaTrabajos: firmaTrabajos, pisa: pisa, TIPOS: TIPOS, MEDIOS: MEDIOS, AJUSTES: AJUSTES, PLANTILLAS: PLANTILLAS, dia: dia, dias: dias, sumar: sumar, normal: normal, limpio: limpio, telefono: telefono, nombrePaso: nombrePaso, prometida: prometida, resto: resto, entregada: entregada, deudaViva: deudaViva, debe: debe, favor: favor, cerrada: cerrada, toca: toca, siguiente: siguiente, plantillaDe: plantillaDe, mensaje: mensaje, euros: euros, vacio: vacio, aplicar: aplicar, destino: destino, ajustesDe: ajustesDe };
 })();

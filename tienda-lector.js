@@ -20,7 +20,7 @@
   ];
   const COMUN = "cita|debe|deja|a|por|que|para|de|del|la|el|los|las|y|al|le|se|presupuesto|presu|pedir|pedido|encargar|encargo|reserva|garantia|taller|llamar|avisar|preguntar|mandar|enviar|comprar|recordar|tarea|tiene|con|quiere|recoger|bici|bicicleta|cambiar|ajustar|poner|scott|syncros|cube|spark|scale|addict|aspect|contessa|foil";
   // Lo que se vende: si la frase empieza por esto, lo que sigue no es una persona.
-  const COSAS = "cascos?|zapatillas|gafas|guantes|culottes?|maillots?|luz|luces|candados?|sillin|sillines|pedales|bomba|bombin|bidon|bidones|portabidon|rodillo|llantas?|manillar|potencia|tija|ciclocomputador|pulsometro|garmin|bolsas?|mochila|camaras?|neumaticos?|punos|chaqueta|chaleco|calcetines|casete|platos?|bielas?|freno|bicis?|cuadro|aceite|lubricante|sensor|soporte|timbre";
+  const COSAS = "cascos?|zapatillas|gafas|guantes|culottes?|maillots?|luz|luces|candados?|sillin|sillines|pedales|bomba|bombin|bidon|bidones|portabidon|rodillo|llantas?|manillar|potencia|tija|ciclocomputador|pulsometro|garmin|bolsas?|mochila|camaras?|neumaticos?|punos|chaqueta|chaleco|calcetines|casete|platos?|bielas?|freno|bicis?|cuadro|aceite|lubricante|sensor|soporte|timbre|ropa|sillas?|portabicis|portaequipajes|electrica|grupo";
   const DIAS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
   const plano = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const claves = c => [c.n, c.ap].map(R.normal).filter(Boolean);
@@ -91,10 +91,12 @@
     // Solo cuenta si es alguien del fichero, va en mayúscula o trae teléfono. Y nunca se da de alta sola: «para Shimano XT» tampoco es nadie.
     const mCola = !l.length && s.match(/\spara\s+([^\s\d,.;]+(?:\s+[^\s\d,.;]+){0,3})\s*$/i), cola = mCola ? mCola[1].split(/\s(?:y|que|con|por|para|a)\s/i)[0].trim() : "";
     const deCola = cola ? buscar(clientes, cola, 6).filter(c => { const w = claves(c).join(" ").split(" "); return R.normal(cola).split(" ").every(p => w.some(x => x.startsWith(p))); }) : [];
-    const mayus = /^[A-ZÁÉÍÓÚÑ]/.test(cola), pri = plano(r.texto).split(/[\s,.;:]/)[0];
+    const mayus = /^(?:(?:de|del|la|el|los|las)\s+)*[A-ZÁÉÍÓÚÑ]/.test(cola), pri = plano(r.texto).split(/[\s,.;:]/)[0];
     // «Pedro Ruiz cubiertas para Cube» o «Marta 612… pedir casco para Hugo»: la persona es la que va delante.
     const delante = !re(OFICIO + "|" + COMUN + "|" + COSAS).test(pri) && (/^[A-ZÁÉÍÓÚÑ][^\s\d]+\s+(?:(?:de|del|la|el)\s+){0,2}[A-ZÁÉÍÓÚÑ]/.test(r.texto) || /^[A-ZÁÉÍÓÚÑ][^\s\d]+[\s,]+(?:\+34|0034|[6-9]\d)/.test(r.texto));
-    if (cola && !delante && !re(OFICIO + "|" + COMUN + "|" + COSAS).test(plano(cola).split(" ")[0]) && (deCola.length || mayus || r.tel)) { nom = cola; r.cola = true; }
+    // «para la Señora Ruiz» o «para Luz Martín» sí son personas; «para montar» o «para bici de niño», no.
+    const colaP = plano(cola).split(" ").filter((w, i, a) => !/^(?:de|del|la|el|los|las)$/.test(w) || a.slice(0, i).some(x => !/^(?:de|del|la|el|los|las)$/.test(x)))[0] || "", persona = !re(OFICIO + "|" + COMUN + "|" + COSAS).test(colaP) || (/^luz$/.test(colaP) && /\s[A-ZÁÉÍÓÚÑ]/.test(cola));
+    if (cola && !delante && persona && (deCola.length || mayus || r.tel)) { nom = cola; r.cola = true; }
     else if (cola && (r.tipo === "PEDIDO" || !/^[A-ZÁÉÍÓÚÑ]/.test(ini)) && plano(ini).startsWith(plano(nom) + " para ")) nom = "";
     if (l.length === 1 && !pegado && (mejor === 0 || claves(l[0]).some(k => k.length === mejor && (k.includes(" ") || k === R.normal(l[0].ap) || !clientes.some(c => c !== l[0] && claves(c).some(x => x.startsWith(k + " "))))))) r.cliente = l[0].id;
     else if (l.length) r.candidatos = l.concat(buscar(clientes, nom, 6)).filter((c, i, a) => a.indexOf(c) === i).slice(0, 6);
