@@ -73,11 +73,40 @@
     // En un equipo de la tienda se entra como siempre. En el móvil de cada uno, solo mientras trabaja: lo decide el servidor.
     const demo = /[?&]demo=1(&|$)/.test(location.search), adm = (P.almacen.get("adminSesion", null) || {}).hasta > Date.now(), propio = !!movil && !adm && !P.almacen.get("tiendaDispositivo", ""), abre = !propio || movil.abierta, q = demo ? "?demo=1" : P.consultaEnlace(), url = "tienda.html" + q + (propio && !demo ? (q ? "&" : "?") + "turno=1" : "");
     [["#btn-tienda", ""], ["#btn-tienda-foto", "#fotos"]].forEach(x => { const b = $(x[0]); b.href = url + x[1]; b.classList.toggle("oculto", !abre || (x[1] && !propio && !(movil && adm))); b.onclick = () => { if (propio) P.pasoFichar.guardar(estado.sesion, estado.email); }; });
-    const t = $("#tienda-texto"), quedan = propio ? sinSubir() : 0, pie = !propio ? " Se abre en los equipos autorizados, con tu mismo correo y PIN." : (abre ? " Se cierra al fichar la pausa o la salida." : " " + movil.motivo) + (quedan ? " Tienes " + quedan + (quedan === 1 ? " foto o cambio" : " fotos o cambios") + " por subir: " + (abre ? "abre el gestor para que se suban." : "se suben cuando vuelvas a trabajar y abras el gestor.") : ""); t.textContent = "Reparaciones, pedidos y cobros." + pie;
+    const t = $("#tienda-texto"), quedan = propio ? sinSubir() : 0, pie = !propio ? " Se abre en los equipos autorizados, con tu mismo correo y PIN." : (abre ? " Se cierra al fichar la pausa o la salida, y 45 minutos después de tu horario." : " " + movil.motivo) + (quedan ? " Tienes " + quedan + (quedan === 1 ? " foto o cambio" : " fotos o cambios") + " por subir: " + (abre ? "abre el gestor para que se suban." : "se suben cuando vuelvas a trabajar y abras el gestor.") : ""); t.textContent = "Reparaciones, pedidos y cobros." + pie;
     try {
       const d = await P.api("miTienda", { sesion: estado.sesion }), n = (x, uno, varios) => x + " " + (x === 1 ? uno : varios);
       t.textContent = (d.tocan ? "Tienes " + n(d.tocan, "cosa", "cosas") + " por hacer" + (d.urgentes ? ", " + n(d.urgentes, "atrasada", "atrasadas") : "") + "." : "No tienes nada pendiente.") + (d.citasHoy ? " Hoy " + (d.citasHoy === 1 ? "hay 1 cita" : "hay " + d.citasHoy + " citas") + " de taller." : "") + pie;
     } catch (e) {}
+  }
+
+  const diaLargo = k => P.fechaDeClave(k).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
+  // Un día sin salida: se cerró solo a las 23:59 y falta el horario de verdad.
+  function pintarOlvido() {
+    const o = estado.olvido, caja = $("#olvido-caja"); caja.classList.toggle("oculto", !o);
+    if (!o || caja.dataset.dia === o.fecha + o.cierreId + o.rechazo) return;
+    caja.dataset.dia = o.fecha + o.cierreId + o.rechazo;
+    const ayer = new Date(); ayer.setDate(ayer.getDate() - 1);
+    $("#olvido-titulo").textContent = (o.fecha === P.claveDia(ayer) ? "Ayer" : "El " + diaLargo(o.fecha)) + " no fichaste la salida";
+    $("#olvido-texto").textContent = "La jornada del " + diaLargo(o.fecha) + " se cerró sola a las 23:59. " + (o.propuesta.salida ? "Según tu horario, te proponemos estas horas. Cámbialas si no fueron así." : "Dinos a qué hora saliste.");
+    $("#olvido-rechazo").textContent = "Administración no validó lo que enviaste: " + o.rechazo; $("#olvido-rechazo").classList.toggle("oculto", !o.rechazo);
+    const ul = $("#olvido-marcas"); ul.innerHTML = "";
+    ul.appendChild(P.el("li", { text: "Lo que fichaste: " + o.marcas.map(m => (TIPOS[m.tipo] || m.tipo).toLowerCase() + " " + m.hora).join(", ") + "." }));
+    if (o.horario) ul.appendChild(P.el("li", { text: "Tu horario de ese día: " + o.horario + "." }));
+    [["desde", !o.enPausa, o.propuesta.pausaDesde], ["hasta", !o.enPausa, o.propuesta.pausaHasta], ["vuelta", o.enPausa, o.propuesta.vuelta]].forEach(x => { $("#olvido-c-" + x[0]).classList.toggle("oculto", !x[1]); $("#olvido-" + x[0]).value = x[2] || ""; });
+    $("#olvido-salida").value = o.propuesta.salida || ""; $("#olvido-nota").value = "";
+    $("#olvido-ayuda").textContent = (o.enPausa ? "Si no volviste de la pausa, deja esa hora en blanco y pon como salida la hora de la pausa." : "Si no hubo pausa, deja esas dos horas en blanco.") + " Si saliste pasada la medianoche, pon 23:59 y dilo en el comentario. Administración lo revisa y te avisa.";
+    $("#olvido-error").classList.add("oculto");
+  }
+  async function enviarOlvido(btn) {
+    const err = $("#olvido-error"), v = id => $("#olvido-" + id).value; err.classList.add("oculto");
+    P.ocupado(btn, true, "Enviando");
+    try {
+      const r = await P.api("indicarHorario", { sesion: estado.sesion, fecha: estado.olvido.fecha, salida: v("salida"), pausaDesde: v("desde"), pausaHasta: v("hasta"), vuelta: v("vuelta"), nota: v("nota").trim() });
+      P.toast("Horario enviado a administración." + (r.olvido ? "" : " Ya puedes fichar."), 5000);
+      pintar(await P.api("miJornada", { sesion: estado.sesion, mes: $("#f-mes").value || mesActual() })); cargarSolicitudes();
+    } catch (e) { err.textContent = e.message; err.classList.remove("oculto"); }
+    P.ocupado(btn, false);
   }
 
   const sinSubir = () => Number(P.almacen.get("tiendaSinSubir", 0)) || 0;
@@ -118,7 +147,7 @@
   // 2.6.0: solo lo que la empresa tiene contratado (sin lista, todo).
   function tiene(m) { return !Array.isArray(estado.modulos) || estado.modulos.includes(m); }
   function aplicarModulos() {
-    ["fichar-caja", "hoy-caja", "mes-caja", "corr-caja", "sol-caja", "conf-caja", "f-proximos-caja"].forEach(id => { const n = document.getElementById(id); if (n) n.classList.toggle("sin-modulo", !tiene("FICHAJE")); });
+    ["olvido-caja", "fichar-caja", "hoy-caja", "mes-caja", "corr-caja", "sol-caja", "conf-caja", "f-proximos-caja"].forEach(id => { const n = document.getElementById(id); if (n) n.classList.toggle("sin-modulo", !tiene("FICHAJE")); });
     const a = document.getElementById("aus-caja"); if (a) a.classList.toggle("sin-modulo", !tiene("AUSENCIAS"));
   }
   function pintar(r) {
@@ -128,6 +157,8 @@
     estado.mes = r.mes || null;
     estado.extras = r.extras || {};
     if (Array.isArray(r.porFirmar)) pintarFirmas(r.porFirmar);
+    if (r.olvido !== undefined) estado.olvido = r.olvido;
+    pintarOlvido();
     if (r.tienda !== undefined) pintarTienda(!!r.tienda, r.tiendaMovil);
     pintarExtras();
     $("#f-nombre").textContent = r.nombre;
@@ -143,7 +174,10 @@
       CERRADA: [["ENTRADA", "Nueva entrada", "ok"]]
     }[s];
     def.forEach(([tipo, texto, clase]) => botones.appendChild(P.el("button", { class: "btn " + clase, text: texto, onclick: e => fichar(tipo, e.currentTarget) })));
-    if (s === "CERRADA") { $("#f-aviso").textContent = "Si vuelves a trabajar hoy (por ejemplo, turno partido), registra una nueva entrada."; $("#f-aviso").classList.remove("oculto"); }
+    // Antes de una entrada nueva hay que decir a qué hora se salió el día que quedó abierto.
+    const falta = estado.olvido && (s === "SIN_FICHAR" || s === "CERRADA");
+    if (falta) { botones.innerHTML = ""; $("#f-aviso").textContent = "Indica arriba tu horario del " + diaLargo(estado.olvido.fecha) + " y podrás fichar la entrada."; $("#f-aviso").classList.remove("oculto"); }
+    else if (s === "CERRADA") { $("#f-aviso").textContent = "Si vuelves a trabajar hoy (por ejemplo, turno partido), registra una nueva entrada."; $("#f-aviso").classList.remove("oculto"); }
     else $("#f-aviso").classList.add("oculto");
 
     const tb = $("#f-hoy"); tb.innerHTML = "";
@@ -360,7 +394,11 @@
       const r = await P.api("fichar", { sesion: estado.sesion, tipo: tipo, mes: mesActual(), dispositivo: navigator.userAgent, geo: geo });
       P.toast(TIPOS[tipo] + " registrada a las " + P.horaCorta(r.hora) + ".");
       pintar(r);
-    } catch (e) { P.toast(e.message, 6000); P.ocupado(btn, false); }
+    } catch (e) {
+      P.toast(e.message, 6000); P.ocupado(btn, false);
+      // Página abierta desde ayer: se vuelve a leer para enseñar lo que falta.
+      if (/no fichaste la salida|Ahora no puedes registrar/.test(e.message)) try { pintar(await P.api("miJornada", { sesion: estado.sesion, mes: mesActual() })); $("#olvido-caja").scrollIntoView({ block: "nearest" }); } catch (x) {}
+    }
   }
 
   async function cambiarMes() {
@@ -574,6 +612,7 @@
     $("#btn-conf-si").addEventListener("click", e => enviarConformidad(true, e.currentTarget));
     $("#btn-conf-no").addEventListener("click", () => { $("#conf-no-caja").classList.remove("oculto"); $("#conf-comentario").focus(); });
     $("#btn-conf-enviar").addEventListener("click", e => enviarConformidad(false, e.currentTarget));
+    $("#btn-olvido").addEventListener("click", e => enviarOlvido(e.currentTarget));
     $("#btn-avisos").addEventListener("click", e => cambiarAvisos(e.currentTarget));
     if (P.modoDemo()) { $("#id-error").textContent = "La web no está conectada al servidor todavía."; $("#id-error").classList.remove("oculto"); return; }
     const paso = P.pasoFichar.tomar(); if (paso) volver(paso);

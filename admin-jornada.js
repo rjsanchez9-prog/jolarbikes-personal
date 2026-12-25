@@ -21,11 +21,11 @@
     avisosActivos: "Avisos que se calculan", recordatorioFichar: "Recordatorio a quien no ficha a su hora", avisoHoraFichaje: "Avisar en el móvil a la hora de cada fichaje (entrada, pausa, vuelta y salida)", avisoNoLlegadaInmediato: "Avisar a administración al momento de quien no llega",
     vacacionesDias: "Vacaciones al año (días)", vacacionesTipo: "Las vacaciones se cuentan en días", vacacionesArrastreHasta: "Días del año anterior se pueden disfrutar hasta (dd-mm, vacío = no)",
     ausenciasAvisoSolapes: "Avisar si coinciden de vacaciones más de (personas del mismo centro)", geolocalizacion: "Ubicación al fichar", canalesFichaje: "Cómo se ficha", intercambiosTurno: "Intercambios de turno entre compañeros",
-    conformidadMensual: "Cada persona confirma su registro al terminar el mes", avisosMovil: "Avisos en el móvil para quien los active"
+    cierreAutomatico: "Cerrar a las 23:59 la jornada de quien no fichó la salida", conformidadMensual: "Cada persona confirma su registro al terminar el mes", avisosMovil: "Avisos en el móvil para quien los active"
   };
   const OPCIONES_AJUSTES = {
     saldoPeriodo: [["ANUAL", "Se reinicia cada 1 de enero"], ["CONTINUO", "Se acumula sin reiniciar"]], mostrarSaldoTrabajador: [["SI", "Sí"], ["NO", "No"]],
-    recordatorioFichar: [["NO", "No"], ["MOVIL", "Solo aviso en el móvil"], ["SI", "Correo y aviso en el móvil"]], avisoHoraFichaje: [["SI", "Sí"], ["NO", "No"]], conformidadMensual: [["SI", "Sí"], ["NO", "No"]], avisosMovil: [["SI", "Sí"], ["NO", "No"]], avisoNoLlegadaInmediato: [["NO", "No (va en el resumen diario)"], ["SI", "Sí, por correo al momento"]],
+    recordatorioFichar: [["NO", "No"], ["MOVIL", "Solo aviso en el móvil"], ["SI", "Correo y aviso en el móvil"]], avisoHoraFichaje: [["SI", "Sí"], ["NO", "No"]], cierreAutomatico: [["SI", "Sí"], ["NO", "No"]], conformidadMensual: [["SI", "Sí"], ["NO", "No"]], avisosMovil: [["SI", "Sí"], ["NO", "No"]], avisoNoLlegadaInmediato: [["NO", "No (va en el resumen diario)"], ["SI", "Sí, por correo al momento"]],
     vacacionesTipo: [["NATURALES", "Naturales"], ["LABORABLES", "Laborables (según horario)"]], geolocalizacion: [["NO", "No se guarda"], ["OPCIONAL", "Si la permiten"], ["OBLIGATORIA", "Obligatoria"]],
     canalesFichaje: [["WEB,TABLETA", "Móvil o tableta del centro"], ["WEB", "Solo móvil u ordenador"], ["TABLETA", "Solo tableta del centro"]], intercambiosTurno: [["NO", "No permitidos"], ["SI", "Permitidos (los valida administración)"]]
   };

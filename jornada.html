@@ -42,6 +42,23 @@
         <p class="peq">Te enviaremos un código a tu email para comprobar que eres tú. Al terminar vuelves aquí.</p>
       </div>
 
+      <div class="tarjeta firmar-aviso oculto" id="olvido-caja">
+        <h2 id="olvido-titulo"></h2>
+        <p id="olvido-texto"></p>
+        <div id="olvido-rechazo" class="aviso-caja aviso oculto"></div>
+        <ul id="olvido-marcas" class="peq"></ul>
+        <div class="fila">
+          <div class="campo" id="olvido-c-desde"><label for="olvido-desde">Empezó la pausa</label><input type="time" id="olvido-desde"></div>
+          <div class="campo" id="olvido-c-hasta"><label for="olvido-hasta">Terminó la pausa</label><input type="time" id="olvido-hasta"></div>
+          <div class="campo" id="olvido-c-vuelta"><label for="olvido-vuelta">Volviste de la pausa</label><input type="time" id="olvido-vuelta"></div>
+          <div class="campo"><label for="olvido-salida">Saliste</label><input type="time" id="olvido-salida"></div>
+        </div>
+        <p class="peq" id="olvido-ayuda"></p>
+        <div class="campo"><label for="olvido-nota">Comentario para administración (opcional)</label><input type="text" id="olvido-nota" maxlength="200"></div>
+        <div id="olvido-error" class="aviso-caja error oculto" role="alert"></div>
+        <button class="btn grande" id="btn-olvido">Enviar mi horario</button>
+      </div>
+
       <div class="tarjeta" id="fichar-caja">
         <div class="fila" style="justify-content:space-between">
           <div><strong id="f-nombre"></strong><br><small id="f-fecha"></small></div>
@@ -196,7 +213,7 @@
   <script src="config.js?v=16"></script>
   <script src="demo-trabajador.js?v=4"></script>
   <script src="common.js?v=12"></script>
-  <script src="jornada.js?v=12"></script>
+  <script src="jornada.js?v=13"></script>
   <script>if ("serviceWorker" in navigator && !/[?&]demo=1/.test(location.search)) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>

@@ -5,7 +5,7 @@
   const R = window.TiendaReglas, P = window.Portal, DEMO = /[?&]demo=/.test(location.search);
   const BD = "tienda" + (window.CONFIG.ENTORNO ? "-pruebas" : "") + (window.CONFIG.EMPRESA ? "-" + window.CONFIG.EMPRESA : "");
   const CADUCA = 14 * 86400000, LOTE = 50;
-  let base = R.vacio(), vista = R.vacio(), cola = [], rechazados = [], rev = 0, yo = "", equipo = [], tienda = "", sesion = "", ultima = 0, admin = false, faltas = [];
+  let base = R.vacio(), vista = R.vacio(), cola = [], rechazados = [], rev = 0, yo = "", equipo = [], tienda = "", sesion = "", ultima = 0, admin = false, faltas = [], whats = false;
   // En el móvil de cada uno (abierta desde «Mi portal») no se guarda copia de los datos, solo lo que falta por subir, y se cierra al acabar el turno.
   let movil = false, hasta = 0, visto = 0, tapada = false, epoca = 0; const SIN_NOTICIAS = 15 * 60000;
   let avisar = function () {}, subiendo = null, fallo = "", temporizador = null, ultimoId = 0, recientes = [], porSubir = {}, apartadas = {}, minis = {}, enteras = {};
@@ -33,7 +33,7 @@
   const disco = f => { if (DEMO) return Promise.resolve(); guardado = guardado.then(f).then(() => { sinDisco = false; }).catch(() => { if (!sinDisco) { sinDisco = true; avisar(); } }); return guardado; };
   function guardar(conBase) {
     // Cada cambio pendiente tiene su propia clave (op|…): dos pestañas abiertas no se pisan la cola.
-    const x = { meta: { yo, equipo, tienda, sesion, admin, movil, hasta, faltas, uso: Date.now() } };
+    const x = { meta: { yo, equipo, tienda, sesion, admin, movil, whats, hasta, faltas, uso: Date.now() } };
     if (conBase && !movil) x.base = Object.assign({}, base, { rev });
     return disco(() => escribir(x));
   }
@@ -74,7 +74,7 @@
       if (r.reinicio) base = R.vacio();
       ["clientes", "fichas", "movs"].forEach(t => (r.cambios[t] || []).forEach(x => { base[t][x.id] = x; }));
       if (r.ajustes) base.ajustes = r.ajustes; if (r.plantillas) base.plantillas = r.plantillas; if (r.equipo) equipo = r.equipo; if (r.faltas) faltas = r.faltas;
-      rev = r.rev; ultima = visto = Date.now(); fallo = ""; tapada = false; if (movil) hasta = Date.now() + (r.resta || 0);
+      whats = !!r.whats; rev = r.rev; ultima = visto = Date.now(); fallo = ""; tapada = false; if (movil) hasta = Date.now() + (r.resta || 0);
       const hechos = {}, fuera = []; (r.resultados || []).forEach(x => { hechos[x.opId] = x; });
       lote.forEach(o => { const x = hechos[o.opId]; if (x && x.error) { const m = { op: o, error: x.error, cuando: Date.now() }; rechazados.push(m); disco(() => escribir({ ["mal|" + o.opId]: m })); recientes = recientes.filter(h => h.opId !== o.opId); } });
       lote.forEach(o => { const x = hechos[o.opId]; if (x) fuera.push("op|" + o.opId); if (x && x.aviso && x.aviso !== o.aviso) avisar(x.aviso); });
@@ -111,7 +111,7 @@
   }
   function vigilarMovil() {
     if (!movil || !sesion) return;
-    if (Date.now() >= hasta) { fallo = "Tu turno ha terminado y el acceso a la tienda desde el móvil se ha cerrado."; sesion = ""; vaciarMovil(); guardar(); avisar(); }
+    if (Date.now() >= hasta) { fallo = "Tu horario ha terminado y el acceso a la tienda desde el móvil se ha cerrado."; sesion = ""; vaciarMovil(); guardar(); avisar(); }
     else if (!tapada && Date.now() - visto > SIN_NOTICIAS) tapar();
   }
   /** Sin noticias del servidor no se sabe si sigue trabajando: se quita todo de la pantalla y vuelve solo al comprobarlo. */
@@ -158,18 +158,18 @@
   }
 
   // ---------- Entrar y salir ----------
-  function recibir(r) { sesion = r.sesion; yo = r.persona; equipo = r.equipo || []; tienda = r.tienda || ""; admin = !!r.admin; movil = !!r.movil; hasta = Date.now() + (r.resta || 0); visto = Date.now(); fallo = ""; tapada = false; epoca++; if (movil) disco(() => borrar(["base"])); }
-  async function entrar(datos) { const r = await P.api("tiendaEntrar", datos); if (yo && yo !== r.persona && cola.length) cola.forEach(o => { o.por = o.por || yo; }); recibir(r); await guardar(); if (subiendo) await subiendo; await sincronizar(); }
+  function recibir(r) { sesion = r.sesion; yo = r.persona; equipo = r.equipo || []; tienda = r.tienda || ""; admin = !!r.admin; movil = !!r.movil; whats = !!r.whats; hasta = Date.now() + (r.resta || 0); visto = Date.now(); fallo = ""; tapada = false; epoca++; if (movil) disco(() => borrar(["base"])); }
+  async function entrar(datos) { if (datos.sesionAdmin) datos = Object.assign({ dispositivo: P.almacen.get("tiendaDispositivo", "") }, datos); const r = await P.api("tiendaEntrar", datos); if (yo && yo !== r.persona && cola.length) cola.forEach(o => { o.por = o.por || yo; }); recibir(r); await guardar(); if (subiendo) await subiendo; await sincronizar(); }
   async function salir() { const s = sesion; sesion = ""; base = R.vacio(); vista = R.vacio(); cola = []; rechazados = []; porSubir = {}; apartadas = {}; minis = {}; enteras = {}; rev = 0; yo = ""; movil = false; if (!DEMO) { await guardado; await vaciar(); if (s) P.api("tiendaSalir", { sesion: s }).catch(() => {}); } }
   async function iniciar(alCambiar) {
     avisar = alCambiar;
-    if (DEMO) { const d = window.TiendaDemo(R); base = d.estado; yo = d.yo; equipo = d.equipo; tienda = d.tienda; faltas = d.faltas || []; admin = true; sesion = "demo"; vista = copia(base); return; }
+    if (DEMO) { const d = window.TiendaDemo(R); base = d.estado; yo = d.yo; equipo = d.equipo; tienda = d.tienda; faltas = d.faltas || []; admin = true; whats = true; sesion = "demo"; vista = copia(base); return; }
     try {
       const m = await leer("meta");
       cola = (await todo("op|")).sort((a, b) => a.sec - b.sec); rechazados = await todo("mal|"); (await todo("foto|")).forEach(x => { porSubir[x.id] = 1; minis[x.id] = x.mini; });
       // Tras 14 días sin usarse se borra la copia de los datos, nunca lo que falta por subir.
       if (m && Date.now() - m.uso > CADUCA) { yo = m.yo; await borrar(["base", "meta"]); }
-      else if (m) { yo = m.yo; equipo = m.equipo || []; tienda = m.tienda || ""; sesion = m.sesion || ""; admin = !!m.admin; faltas = m.faltas || []; movil = !!m.movil; hasta = m.hasta || 0; visto = Date.now(); if (!movil) { base = (await leer("base")) || base; rev = base.rev || 0; } rehacer(); }
+      else if (m) { yo = m.yo; equipo = m.equipo || []; tienda = m.tienda || ""; sesion = m.sesion || ""; admin = !!m.admin; faltas = m.faltas || []; movil = !!m.movil; whats = !!m.whats; hasta = m.hasta || 0; visto = Date.now(); if (!movil) { base = (await leer("base")) || base; rev = base.rev || 0; } rehacer(); }
     } catch (e) { sinDisco = true; }
     window.addEventListener("online", () => programar(100));
     document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - ultima > 15000) programar(100); });
@@ -179,7 +179,9 @@
 
   window.TiendaDatos = {
     DEMO, id, iniciar, hacer, entrar, salir, sincronizar, foto, verMinis, verFoto, minis: i => minis[i], sinSubir: i => !!(porSubir[i] || apartadas[i]),
-    get st() { return vista; }, get rev() { return rev; }, get yo() { return yo; }, get equipo() { return equipo; }, get tienda() { return tienda; }, get dentro() { return !!sesion && !tapada; }, get admin() { return admin; }, get movil() { return movil; }, get faltas() { return faltas; },
+    get st() { return vista; }, get rev() { return rev; }, get yo() { return yo; }, get equipo() { return equipo; }, get tienda() { return tienda; }, get dentro() { return !!sesion && !tapada; }, get admin() { return admin; }, get movil() { return movil; },
+    // A los clientes solo se les escribe desde el terminal de la tienda, que tiene su WhatsApp. Lo dice el servidor.
+    get whats() { return whats && !movil; }, get faltas() { return faltas; },
     get estado() { return { pendientes: cola.length + Object.keys(porSubir).length + Object.keys(apartadas).length, rechazados, subiendo: !!subiendo, fallo, sinDisco, ultima }; },
     // Personas y dispositivos se tocan con la sesión de administración, no con la de la tienda.
     gestion: (a, d) => { if (DEMO) return Promise.reject(new Error("En la demostración no se cambian los accesos.")); const s = P.almacen.get("adminSesion", null); return s && s.hasta > Date.now() ? P.api(a, Object.assign({ sesion: s.sesion }, d)) : Promise.reject(new Error("Entra primero en Administración y vuelve a abrir esta ventana.")); },

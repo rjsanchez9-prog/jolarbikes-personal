@@ -59,8 +59,9 @@
       const r = await P.api("tabletaFichar", { dispositivo: T.token, codigo: T.codigo, pin: T.pin, tipo: tipo });
       $("#t-hecho-titulo").textContent = TEXTOS[tipo][0] + " registrada";
       $("#t-hecho-texto").textContent = r.nombre + " · " + P.horaCorta(r.hora);
+      if (r.olvido) $("#t-hecho-texto").textContent += ". El " + P.fechaDeClave(r.olvido).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }) + " no fichaste la salida: entra en tu portal e indica tu horario.";
       ver("p-hecho");
-      T.volver = setTimeout(() => reiniciar(""), 4000);
+      T.volver = setTimeout(() => reiniciar(""), r.olvido ? 10000 : 4000);
     } catch (e) { reiniciar(e.message); }
   }
   function errorFatal(m) { $("#t-error-texto").textContent = m; ver("p-error"); }
