@@ -75,14 +75,15 @@ var TiendaReglas = (function () {
     var frases = [], solas = [], sueltas = [], cifras = [], SEP = '[\\s.\\-()/]*', L = 'A-Za-zÀ-ÖØ-öø-ÿ0-9', V = { a: 'aáàâãä', e: 'eéèêë', i: 'iíìîï', o: 'oóòôõö', u: 'uúùûü', n: 'nñ', c: 'cç' };
     var NO = ['del', 'las', 'los', 'san', 'santa', 'club', 'ciclista', 'ciclismo', 'peña', 'bici', 'bicis', 'rueda', 'ruedas', 'cadena', 'freno', 'frenos', 'sin', 'con', 'casa', 'taller', 'tienda', 'cliente', 'clienta', 'web'].map(normal);
     // Nombres que también son un color o una pieza: solo se quitan con mayúscula.
-    var DOBLE = ['rosa', 'blanca', 'blanco', 'negro', 'negra', 'rojo', 'roja', 'azul', 'verde', 'gris', 'amarillo', 'violeta', 'celeste', 'plata', 'oro', 'luz', 'sol', 'mar', 'paz', 'rubio', 'moreno', 'largo', 'corto', 'nuevo', 'nueva', 'bravo'];
+    var DOBLE = ['rosa', 'blanca', 'blanco', 'negro', 'negra', 'rojo', 'roja', 'azul', 'verde', 'gris', 'amarillo', 'violeta', 'celeste', 'plata', 'oro', 'luz', 'sol', 'mar', 'paz', 'rubio', 'moreno', 'largo', 'corto', 'nuevo', 'nueva', 'bravo', 'pequeño', 'pequeña', 'grande', 'chico', 'chica', 'viejo', 'vieja', 'gordo', 'gorda', 'flaco', 'flaca', 'fino', 'fina', 'alto', 'alta', 'bajo', 'marco', 'naranja', 'morado', 'marrón', 'eléctrico', 'eléctrica', 'manillar', 'sillín', 'pedal', 'plato', 'piñón', 'cable', 'casco', 'cuadro', 'horquilla', 'potencia', 'puño', 'cubierta', 'cámara', 'radio', 'eje', 'buje', 'cadenas', 'scott', 'cube', 'orbea', 'trek', 'giant', 'specialized', 'amflow', 'shimano', 'sram', 'mercurio', 'conor'].map(normal);
     var letras = function (x) { return normal(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+').replace(/[aeiounc]/g, function (y, k, t) { return t[k - 1] === '\\' ? y : '[' + V[y] + ']'; }); };
     cs.forEach(function (c) {
       ['n', 'ap'].forEach(function (k) {
         var x = String(c[k] || '').trim(), p = x.split(/\s+/); if (x.length < 3 || x === BORRADO || x === 'Sin nombre') return;
         if (p.length > 1) frases.push(x); if (p.length > 2) frases.push(p.slice(0, 2).join(' '), p.slice(1).join(' '), p[0] + ' ' + p[2]);
-        if (p.length === 1 && NO.indexOf(normal(x)) < 0 && DOBLE.indexOf(normal(x)) < 0) solas.push(x);
-        p.forEach(function (y) { if (/[^A-Za-zÀ-ÿ]/.test(y) && y.length >= 4 && /[A-Za-zÀ-ÿ]/.test(y)) solas.push(y); y.split(/[^A-Za-zÀ-ÿ]+/).forEach(function (z) { if (z.length >= 3 && NO.indexOf(normal(z)) < 0) sueltas.push(z); }); });
+        x = x.replace(/^[^A-Za-zÀ-ÿ0-9]+|[^A-Za-zÀ-ÿ0-9.]+$/g, ''); if (/^[A-Za-zÀ-ÿ]+\.$/.test(x)) x = x.slice(0, -1);
+        if (p.length === 1 && x.length >= 3 && NO.indexOf(normal(x)) < 0 && DOBLE.indexOf(normal(x)) < 0) solas.push(x);
+        p.forEach(function (y) { y = y.replace(/^[^A-Za-zÀ-ÿ0-9]+/, '').replace(/^([A-Za-zÀ-ÿ]+)[^A-Za-zÀ-ÿ0-9]+$/, '$1'); if (/[^A-Za-zÀ-ÿ]/.test(y) && y.length >= 4 && /[A-Za-zÀ-ÿ]/.test(y)) solas.push(y); y.split(/[^A-Za-zÀ-ÿ]+/).forEach(function (z) { if (z.length >= 3 && NO.indexOf(normal(z)) < 0) sueltas.push(z); }); });
       });
       ['mail', 'dir'].forEach(function (k) { if (String(c[k] || '').trim().length >= 3) frases.push(c[k]); });
       if (documento(c.dni).length >= 6 && documento(c.dni).replace(/\D/g, '').length >= 5) cifras.push(documento(c.dni));
@@ -98,7 +99,7 @@ var TiendaReglas = (function () {
       t = t.replace(/[^\s@<>(),;]+@[^\s@<>(),;]+\.[A-Za-z]{2,}/g, '[borrado]');
       [reF, reC, bici ? null : reU, bici ? null : reS].forEach(function (re) { if (re) t = t.replace(re, X).replace(re, X); });
       // Teléfonos de otros: nueve cifras escritas como se escribe un teléfono, o con el + de fuera. Un número de pedido o de serie, no.
-      t = t.replace(/(^|[^\d+])((?:(?:\+|00)34[\s.\-]?)?[6-9]\d{2}(?:\d{6}|([\s.\-])\d{3}\3\d{3}|([\s.\-])\d{2}\4\d{2}\4\d{2}|[\s.\-]\d{6}))(?!\d)/g, function (x, a, b, s1, s2, k, todo) { var de = todo.slice(0, k) + a; return (/^\d{9}$/.test(b) && LISTA.test(de)) || (s2 && (/^700/.test(b) || /(?:cubiertas?|ruedas?|c[aá]maras?|llantas?)\s*$/i.test(de))) ? x : a + '[borrado]'; });
+      t = t.replace(/(^|[^\d+])((?:(?:\+|00)34[\s.\-]?)?[6-9]\d{2}(?:\d{6}|([\s.\-])\d{3}\3\d{3}|([\s.\-])\d{2}\4\d{2}\4\d{2}|[\s.\-]\d{6}))(?!\d)/g, function (x, a, b, s1, s2, k, todo) { var de = todo.slice(0, k) + a; return (!/^[+0]/.test(b) && LISTA.test(de)) || (s2 && (/^700/.test(b) || /(?:cubiertas?|ruedas?|c[aá]maras?|llantas?)\s*$/i.test(de))) ? x : a + '[borrado]'; });
       t = t.replace(/(^|[^\d+])\+\d(?:[\s.\-]?\d){7,13}(?!\d)/g, X);
       return t.replace(/(^|[^A-Za-z0-9])(\d{8}|[XYZxyz]\d{7})(-?[A-Za-z]| [A-Z])(?![A-Za-z0-9])/g, function (x, a, b, c) { return dniMal(b + c) ? x : a + '[borrado]'; });
     };
