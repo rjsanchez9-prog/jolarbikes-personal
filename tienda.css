@@ -124,7 +124,7 @@ button { cursor: pointer; }
 .pasos li { flex: 1 0 auto; }
 .pasos button { width: 100%; min-height: 44px; border: 0; border-top: 4px solid #d6d1e2; background: none; padding: 8px 8px 0 0; text-align: left; font-size: .82rem; font-weight: 600; color: var(--gris) !important; white-space: nowrap; align-content: start; }
 .pasos button.ya { border-color: var(--naranja); } .pasos button[aria-current] { border-color: var(--rojo); color: var(--tinta) !important; font-weight: 800; }
-.hacer { display: flex; gap: 8px; margin-top: 16px; } .hacer .b:first-child { flex: 1; min-height: 50px; }
+.hacer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; } .hacer .b:first-child { flex: 1; min-height: 50px; }
 .motivo { margin: 14px 0 0; font-weight: 600; }
 .sec { border-top: 1px solid #dcd7e6; margin-top: 20px; padding-top: 14px; }
 .sec h2 { font-size: .95rem; margin: 0 0 8px; }
@@ -204,3 +204,9 @@ button { cursor: pointer; }
 .huecos .sigue b { color: var(--gris); font-weight: 600 !important; } .huecos .ocupado { border-left: 4px solid var(--naranja); padding-left: 8px; }
 .demo-f { position: sticky; top: 0; z-index: 21; background: var(--amarillo); color: #1b1530; font-weight: 700; padding: 9px 24px; text-align: center; } .demo-f a { color: inherit; }
 @media (max-width: 480px) { .tj-p li { grid-template-columns: 58px 1fr 40px; } .tj-p li > div { grid-column: 1 / -1; } .tf li { grid-template-columns: 1fr 1fr auto; } .tf li > div { grid-column: 1 / -1; } }
+
+/* Seguimiento de presupuestos */
+.resp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .resp .b { min-height: 46px; } .resp + .sub { margin-top: 12px; }
+.presu-r { margin: 10px 8px 0; }
+.dias .otro-d { flex: none; display: grid; gap: 4px; align-content: center; font-weight: 700; padding: 0 4px; } .dias .otro-d input { height: 34px; border: 1px solid #cfcad9; border-radius: 8px; padding: 0 8px; background: #fff; font: inherit; font-weight: 400; }
+@media (max-width: 480px) { .hacer .b, .resp .b { padding: 0 10px; } .hacer .b { flex: 1 1 auto; } .resp { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .resp .b { white-space: normal; line-height: 1.2; min-width: 0; } }
