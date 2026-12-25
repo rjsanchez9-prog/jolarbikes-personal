@@ -4,7 +4,7 @@ window.TiendaDemo = function (R) {
   const st = R.vacio(), hoy = R.dia(new Date()), hace = (d, h) => { const x = new Date(R.sumar(hoy, -d) + "T00:00:00"); x.setHours(h || 11, (d * 17) % 60); return (x > new Date() ? new Date(Date.now() - 60000) : x).toISOString(); };
   let n = 0;
   const G = [["Marta Olmedo Ruiz", "", 3], ["Francisco Lara Peña", "El Rubio", 1], ["Ignacio Vela Torres", "Nacho el de la panadería", 0], ["Rocío Campos Díaz", "", 0], ["Manuel Heredia Soto", "Lolo", 0], ["Manuel Bravo Gil", "", 0], ["Tomás Rivero Cano", "Tomi", 1], ["Elena Prieto Marín", "", 0], ["Julián Osorio Vega", "El Largo", 0], ["Carmen Lozano Reina", "", 0], ["Adrián Cuesta Mora", "", 0], ["Club Ciclista El Molino", "", 0], ["", "Pantera", 0], ["Beatriz Salas Nieto", "", 0], ["Óscar Medina Polo", "Osqui", 0], ["Lucía Fajardo Rey", "", 0], ["Pablo Arcos León", "", 0], ["Sergio Ibáñez Roca", "El Suizo", 0]];
-  const C = G.map((g, i) => { const id = "cli-" + (100 + i); R.aplicar(st, { op: "cliente", id, opId: "d" + n++, por: "Andrés", hecho: hace(300 - i * 9), campos: { n: g[0], ap: g[1], tel: i === 12 ? "" : "600 000 " + (110 + i * 7), notas: i === 1 ? "Prefiere que se le escriba, no contesta llamadas." : "" } }); return id; });
+  const C = G.map((g, i) => { const id = "cli-" + (100 + i); R.aplicar(st, { op: "cliente", id, opId: "d" + n++, por: "Andrés", hecho: hace(300 - i * 9), campos: { n: g[0], ap: g[1], tel: i === 12 ? "" : "600 000 " + (110 + i * 7), mail: i === 0 ? "marta@ejemplo.es" : "", dir: i === 0 ? "Calle Inventada 12" : "", cp: i === 0 ? "41530" : "", pob: i === 0 ? "Morón de la Frontera" : "", prov: i === 0 ? "Sevilla" : "", notas: i === 1 ? "Prefiere que se le escriba, no contesta llamadas." : "" } }); return id; });
   // [días desde que entró, por, datos, [ [días, por, cambio], ... ] ]
   const J = "Luis";
   R.aplicar(st, { op: "ajuste", opId: "d" + n++, por: "Andrés", clave: "reparto", valor: { recepcion: [J], taller: ["Pablo"], proveedores: [J], atencion: [J, "Carmen"] } });
@@ -57,5 +57,5 @@ window.TiendaDemo = function (R) {
   });
   // Lo mismo que hace el servidor una vez al día.
   R.porArchivar(st, hoy).forEach(id => R.aplicar(st, { op: "seguir", opId: "d" + n++, por: "Automático", ficha: id, valor: "ARCHIVAR", solo: true }));
-  return { estado: st, yo: "Andrés", equipo: ["Andrés", "Carmen", "Pablo", "Luis"], tienda: "Bicis El Molino" };
+  return { estado: st, yo: "Andrés", equipo: ["Andrés", "Carmen", "Pablo", "Luis"], tienda: "Bicis El Molino", faltas: [["Pablo", abre(1, 3), abre(1, 4)], ["Carmen", abre(1, 1), abre(1, 1)]] };
 };

@@ -67,6 +67,17 @@
     } })));
   }
 
+  // Quien trabaja en la tienda ve cuánto tiene pendiente allí. Solo números: este móvil puede ser suyo.
+  async function pintarTienda(entra) {
+    $("#tienda-caja").classList.toggle("oculto", !entra); if (!entra) return;
+    $("#btn-tienda").href = "tienda.html" + (/[?&]demo=1(&|$)/.test(location.search) ? "?demo=1" : P.consultaEnlace());
+    const t = $("#tienda-texto"), pie = " Se abre en los equipos autorizados, con tu mismo correo y PIN."; t.textContent = "Reparaciones, pedidos y cobros." + pie;
+    try {
+      const d = await P.api("miTienda", { sesion: estado.sesion }), n = (x, uno, varios) => x + " " + (x === 1 ? uno : varios);
+      t.textContent = (d.tocan ? "Tienes " + n(d.tocan, "cosa", "cosas") + " por hacer" + (d.urgentes ? ", " + n(d.urgentes, "atrasada", "atrasadas") : "") + "." : "No tienes nada pendiente.") + (d.citasHoy ? " Hoy " + (d.citasHoy === 1 ? "hay 1 cita" : "hay " + d.citasHoy + " citas") + " de taller." : "") + pie;
+    } catch (e) {}
+  }
+
   function cerrarSesion(aviso) {
     estado.sesion = ""; clearInterval(estado.reloj);
     P.$$("#p-fichar .btn").forEach(b => P.ocupado(b, false));
@@ -113,6 +124,7 @@
     estado.mes = r.mes || null;
     estado.extras = r.extras || {};
     if (Array.isArray(r.porFirmar)) pintarFirmas(r.porFirmar);
+    if (r.tienda !== undefined) pintarTienda(!!r.tienda);
     pintarExtras();
     $("#f-nombre").textContent = r.nombre;
     $("#f-fecha").textContent = P.fechaLarga(new Date());

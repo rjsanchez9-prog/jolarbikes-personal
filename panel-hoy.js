@@ -13,6 +13,7 @@
   const conta = () => D.tiene("CONTABILIDAD") && D.global() && window.PanelContabilidad;
   // Con la hora local: el servidor manda las fechas en hora universal y el día 1 podría caer en el trimestre anterior.
   const trimestre = f => { const d = new Date(f); return f && !isNaN(d.getTime()) ? d.getFullYear() + "-T" + (Math.floor(d.getMonth() / 3) + 1) : ""; };
+  const conTienda = () => window.PanelTienda && window.PanelTienda.activa();
   const nombres = l => { const u = l.filter((x, i) => x && l.indexOf(x) === i); return u.length > 3 ? u.slice(0, 3).join(", ") + " y " + (u.length - 3) + " más" : u.join(", ").replace(/, ([^,]*)$/, " y $1"); };
 
   function pintar(cont, recargando, params) {
@@ -79,13 +80,13 @@
   async function cargarLista(c) {
     const yo = ++turno, fallos = [], vigente = () => yo === turno && c.isConnected;
     const despues = async () => { const q = c.parentNode && c.parentNode.querySelector(".hoy-quien"); if (q) pintarQuien(q); await cargarLista(c); };
-    let personal = null, cuentas = conta() ? null : [];
+    let personal = null, cuentas = conta() ? null : [], tienda = conTienda() ? null : [];
     const dibujar = () => {
       if (!vigente()) return;
       // Tras resolver algo, la lista anterior se queda atenuada (y sin poder pulsarse) hasta que llega la nueva.
       if (!personal && c.querySelector(".bandeja")) { c.inert = true; c.classList.add("poniendose"); return; }
       c.inert = false; c.classList.remove("poniendose");
-      const items = agrupar(personal || []).concat(cuentas || []), cargando = !personal || !cuentas;
+      const items = agrupar(personal || []).concat(cuentas || [], tienda || []), cargando = !personal || !cuentas || !tienda;
       c.innerHTML = "";
       c.appendChild(el("div", { class: "cab-tarjeta" }, [el("h2", { text: "Pendiente" })]));
       [[1, "Primero"], [2, "Cuando puedas"]].forEach(g => {
@@ -93,7 +94,7 @@
         c.appendChild(el("h3", { class: "hoy-orden", text: g[1] }));
         c.appendChild(el("ul", { class: "bandeja" }, l.map(U.itemBandeja)));
       });
-      if (cargando) { const x = el("div"); U.cargandoEn(x, !personal ? "Buscando lo pendiente" : "Mirando la contabilidad"); c.appendChild(x); return; }
+      if (cargando) { const x = el("div"); U.cargandoEn(x, !personal ? "Buscando lo pendiente" : !cuentas ? "Mirando la contabilidad" : "Mirando la tienda"); c.appendChild(x); return; }
       if (fallos.length) c.appendChild(el("div", { class: "nota-cajon error" }, ["No se ha podido leer: " + fallos.join(", ") + ". Puede faltar algo en esta lista. ", U.boton("Reintentar", "mini blanco", () => cargarLista(c), "actualizar")]));
       else if (!items.length) c.appendChild(U.vacio("Todo al día. No hay nada pendiente."));
       S.totalHoy = items.length; A.pintarInsignias();
@@ -101,7 +102,8 @@
     dibujar();
     await Promise.all([
       A.reunirPendientes(despues, fallos).catch(() => { fallos.push("lo pendiente de personal"); return []; }).then(l => { personal = l; dibujar(); }),
-      cuentas ? null : window.PanelContabilidad.pendientesHoy().then(deContabilidad).catch(() => { fallos.push("la contabilidad"); return []; }).then(l => { cuentas = l; dibujar(); })
+      cuentas ? null : window.PanelContabilidad.pendientesHoy().then(deContabilidad).catch(() => { fallos.push("la contabilidad"); return []; }).then(l => { cuentas = l; dibujar(); }),
+      tienda ? null : window.PanelTienda.pendientesHoy().catch(() => { fallos.push("la tienda"); return []; }).then(l => { tienda = l; dibujar(); })
     ]);
   }
 

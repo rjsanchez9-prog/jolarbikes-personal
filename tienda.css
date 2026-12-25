@@ -210,3 +210,12 @@ button { cursor: pointer; }
 .presu-r { margin: 10px 8px 0; }
 .dias .otro-d { flex: none; display: grid; gap: 4px; align-content: center; font-weight: 700; padding: 0 4px; } .dias .otro-d input { height: 34px; border: 1px solid #cfcad9; border-radius: 8px; padding: 0 8px; background: #fff; font: inherit; font-weight: 400; }
 @media (max-width: 480px) { .hacer .b, .resp .b { padding: 0 10px; } .hacer .b { flex: 1 1 auto; } .resp { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .resp .b { white-space: normal; line-height: 1.2; min-width: 0; } }
+
+/* Datos completos del cliente y personas que faltan */
+.dl .ancho { grid-column: 1 / -1; }
+.mas-d { margin-top: 12px; }
+#dlg .mas { margin-top: 10px; } #dlg .mas summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--gris); }
+#dlg .cas { display: flex; gap: 10px; align-items: center; min-height: 44px; margin-top: 12px; } #dlg .cas input { width: 20px; min-height: 20px; margin: 0; flex: none; }
+.nuevo-c { margin-top: 12px; }
+.falta-p { margin: 12px 0 0; padding: 10px 14px; border-left: 4px solid var(--naranja); background: #fff; } .falta-p.grave { border-color: var(--rojo); }
+.dias .falta-d { display: block; color: #9a3d00; font-weight: 700; }

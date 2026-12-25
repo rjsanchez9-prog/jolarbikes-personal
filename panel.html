@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="icon" href="assets/favicon.png?v=2">
   <link rel="stylesheet" href="styles.css?v=13">
-  <link rel="stylesheet" href="panel.css?v=12">
+  <link rel="stylesheet" href="panel.css?v=13">
   <script src="marcas.js?v=4"></script>
 </head>
 <body class="panel">
@@ -106,6 +106,7 @@
         <a href="#ausencias" data-vista="ausencias"><svg class="ico"><use href="#i-ausencias"/></svg><span class="texto">Ausencias</span><span class="insignia vacia" data-insignia="ausencias"></span></a>
         <a href="#documentos" data-vista="documentos"><svg class="ico"><use href="#i-documentos"/></svg><span class="texto">Documentos</span><span class="insignia vacia" data-insignia="documentos"></span></a>
         <a href="#informes" data-vista="informes"><svg class="ico"><use href="#i-informes"/></svg><span class="texto">Informes</span><span class="insignia vacia" data-insignia="informes"></span></a>
+        <a href="#tienda" data-vista="tienda" id="menu-tienda" class="oculto"><svg class="ico"><use href="#i-paquete"/></svg><span class="texto">Tienda</span></a>
         <div class="grupo" id="grupo-conta">
           <a href="#contabilidad" data-vista="contabilidad" class="grupo-cab"><svg class="ico"><use href="#i-contabilidad"/></svg><span class="texto">Contabilidad</span><span class="insignia vacia" data-insignia="contabilidad"></span></a>
           <div class="grupo-sub" id="menu-conta" aria-label="Apartados de contabilidad">
@@ -156,6 +157,7 @@
         <section class="vista" id="v-informes" data-vista="informes" aria-label="Informes"></section>
         <section class="vista" id="v-organizacion" data-vista="organizacion" aria-label="Organización"></section>
         <section class="vista" id="v-contabilidad" data-vista="contabilidad" aria-label="Contabilidad"></section>
+        <section class="vista" id="v-tienda" data-vista="tienda" aria-label="Tienda"></section>
         <section class="vista" id="v-clientes" data-vista="clientes" aria-label="Clientes"></section>
       </main>
     </div>
@@ -183,7 +185,7 @@
 
   <script async src="vendor/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
   <script src="config.js?v=16"></script>
-  <script>if (/[?&]demo=/.test(location.search)) ["panel-demo.js?v=18", "panel-demo-bikephy.js?v=4", "panel-demo-24.js?v=6", "panel-demo-25.js?v=3"].forEach(function (s) { document.write('<script src="' + s + '"><\/script>'); });</script>
+  <script>if (/[?&]demo=/.test(location.search)) ["panel-demo.js?v=18", "panel-demo-bikephy.js?v=4", "panel-demo-24.js?v=6", "panel-demo-25.js?v=3", "tienda-reglas.js?v=8", "tienda-demo.js?v=8", "panel-demo-tienda.js?v=1"].forEach(function (s) { document.write('<script src="' + s + '"><\/script>'); });</script>
   <script src="common.js?v=12"></script>
   <script src="extraccion.js?v=5"></script>
   <script src="panel.js?v=19"></script>
@@ -191,6 +193,7 @@
   <script src="panel-ausencias.js?v=2"></script>
   <script src="panel-nominas.js?v=3"></script>
   <script src="panel-clientes.js?v=7"></script>
-  <script src="panel-hoy.js?v=3"></script>
+  <script src="panel-tienda.js?v=1"></script>
+  <script src="panel-hoy.js?v=4"></script>
 </body>
 </html>

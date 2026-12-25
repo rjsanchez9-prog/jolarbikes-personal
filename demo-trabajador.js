@@ -89,7 +89,7 @@
   function jornada(d) {
     const prox = []; for (let i = 0; i < 7; i++) { const x = dia(sumar(HOY, i)); prox.push({ dia: x.fecha, texto: x.tramosTeoricos, festivo: x.festivo, ausencia: x.ausencia }); }
     const a = aprobadaEn(HOY), ant = mes(mesAnterior);
-    return { sesion: "demo", nombre: "Laura Martín Ruiz", porFirmar: firmado ? [] : [{ token: "demo", titulos: DOCS.map(x => x.titulo) }], hoy: hoyReg.slice(), mes: mes(d.mes || HOY.slice(0, 7)),
+    return { sesion: "demo", nombre: "Laura Martín Ruiz", tienda: true, porFirmar: firmado ? [] : [{ token: "demo", titulos: DOCS.map(x => x.titulo) }], hoy: hoyReg.slice(), mes: mes(d.mes || HOY.slice(0, 7)),
       extras: { horarioHoy: a ? { ausencia: tipoDe(a).nombre } : { texto: HORARIO }, proximos: prox, verSaldo: true, saldoAcumuladoMin: saldoAnual(), saldoPeriodo: "ANUAL", geolocalizacion: "OPCIONAL", intercambios: true, cerrado: false, avisosMovil: false,
         conformidad: { mes: mesAnterior, estado: conforme, trabajadoMin: ant.totalMin, teoricoMin: ant.calendario.reduce((s, x) => s + x.teoricoMin, 0), cubiertoMin: ant.calendario.reduce((s, x) => s + x.cubiertoMin, 0), saldoMin: ant.saldoMin } } };
   }
@@ -117,6 +117,7 @@
   // ---------- Servidor simulado ----------
   const A = {
     miJornada: d => jornada(d),
+    miTienda: () => ({ tocan: 3, urgentes: 1, abiertas: 5, citasHoy: 1 }),
     fichar: d => { const hora = new Date().toISOString(); hoyReg.push({ tipo: d.tipo, hora: hora, origen: "WEB" }); return Object.assign(jornada(d), { hora: hora }); },
     jornadaSalir: () => ({}),
     olvidePin: () => ({ mensaje: "En la demostración no se envían correos. En el portal recibirías un enlace para elegir un PIN nuevo." }),
@@ -176,7 +177,7 @@
     const enlace = (href, texto, actual) => P.el("a", { href: href, text: texto, style: "color:#fff;padding:6px 10px;border-radius:8px;" + (actual ? "background:#5B3DF5;text-decoration:none;font-weight:700" : "text-decoration:underline"), "aria-current": actual ? "page" : null });
     document.body.insertBefore(P.el("nav", { "aria-label": "Demostración", style: "background:#1B1530;color:#fff;font-size:14px;line-height:1.5;padding:8px 12px;text-align:center" }, [
       P.el("div", { text: "Demostración con datos inventados" }),
-      P.el("div", { style: "display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin-top:4px" }, [enlace("firmar.html?demo=1", "Firmar", ES_FIRMAR), enlace("jornada.html?demo=1", "Fichar", !ES_FIRMAR), enlace("panel.html?demo=1", "Administración", false)])
+      P.el("div", { style: "display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin-top:4px" }, [enlace("firmar.html?demo=1", "Firmar", ES_FIRMAR), enlace("jornada.html?demo=1", "Fichar", !ES_FIRMAR), enlace("tienda.html?demo=1", "Tienda", false), enlace("panel.html?demo=1", "Administración", false)])
     ]), document.body.firstChild);
 
     const nota = (antes, texto) => { const x = document.querySelector(antes); if (x) x.parentNode.insertBefore(P.el("div", { class: "aviso-caja info", text: texto }), x); };

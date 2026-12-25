@@ -582,3 +582,9 @@ tr.fila-error td { background: #FFF6F5; }
 .girando .ico { animation: giro 1s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .girando .ico { animation: none; opacity: 0.45; } }
 .poniendose { opacity: 0.5; }
+
+/* Vista «Tienda» */
+.tienda-dias { margin: 10px 0; } .tienda-dias summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
+.tienda-dias ul { list-style: none; margin: 0; padding: 0; } .tienda-dias li { display: grid; grid-template-columns: minmax(0, 11em) 1fr auto; gap: 10px; align-items: center; padding: 5px 0; font-size: 0.86rem; }
+.tienda-dias .barra, .tienda-carga { display: block; height: 8px; border-radius: 4px; background: var(--gris-claro); overflow: hidden; } .tienda-dias .barra i, .tienda-carga i { display: block; height: 100%; background: var(--ok); }
+.tienda-carga { display: inline-block; width: 70px; margin-right: 8px; vertical-align: middle; }

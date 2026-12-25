@@ -5,7 +5,7 @@
   const R = window.TiendaReglas, P = window.Portal, DEMO = /[?&]demo=/.test(location.search);
   const BD = "tienda" + (window.CONFIG.ENTORNO ? "-pruebas" : "") + (window.CONFIG.EMPRESA ? "-" + window.CONFIG.EMPRESA : "");
   const CADUCA = 14 * 86400000, LOTE = 50;
-  let base = R.vacio(), vista = R.vacio(), cola = [], rechazados = [], rev = 0, yo = "", equipo = [], tienda = "", sesion = "", ultima = 0, admin = false;
+  let base = R.vacio(), vista = R.vacio(), cola = [], rechazados = [], rev = 0, yo = "", equipo = [], tienda = "", sesion = "", ultima = 0, admin = false, faltas = [];
   let avisar = function () {}, subiendo = null, fallo = "", temporizador = null, ultimoId = 0, recientes = [], porSubir = {}, apartadas = {}, minis = {}, enteras = {};
 
   const id = p => p + Date.now().toString(36) + (++ultimoId).toString(36) + Array.from(crypto.getRandomValues(new Uint8Array(5)), b => (b % 36).toString(36)).join("");
@@ -31,7 +31,7 @@
   const disco = f => { if (DEMO) return Promise.resolve(); guardado = guardado.then(f).then(() => { sinDisco = false; }).catch(() => { if (!sinDisco) { sinDisco = true; avisar(); } }); return guardado; };
   function guardar(conBase) {
     // Cada cambio pendiente tiene su propia clave (op|…): dos pestañas abiertas no se pisan la cola.
-    const x = { meta: { yo, equipo, tienda, sesion, admin, uso: Date.now() } };
+    const x = { meta: { yo, equipo, tienda, sesion, admin, faltas, uso: Date.now() } };
     if (conBase) x.base = Object.assign({}, base, { rev });
     return disco(() => escribir(x));
   }
@@ -45,7 +45,7 @@
   }
   /** Hace un cambio ahora mismo. Devuelve { error } si las reglas no lo permiten. */
   function hacer(o) {
-    o = Object.assign({ opId: id("o"), por: yo, hecho: new Date().toISOString(), sec: Date.now() * 1000 + (ultimoId % 1000) }, o);
+    o = Object.assign({ opId: id("o"), por: yo, hecho: new Date().toISOString(), sec: Date.now() * 1000 + (ultimoId % 1000) }, o); if (o.op === "olvidar") o.admin = admin;
     if ((o.op === "estado" || o.op === "convertir") && !o.antes && vista.fichas[o.ficha]) o.antes = vista.fichas[o.ficha].estado;
     const r = R.aplicar(vista, o);
     if (r.error) return r;
@@ -70,7 +70,7 @@
       const r = await P.api("tiendaSync", { sesion, desde: rev, ops: lote });
       if (r.reinicio) base = R.vacio();
       ["clientes", "fichas", "movs"].forEach(t => (r.cambios[t] || []).forEach(x => { base[t][x.id] = x; }));
-      if (r.ajustes) base.ajustes = r.ajustes; if (r.plantillas) base.plantillas = r.plantillas; if (r.equipo) equipo = r.equipo;
+      if (r.ajustes) base.ajustes = r.ajustes; if (r.plantillas) base.plantillas = r.plantillas; if (r.equipo) equipo = r.equipo; if (r.faltas) faltas = r.faltas;
       rev = r.rev; ultima = Date.now(); fallo = "";
       const hechos = {}, fuera = []; (r.resultados || []).forEach(x => { hechos[x.opId] = x; });
       lote.forEach(o => { const x = hechos[o.opId]; if (x && x.error) { const m = { op: o, error: x.error, cuando: Date.now() }; rechazados.push(m); disco(() => escribir({ ["mal|" + o.opId]: m })); recientes = recientes.filter(h => h.opId !== o.opId); } });
@@ -127,13 +127,13 @@
   async function salir() { const s = sesion; sesion = ""; base = R.vacio(); vista = R.vacio(); cola = []; rechazados = []; porSubir = {}; apartadas = {}; minis = {}; enteras = {}; rev = 0; yo = ""; if (!DEMO) { await guardado; await vaciar(); if (s) P.api("tiendaSalir", { sesion: s }).catch(() => {}); } }
   async function iniciar(alCambiar) {
     avisar = alCambiar;
-    if (DEMO) { const d = window.TiendaDemo(R); base = d.estado; yo = d.yo; equipo = d.equipo; tienda = d.tienda; sesion = "demo"; vista = copia(base); return; }
+    if (DEMO) { const d = window.TiendaDemo(R); base = d.estado; yo = d.yo; equipo = d.equipo; tienda = d.tienda; faltas = d.faltas || []; admin = true; sesion = "demo"; vista = copia(base); return; }
     try {
       const m = await leer("meta");
       cola = (await todo("op|")).sort((a, b) => a.sec - b.sec); rechazados = await todo("mal|"); (await todo("foto|")).forEach(x => { porSubir[x.id] = 1; minis[x.id] = x.mini; });
       // Tras 14 días sin usarse se borra la copia de los datos, nunca lo que falta por subir.
       if (m && Date.now() - m.uso > CADUCA) { yo = m.yo; await borrar(["base", "meta"]); }
-      else if (m) { yo = m.yo; equipo = m.equipo || []; tienda = m.tienda || ""; sesion = m.sesion || ""; admin = !!m.admin; base = (await leer("base")) || base; rev = base.rev || 0; rehacer(); }
+      else if (m) { yo = m.yo; equipo = m.equipo || []; tienda = m.tienda || ""; sesion = m.sesion || ""; admin = !!m.admin; faltas = m.faltas || []; base = (await leer("base")) || base; rev = base.rev || 0; rehacer(); }
     } catch (e) { sinDisco = true; }
     window.addEventListener("online", () => programar(100));
     document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - ultima > 15000) programar(100); });
@@ -142,10 +142,10 @@
 
   window.TiendaDatos = {
     DEMO, id, iniciar, hacer, entrar, salir, sincronizar, foto, verMinis, verFoto, minis: i => minis[i], sinSubir: i => !!(porSubir[i] || apartadas[i]),
-    get st() { return vista; }, get rev() { return rev; }, get yo() { return yo; }, get equipo() { return equipo; }, get tienda() { return tienda; }, get dentro() { return !!sesion; }, get admin() { return admin; },
+    get st() { return vista; }, get rev() { return rev; }, get yo() { return yo; }, get equipo() { return equipo; }, get tienda() { return tienda; }, get dentro() { return !!sesion; }, get admin() { return admin; }, get faltas() { return faltas; },
     get estado() { return { pendientes: cola.length + Object.keys(porSubir).length + Object.keys(apartadas).length, rechazados, subiendo: !!subiendo, fallo, sinDisco, ultima }; },
     // Personas y dispositivos se tocan con la sesión de administración, no con la de la tienda.
-    gestion: (a, d) => { const s = P.almacen.get("adminSesion", null); return s && s.hasta > Date.now() ? P.api(a, Object.assign({ sesion: s.sesion }, d)) : Promise.reject(new Error("Entra primero en Administración y vuelve a abrir esta ventana.")); },
+    gestion: (a, d) => { if (DEMO) return Promise.reject(new Error("En la demostración no se cambian los accesos.")); const s = P.almacen.get("adminSesion", null); return s && s.hasta > Date.now() ? P.api(a, Object.assign({ sesion: s.sesion }, d)) : Promise.reject(new Error("Entra primero en Administración y vuelve a abrir esta ventana.")); },
     descartar(i) { const m = rechazados.splice(i, 1)[0]; disco(() => borrar(["mal|" + m.op.opId])); avisar(); },
     historial: (f, c) => DEMO ? Promise.resolve({ hist: [] }) : P.api("tiendaFicha", { sesion, ficha: f || "", cliente: c || "" })
   };

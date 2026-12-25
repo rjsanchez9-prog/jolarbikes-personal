@@ -28,6 +28,8 @@
     return clientes.map(c => {
       const k = claves(c), todo = k.join(" "), tels = [c.tel, c.tel2].map(R.telefono);
       if (d.length >= 3 && /^[\d\s+.-]+$/.test(q)) return [tels.some(t => t.includes(d)) ? 5 : 0, c];
+      if (n.includes("@")) return [R.normal(c.mail).includes(n) ? 5 : 0, c];
+      if (/^[xyz]?\d{7,8}-?[a-z]$/.test(n)) return [c.dni === R.documento(q) ? 9 : 0, c];
       if (k.includes(n)) return [9, c];
       if (k.some(x => x.startsWith(n))) return [7, c];
       return [pal.every(p => todo.split(" ").some(w => w.startsWith(p))) ? 5 : pal.every(p => todo.includes(p)) ? 2 : 0, c];
