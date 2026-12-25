@@ -199,7 +199,6 @@ button { cursor: pointer; }
 /* Fotos */
 .fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; } .fotos button { border: 0; background: none; padding: 0; text-align: left; min-width: 0; } .fotos img, .fotos button > .sub { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: grid; place-items: center; background: #e9e5f0; } .fotos small { display: block; color: var(--gris); font-size: .78rem; margin-top: 3px; }
 .fotos [aria-pressed] img { opacity: .55; } .fotos [aria-pressed=true] img { opacity: 1; outline: 3px solid var(--rojo); outline-offset: -3px; }
-.tienda label.foto-n { color: var(--tinta); font-size: .95rem; display: inline-flex; position: relative; overflow: hidden; } .tienda .foto-n input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; } .foto-n:focus-within { outline: 3px solid var(--naranja); outline-offset: 1px; }
 .grande-f { background: #e9e5f0; border-radius: 10px; overflow: hidden; } .grande-f img { display: block; width: 100%; max-height: 62vh; object-fit: contain; }
 .huecos .sigue b { color: var(--gris); font-weight: 600 !important; } .huecos .ocupado { border-left: 4px solid var(--naranja); padding-left: 8px; }
 .demo-f { position: sticky; top: 0; z-index: 21; background: var(--amarillo); color: #1b1530; font-weight: 700; padding: 9px 24px; text-align: center; } .demo-f a { color: inherit; }
@@ -220,3 +219,10 @@ button { cursor: pointer; }
 .falta-p { margin: 12px 0 0; padding: 10px 14px; border-left: 4px solid var(--naranja); background: #fff; } .falta-p.grave { border-color: var(--rojo); }
 .dias .falta-d { display: block; color: #9a3d00; font-weight: 700; }
 .quedan { margin: 0 0 8px; padding-left: 18px; max-height: 180px; overflow: auto; } .quedan li { margin: 4px 0; }
+
+/* Foto del taller: buscar la bici y pulsar «Foto» */
+.tit + .busca { margin-top: 12px; }
+.solo-tactil { display: none !important; } @media (pointer: coarse) { .solo-tactil { display: flex !important; } }
+.para-foto { list-style: none; margin: 14px 0 0; padding: 0; } .para-foto li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; border-top: 1px solid var(--gris-claro); padding: 12px 0; }
+.para-foto .cual { border: 0; background: none; padding: 0; text-align: left; font: inherit; color: inherit; min-width: 0; cursor: pointer; } .para-foto .cual b, .para-foto .cual span, .para-foto .cual small { display: block; } .para-foto .cual span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .para-foto .cual small { color: var(--gris); font-size: .85rem; margin-top: 2px; }
+.para-foto .b { min-height: 52px; min-width: 88px; } .acceso .caja a.b { display: flex; align-items: center; justify-content: center; text-decoration: none; }

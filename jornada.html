@@ -62,7 +62,10 @@
       <div class="tarjeta oculto" id="tienda-caja">
         <h2>Gestor de tareas de la tienda</h2>
         <p class="peq" id="tienda-texto"></p>
-        <a class="btn secundario" id="btn-tienda" href="tienda.html">Abrir el gestor</a>
+        <div class="fila compacta">
+          <a class="btn oculto" id="btn-tienda-foto" href="tienda.html#fotos">Hacer foto del taller</a>
+          <a class="btn secundario" id="btn-tienda" href="tienda.html">Abrir el gestor</a>
+        </div>
       </div>
 
       <div class="tarjeta oculto" id="conf-caja">
@@ -191,9 +194,9 @@
   <footer class="pie"><a href="privacidad.html">Información sobre protección de datos</a></footer>
 
   <script src="config.js?v=16"></script>
-  <script src="demo-trabajador.js?v=3"></script>
+  <script src="demo-trabajador.js?v=4"></script>
   <script src="common.js?v=12"></script>
-  <script src="jornada.js?v=11"></script>
+  <script src="jornada.js?v=12"></script>
   <script>if ("serviceWorker" in navigator && !/[?&]demo=1/.test(location.search)) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>

@@ -93,7 +93,7 @@
     const r = await A.api("adminTiendaEquipo", {}); if (!vigente()) return;
     c.innerHTML = "";
     const otra = () => pintarAccesos(c, vigente).catch(e => P.aviso ? P.aviso(e.message) : alert(e.message));
-    c.appendChild(tarjeta("Personas", [el("p", { class: "peq", text: "Entran con su correo y el mismo PIN con el que fichan, y solo desde los dispositivos de abajo. Los administradores generales entran siempre." }),
+    c.appendChild(tarjeta("Personas", [el("p", { class: "peq", text: "En los dispositivos de abajo entran con su correo y el PIN con el que fichan. En su propio móvil, desde su portal y solo mientras trabajan: con la entrada fichada en la tienda. En pausa o al salir se cierra. Los administradores generales entran siempre." }),
       tablaDe(["Persona", "Acceso", ""], r.personas.map(p => [p.nombre + (p.pin ? "" : " (todavía sin PIN)"), el("td", {}, [U.chip(p.activo ? "Entra" : "No entra", p.activo ? "ok" : "neutro")]), el("td", {}, [U.boton(p.activo ? "Quitar" : "Dar acceso", "mini secundario", b => A.llamar(b, "adminTiendaAcceso", { trabajadorId: p.id, activo: !p.activo }, otra))])]), "No hay nadie dado de alta.")]));
     const nombre = U.entrada("text", "", { placeholder: "Mostrador, móvil del taller…", maxlength: "80" });
     c.appendChild(tarjeta("Dispositivos", [tablaDe(["Dispositivo", "Último uso", ""], r.dispositivos.map(x => [x.nombre, x.uso ? P.fechaCorta(x.uso) : "Sin usar", el("td", {}, [U.boton("Quitar", "mini secundario", b => { if (confirm("«" + x.nombre + "» dejará de poder entrar en la tienda. ¿Lo quitas?")) A.llamar(b, "adminTiendaQuitarDispositivo", { id: x.id }, otra); })])]), "Todavía no hay ninguno. Hasta que autorices uno, solo entran los administradores."),

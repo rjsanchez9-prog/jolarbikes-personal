@@ -5,7 +5,7 @@
   const esc = s => String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const ico = n => `<svg class="ico" aria-hidden="true"><use href="#t-${n}"/></svg>`;
   const hoy = () => R.dia(new Date()), plural = (n, a, b) => n + " " + (n === 1 ? a : b);
-  const S = { tab: "hoy", filtro: "todo", ficha: "", cliente: "", q: "", cq: "", cambios: {}, viejas: {}, dia: "", nota: {} };
+  const S = { tab: "hoy", filtro: "todo", ficha: "", cliente: "", q: "", cq: "", fq: "", cambios: {}, viejas: {}, dia: "", nota: {} };
   const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
   const mia = f => { const q = R.quienes(f, D.st); return !!q.length && q.includes(D.yo); };
   const EN_TALLER = ["ENTRADA", "EN_MARCHA", "ESPERA_PIEZA"];
@@ -488,10 +488,23 @@
   // ---------- Fotos ----------
   const visibles = f => (f.fotos || []).filter(x => !x.oculta), pideMinis = {};
   function fotosHtml(f, an) {
-    if (!["TALLER", "GARANTIA", "ENVIO"].includes(f.tipo)) return ""; const l = visibles(f);
+    if (f.tipo === "A_FAVOR") return ""; const l = visibles(f), bici = ["TALLER", "GARANTIA", "ENVIO"].includes(f.tipo);
     if (l.some(x => !D.minis(x.id)) && !(pideMinis[f.id] > Date.now() - 20000)) { pideMinis[f.id] = Date.now(); D.verMinis(f).then(() => { if (S.ficha === f.id) pintaSiQuieto(); }).catch(() => {}); }
-    return `<div class="sec"><h2>Fotos</h2>${l.length ? `<div class="fotos">${l.map(x => `<button type="button" data-foto="${esc(x.id)}" aria-label="Foto: ${esc(x.nota || "sin nota")}, ${fecha(x.fecha, 1)}">${D.minis(x.id) ? `<img src="${esc(D.minis(x.id))}" alt="">` : `<span class="sub">Cargando</span>`}<small>${esc(x.nota || fecha(x.fecha))}${D.sinSubir(x.id) ? " · sin subir" : ""}</small></button>`).join("")}</div>` : `<p class="sub">Haz fotos de cómo llega y de lo que se va haciendo. Se quedan en el historial de la bici.</p>`}
-      ${an ? "" : `<div class="linea"><label class="b s foto-n" tabindex="0" role="button">Hacer o elegir fotos<input type="file" accept="image/*" multiple data-fotos></label>${l.length && f.cliente ? `<button type="button" class="b s" data-a="mandaFotos">Mandárselas al cliente</button>` : ""}</div>`}</div>`;
+    return `<div class="sec"><h2>Fotos</h2>${l.length ? `<div class="fotos">${l.map(x => `<button type="button" data-foto="${esc(x.id)}" aria-label="Foto: ${esc(x.nota || "sin nota")}, ${fecha(x.fecha, 1)}">${D.minis(x.id) ? `<img src="${esc(D.minis(x.id))}" alt="">` : `<span class="sub">Cargando</span>`}<small>${esc(x.nota || fecha(x.fecha))}${D.sinSubir(x.id) ? " · sin subir" : ""}</small></button>`).join("")}</div>` : `<p class="sub">${bici ? "Haz fotos de cómo llega y de lo que se va haciendo. Se quedan en el historial de la bici." : "Todavía no tiene fotos."}</p>`}
+      ${an ? "" : `<div class="linea">${tactil() ? `<button type="button" class="b s" data-camara="${esc(f.id)}">Hacer foto</button><button type="button" class="b s" data-galeria="${esc(f.id)}">Elegir de la galería</button>` : `<button type="button" class="b s" data-galeria="${esc(f.id)}">Añadir fotos</button>`}${l.length && f.cliente ? `<button type="button" class="b s" data-a="mandaFotos">Mandárselas al cliente</button>` : ""}</div>`}</div>`;
+  }
+  const tactil = () => { try { return matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } };
+  /** El selector vive fuera de la lista: así la foto no se pierde si la pantalla se repinta mientras la cámara está abierta. */
+  function pideFoto(id, camara) {
+    const f = D.st.fichas[id], v = $("#saca"); if (!f) return; if (v) v.remove(); const i = document.createElement("input"); i.type = "file"; i.id = "saca"; i.accept = "image/*"; i.hidden = true; if (camara) i.setAttribute("capture", "environment"); else i.multiple = true;
+    i.onchange = () => { const l = [...i.files]; i.remove(); if (!l.length) return; guardaFotos(f, l); };
+    document.body.append(i); i.click();
+  }
+  /** Lista para hacer la foto en dos toques: se busca la bici y se pulsa «Foto». Primero lo que está en marcha y lo de cada uno. */
+  function pintaFotos() {
+    const q = S.fq.trim(), limpia = x => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), pal = limpia(q).split(/\s+/).filter(Boolean), orden = f => (f.tipo === "TAREA" ? 8 : { EN_MARCHA: 0, ENTRADA: 1, LISTA: 2, ESPERA_PIEZA: 3 }[f.estado] || 4) + (mia(f) ? 0 : .5);
+    const l = Object.values(D.st.fichas).filter(f => ["TALLER", "GARANTIA", "ENVIO", "TAREA"].includes(f.tipo) && !R.cerrada(f) && (f.estado !== "CITA" || q || f.fecha === hoy())).filter(f => { if (!pal.length) return true; const c = cli(f.cliente) || {}, t = limpia([c.n, c.ap, c.tel, f.clienteTexto, f.bici, f.texto].join(" ")); return pal.every(p => t.includes(p)); }).sort((a, b) => orden(a) - orden(b) || String(b.act || b.fecha || "").localeCompare(String(a.act || a.fecha || "")));
+    $("#resto").innerHTML = l.length ? `<ul class="para-foto">${l.slice(0, 60).map(f => { const n = visibles(f).length; return `<li><button type="button" class="cual" data-f="${esc(f.id)}"><b>${esc(f.bici || f.texto)}</b><span>${[nomT(cli(f.cliente)) || f.clienteTexto || "", f.bici ? f.texto : ""].filter(Boolean).map(esc).join(" · ")}</span><small>${esc(R.nombrePaso(f.tipo, f.estado))}${n ? " · " + plural(n, "foto", "fotos") : ""}</small></button><button type="button" class="b" data-${tactil() ? "camara" : "galeria"}="${esc(f.id)}" aria-label="Foto de ${esc(f.bici || f.texto)}">Foto</button></li>`; }).join("")}</ul>` : `<p class="sub" style="margin:18px 0">${q ? "Nada con ese nombre entre lo que está abierto." : "No hay ninguna reparación ni tarea abierta."}</p>`;
   }
   const cargaImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("Esa foto no se puede abrir.")); i.src = src; });
   /** Reduce la foto antes de guardarla: pesa menos y se quedan fuera los datos del móvil, como la ubicación. */
@@ -499,7 +512,8 @@
   async function guardaFotos(f, archivos) {
     let bien = 0; const nota = { CITA: "Antes de venir", ENTRADA: "Al llegar", LISTA: "Terminada", ENTREGADA: "Al entregar" }[f.estado] || "Durante el trabajo";
     for (const a of archivos) { const u = URL.createObjectURL(a); try { const i = await cargaImg(u), g = encoge(i, 1600, .8).split(",")[1] || "", m = encoge(i, 240, .6); if (!g.startsWith("/9j/") || g.length > 3900000 || m.length > 45000) throw new Error("Esa foto no se ha podido preparar. Hazla otra vez."); const x = D.foto(f.id, nota, g, m); if (x.error) { di(x.error); break; } bien++; } catch (e) { di(e.message); } finally { URL.revokeObjectURL(u); } }
-    if (bien) di(bien === 1 ? "Foto guardada" : bien + " fotos guardadas"); pintaPanel();
+    if (!D.dentro) { if (bien) { acceso(D.estado.fallo); di("Guardada en este móvil. Sube al volver a entrar."); } return; }
+    if (bien) di(bien === 1 ? "Foto guardada" : bien + " fotos guardadas"); if (S.tab === "fotos" && !S.ficha) pintaFotos(); else pintaPanel();
   }
   function verFoto(f, id) {
     const x = (f.fotos || []).find(y => y.id === id); if (!x) return;
@@ -670,7 +684,7 @@
       if (r === "equipo") { setTimeout(equipo, 0); return; }
       if (r === "web") { setTimeout(conectaWeb, 0); return; }
       if (r === "tarifa") { setTimeout(editaTarifa, 0); return; }
-      if (r === "salir") { if (D.estado.pendientes && !confirm("Hay " + plural(D.estado.pendientes, "cambio", "cambios") + " sin subir y se perderían. ¿Salir de todos modos?")) return false; P.almacen.set("tiendaSalio", 1); D.salir().then(() => location.reload()); return; }
+      if (r === "salir") { if (D.estado.pendientes && !confirm("Hay " + plural(D.estado.pendientes, "cambio", "cambios") + " sin subir y se perderían. ¿Salir de todos modos?")) return false; P.almacen.set("tiendaSalio", 1); P.almacen.set("tiendaSinSubir", 0); D.salir().then(() => location.reload()); return; }
       if (!guarda(d)) return false; di("Ajustes guardados");
     });
   }
@@ -723,11 +737,11 @@
 
   // ---------- Pintar ----------
   function abre(id) { location.hash = "#f/" + id; }
-  function pintaLista() { if (S.tab === "hoy") pintaHoy(); else if (S.tab === "agenda") pintaAgenda(); else pintaClientes(); }
+  function pintaLista() { if (S.tab === "hoy") pintaHoy(); else if (S.tab === "agenda") pintaAgenda(); else if (S.tab === "fotos") pintaFotos(); else pintaClientes(); }
   function marco() {
     if ($("#lista").dataset.tab === S.tab) return; $("#lista").dataset.tab = S.tab;
     const apuntar = `<button type="button" class="b grande" data-a="nuevo">Apuntar</button>`;
-    $("#lista").innerHTML = S.tab === "hoy" ? `${apuntar}${S.linea ? `<form class="escribe" id="alta"><input class="frase" id="frase" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Lolo debe 45 cubiertas" aria-label="Escribe quién, qué y cuánto" value="${esc(S.q)}"><button class="b s">Guardar</button></form><div id="entendido" hidden></div>` : ""}<div id="resto"></div>` : S.tab === "agenda" ? `<h1 class="tit">Agenda del taller</h1><div id="resto"></div>` : `<div class="busca">${ico("buscar")}<input type="search" id="cq" autocomplete="off" placeholder="Nombre, apodo, teléfono, correo o DNI" aria-label="Buscar cliente" value="${esc(S.cq)}"></div><button type="button" class="b s nuevo-c" data-a="nuevoCli">Cliente nuevo</button><div id="resto"></div>`;
+    $("#lista").innerHTML = S.tab === "hoy" ? `${apuntar}${S.linea ? `<form class="escribe" id="alta"><input class="frase" id="frase" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Lolo debe 45 cubiertas" aria-label="Escribe quién, qué y cuánto" value="${esc(S.q)}"><button class="b s">Guardar</button></form><div id="entendido" hidden></div>` : ""}<div id="resto"></div>` : S.tab === "agenda" ? `<h1 class="tit">Agenda del taller</h1><div id="resto"></div>` : S.tab === "fotos" ? `<h1 class="tit">Foto del taller</h1><div class="busca">${ico("buscar")}<input type="search" id="fq" autocomplete="off" placeholder="Bici, cliente o avería" aria-label="Buscar la reparación" value="${esc(S.fq)}"></div><div id="resto"></div>${D.movil ? `<p style="margin-top:22px"><a class="enl" href="jornada.html${consulta()}">Volver a mi portal</a></p>` : ""}` : `<div class="busca">${ico("buscar")}<input type="search" id="cq" autocomplete="off" placeholder="Nombre, apodo, teléfono, correo o DNI" aria-label="Buscar cliente" value="${esc(S.cq)}"></div><button type="button" class="b s nuevo-c" data-a="nuevoCli">Cliente nuevo</button><div id="resto"></div>`;
     pintaEntendido();
   }
   function pintaTodo() {
@@ -744,7 +758,7 @@
   function pintaSiQuieto() { if (escribiendo()) { pendiente = true; pintaLista(); return; } pendiente = false; pintaTodo(); }
   function ruta() {
     const [a, b] = location.hash.slice(1).split("/"); S.ficha = S.cliente = "";
-    if (a === "f" && D.st.fichas[b]) S.ficha = b; else if (a === "c" && cli(b)) S.cliente = cli(b).id; else S.tab = a === "clientes" || a === "agenda" ? a : "hoy";
+    if (a === "f" && D.st.fichas[b]) S.ficha = b; else if (a === "c" && cli(b)) S.cliente = cli(b).id; else S.tab = a === "clientes" || a === "agenda" || a === "fotos" ? a : "hoy";
     if (a === "c" && !$("#lista").dataset.tab) S.tab = "clientes";
     pintaTodo();
   }
@@ -758,7 +772,7 @@
     if (d.hacer) hacer(d.hacer); else if (d.f) abre(d.f); else if (d.c) location.hash = "#c/" + d.c; else if (d.fil) { S.filtro = d.fil; pintaLista(); }
     else if (d.paso) { const f = f0(); if (f && f.estado !== d.paso) mover(f, d.paso); }
     else if (d.seguir) sigue(f0(), d.seguir);
-    else if (d.foto) verFoto(f0(), d.foto);
+    else if (d.foto) verFoto(f0(), d.foto); else if (d.camara) pideFoto(d.camara, true); else if (d.galeria) pideFoto(d.galeria);
     else if (d.anulamov) { const m = D.st.movs[d.anulamov], md = R.MEDIOS.find(x => x[0] === m.medio); dialogo(`<h2>¿Quitar ${m.cent < 0 ? "esta devolución" : "este cobro"} de ${R.euros(Math.abs(m.cent))}?</h2><p class="sub">${md ? esc(md[1]) + ", " : ""}${fecha(m.fecha, 1)}. Solo se quita lo apuntado, no se devuelve dinero. Queda tachado en la ficha.</p><div class="pie"><button type="button" class="b t" data-r="no">Cancelar</button><button type="button" class="b" data-r="si">Quitar</button></div>`, () => { if (haz({ op: "anularMov", id: D.id("m"), mov: m.id })) di("Quitado"); }); }
     else if (d.elige) { if (d.elige === "sin") Object.assign(S.cambios, { sin: true, cliNuevo: false, cliente: "" }); else if (d.elige === "nuevo") Object.assign(S.cambios, { cliNuevo: true, cliente: "", nuevo: entendido().nuevo }); else Object.assign(S.cambios, { cliente: d.elige, cliNuevo: false }); pintaEntendido(); $("#frase").focus(); }
     else if (d.e === "sinCliente") { S.cambios = Object.assign({}, S.cambios, { cliente: "", cliNuevo: false, sin: true }); pintaEntendido(); }
@@ -769,7 +783,7 @@
   document.addEventListener("input", e => {
     const t = e.target;
     if (t.name === "x" && S.ficha && t.closest("[data-nota]")) { S.nota[S.ficha] = t.value; return; }
-    if (t.id === "frase") { S.q = t.value; if (!S.q.trim()) S.cambios = {}; pintaEntendido(); } else if (t.id === "cq") { S.cq = t.value; pintaClientes(); }
+    if (t.id === "frase") { S.q = t.value; if (!S.q.trim()) S.cambios = {}; pintaEntendido(); } else if (t.id === "cq") { S.cq = t.value; pintaClientes(); } else if (t.id === "fq") { S.fq = t.value; pintaFotos(); }
   });
   document.addEventListener("toggle", e => { if (e.target.id === "luego") S.luego = e.target.open; }, true);
   document.addEventListener("change", e => {
@@ -778,7 +792,6 @@
     if (d.otrodia !== undefined) { if (t.value >= hoy()) { S.dia = t.value; pintaAgenda(); } return; }
     if (d.tiempo !== undefined) { const f = f0(), v = Math.round(+t.value); if (!haz({ op: "campos", ficha: f.id, campos: { minutos: v }, antes: { minutos: f.minutos } })) t.value = f.minutos; return; }
     if (d.hecho) { const f = f0(), x = f.trabajos.find(y => y.k === d.hecho); t.blur(); if (haz({ op: "hecho", ficha: f.id, k: d.hecho, quitar: !t.checked }) && t.checked) di("Hecho: " + (x ? x.n : "")); return; }
-    if (d.fotos !== undefined) { const l = [...t.files]; t.value = ""; if (l.length) guardaFotos(f0(), l); return; }
     if (d.e) { const v = d.e === "importe" ? cent(t.value) : t.value; if (v === null) { S.cambios.importeMal = true; return di("El importe no se entiende. Escríbelo como 45 o 45,50."); } delete S.cambios.importeMal; S.cambios[d.e] = v; if (d.e === "tipo") S.cambios.estado = R.TIPOS[v].inicio; pintaEntendido(); }
     else if (d.campo) {
       const f = f0(); if (!f) return; let v = t.value; if (d.campo === "importe") { if (!v.trim()) { t.value = enCaja(f.importe); return; } v = cent(v); if (v === null) { t.value = enCaja(f.importe); return di("El importe no se entiende. Escríbelo como 45 o 45,50."); } }
@@ -793,7 +806,6 @@
     else if (t.hasAttribute("data-nota") && i.value.trim()) { const v = i.value; i.value = ""; delete S.nota[S.ficha]; i.blur(); haz({ op: "nota", ficha: S.ficha, texto: v }); }
   });
   document.addEventListener("keydown", e => {
-    const foco = e.target; if ((e.key === "Enter" || e.key === " ") && foco.classList && foco.classList.contains("foto-n")) { e.preventDefault(); foco.querySelector("input").click(); return; }
     if ($("#dlg").open) return; const a = document.activeElement, enCampo = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName);
     if (e.key === "Escape") { if (a && a.id === "frase" && S.q) { S.q = ""; S.cambios = {}; a.value = ""; pintaEntendido(); } else if (S.ficha || S.cliente) ACC.cerrar(); }
     else if (e.key === "/" && !enCampo) { e.preventDefault(); location.hash = "#" + S.tab; const q = $("#frase") || $("#cq"); if (q) q.focus(); }
@@ -803,12 +815,21 @@
   // ---------- Arranque ----------
   function acceso(msg) {
     $("#app").hidden = true; const z = $("#acceso"); z.hidden = false;
-    z.innerHTML = `<form id="entra"><img src="assets/logo-claro.svg?v=1" alt="Zuuma"><h1>Tienda</h1><p class="sub">Entra con el correo y el PIN con los que fichas.</p><label>Correo<input name="email" type="email" required autocomplete="username" value="${esc(P.almacen.get("tiendaEmail", ""))}"></label><label>PIN<input name="pin" type="password" inputmode="numeric" maxlength="4" required autocomplete="off"></label><button class="b">Entrar</button>${(P.almacen.get("adminSesion", null) || {}).hasta > Date.now() ? `<button type="button" class="b s" id="entraAdm">Entrar como administración</button>` : ""}${msg ? `<p class="err">${esc(msg)}</p>` : ""}</form>`;
-    if ($("#entraAdm")) $("#entraAdm").onclick = async () => { try { await D.entrar({ sesionAdmin: P.almacen.get("adminSesion", {}).sesion }); P.almacen.del("tiendaSalio"); dentro(); } catch (x) { acceso(x.message); } };
+    // Lo que había en pantalla se quita: puede ser el móvil de una persona que ya no está trabajando.
+    if (D.movil) { if ($("#dlg").open) $("#dlg").close(); $("#dlg").innerHTML = $("#lista").innerHTML = $("#panel").innerHTML = ""; delete $("#lista").dataset.tab; $("#guia").hidden = true; document.body.classList.remove("con-panel"); }
+    const adm = (P.almacen.get("adminSesion", null) || {}).hasta > Date.now() ? `<button type="button" class="b s" id="entraAdm">Entrar como administración</button>` : "", porAdm = () => { if ($("#entraAdm")) $("#entraAdm").onclick = async () => { try { await D.entrar({ sesionAdmin: P.almacen.get("adminSesion", {}).sesion }); P.almacen.del("tiendaSalio"); dentro(); } catch (x) { acceso(x.message); } }; };
+    if (!P.almacen.get("tiendaDispositivo", "")) {
+      const n = D.estado.pendientes;
+      z.innerHTML = `<div class="caja"><img src="assets/logo-claro.svg?v=1" alt="Zuuma"><h1>Tienda</h1>${msg ? `<p class="err">${esc(msg)}</p>` : ""}<p class="sub">En tu móvil se abre desde tu portal, con la entrada fichada en la tienda.</p>${n ? `<p class="sub">${n === 1 ? "Queda una foto o un cambio por subir. Se sube" : `Quedan ${n} fotos o cambios por subir. Se suben`} al volver a entrar.</p>` : ""}<a class="b" href="jornada.html${consulta()}">Ir a mi portal</a>${adm}<p class="sub" style="margin-top:22px">¿Es un ordenador de la tienda? Pide a administración el enlace para activarlo.</p></div>`;
+      return porAdm();
+    }
+    z.innerHTML = `<form id="entra"><img src="assets/logo-claro.svg?v=1" alt="Zuuma"><h1>Tienda</h1><p class="sub">Entra con el correo y el PIN con los que fichas.</p><label>Correo<input name="email" type="email" required autocomplete="username" value="${esc(P.almacen.get("tiendaEmail", ""))}"></label><label>PIN<input name="pin" type="password" inputmode="numeric" maxlength="4" required autocomplete="off"></label><button class="b">Entrar</button>${adm}${msg ? `<p class="err">${esc(msg)}</p>` : ""}</form>`;
+    porAdm();
     $("#entra").onsubmit = async e => { e.preventDefault(); e.stopPropagation(); const f = e.target, em = f.elements.email.value.trim(), b = f.querySelector("button"); b.disabled = true; b.textContent = "Entrando…"; try { await D.entrar({ dispositivo: P.almacen.get("tiendaDispositivo", ""), email: em, pin: f.elements.pin.value }); P.almacen.set("tiendaEmail", em); P.almacen.del("tiendaSalio"); dentro(); } catch (x) { acceso(x.message); } };
   }
-  function dentro() { $("#acceso").hidden = true; $("#app").hidden = false; S.linea = !!P.almacen.get("tiendaLinea", false); ruta(); if (!P.almacen.get("tiendaGuia", 0) && !S.ficha && !S.cliente) guia(0); }
-  function alCambiar(aviso) { porCli = null; if (typeof aviso === "string") di(aviso); if (!D.dentro) { if (!$("#app").hidden) acceso(D.estado.fallo || "Vuelve a entrar para seguir. Lo que no se había subido sigue guardado."); return; } if (!$("#app").hidden) pintaSiQuieto(); }
+  function dentro() { espera = false; $("#acceso").hidden = true; $("#app").hidden = false; S.linea = !!P.almacen.get("tiendaLinea", false); ruta(); if (!P.almacen.get("tiendaGuia", 0) && !S.ficha && !S.cliente && S.tab !== "fotos") guia(0); }
+  let espera = false; // la tienda se quedó en la entrada por falta de conexión: se abre sola en cuanto llegan los datos
+  function alCambiar(aviso) { porCli = null; P.almacen.set("tiendaSinSubir", D.movil ? D.estado.pendientes : 0); if (typeof aviso === "string") di(aviso); if (!D.dentro) { if (!$("#app").hidden) espera = true, acceso(D.estado.fallo || "Vuelve a entrar para seguir. Lo que no se había subido sigue guardado."); return; } if (!$("#app").hidden) pintaSiQuieto(); else if (espera && D.movil && D.estado.ultima) dentro(); }
   window.addEventListener("hashchange", ruta);
   (async function () {
     const m = /^#activar=([\w-]{20,80})$/.exec(location.hash); if (m) { P.almacen.set("tiendaDispositivo", m[1]); history.replaceState(null, "", location.pathname + location.search); }
@@ -817,11 +838,18 @@
     const dePanel = /[?&]panel=1/.test(location.search), s0 = P.almacen.get("adminSesion", null); if (dePanel) { const q = new URLSearchParams(location.search); q.delete("panel"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
     if (dePanel && !D.dentro && s0 && s0.hasta > Date.now()) P.almacen.del("tiendaSalio");
     if (dePanel && D.dentro && !D.admin && s0 && s0.hasta > Date.now()) { try { await D.entrar({ sesionAdmin: s0.sesion }); } catch (e) {} }
-    if (D.dentro) return dentro();
+    // Desde «Mi portal», en el móvil de cada uno: vale la sesión con la que ficha, mientras esté trabajando.
+    const paso = /[?&]turno=1/.test(location.search) ? P.pasoFichar.hay() : null; if (/[?&]turno=1/.test(location.search)) { const q = new URLSearchParams(location.search); q.delete("turno"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
+    if (D.dentro && !D.movil) return dentro();
     $("#acceso").hidden = false; $("#acceso").innerHTML = `<p class="sub" role="status">Abriendo la tienda…</p>`;
     const s = P.almacen.get("adminSesion", null);
     if (s && s.hasta > Date.now() && !P.almacen.get("tiendaSalio", 0)) { try { await D.entrar({ sesionAdmin: s.sesion }); return dentro(); } catch (e) {} }
-    acceso("");
+    let msg = "";
+    if (paso && !P.almacen.get("tiendaDispositivo", "")) { try { await D.entrar({ sesionJornada: paso.sesion }); } catch (e) { msg = e.message; } }
+    else if (D.dentro) await D.sincronizar();
+    // En el móvil no hay copia guardada: hasta que no llegan los datos no hay nada que enseñar.
+    if (D.dentro && D.movil && D.estado.ultima) return dentro();
+    espera = true; acceso(msg || (D.movil && D.estado.fallo) || "");
   })();
   // La demostración se distingue siempre a la vista: lo que se hace aquí no llega a la tienda.
   if (D.DEMO) document.addEventListener("DOMContentLoaded", () => {

@@ -86,10 +86,11 @@
     return { calendario: cal, dias: cal.filter(d => d.registros), totalMin: suma(d => d.trabajadoMin), teoricoMin: suma(d => d.computa ? d.teoricoMin - d.cubiertoMin : 0), saldoMin: suma(d => d.saldoMin) };
   }
   function saldoAnual() { let s = 0; for (let k = ANIO + "-01-01"; k < HOY; k = sumar(k, 1)) s += dia(k).saldoMin; return s; }
+  function turno() { const u = (hoyReg[hoyReg.length - 1] || {}).tipo; return u === "ENTRADA" || u === "REANUDAR" ? { abierta: true, motivo: "" } : { abierta: false, motivo: u === "PAUSA" ? "Estás en pausa. El acceso a la tienda desde el móvil vuelve al fichar el fin de la pausa." : "Ficha la entrada para tener acceso a la tienda desde el móvil." }; }
   function jornada(d) {
     const prox = []; for (let i = 0; i < 7; i++) { const x = dia(sumar(HOY, i)); prox.push({ dia: x.fecha, texto: x.tramosTeoricos, festivo: x.festivo, ausencia: x.ausencia }); }
     const a = aprobadaEn(HOY), ant = mes(mesAnterior);
-    return { sesion: "demo", nombre: "Laura Martín Ruiz", tienda: true, porFirmar: firmado ? [] : [{ token: "demo", titulos: DOCS.map(x => x.titulo) }], hoy: hoyReg.slice(), mes: mes(d.mes || HOY.slice(0, 7)),
+    return { sesion: "demo", nombre: "Laura Martín Ruiz", tienda: true, tiendaMovil: turno(), porFirmar: firmado ? [] : [{ token: "demo", titulos: DOCS.map(x => x.titulo) }], hoy: hoyReg.slice(), mes: mes(d.mes || HOY.slice(0, 7)),
       extras: { horarioHoy: a ? { ausencia: tipoDe(a).nombre } : { texto: HORARIO }, proximos: prox, verSaldo: true, saldoAcumuladoMin: saldoAnual(), saldoPeriodo: "ANUAL", geolocalizacion: "OPCIONAL", intercambios: true, cerrado: false, avisosMovil: false,
         conformidad: { mes: mesAnterior, estado: conforme, trabajadoMin: ant.totalMin, teoricoMin: ant.calendario.reduce((s, x) => s + x.teoricoMin, 0), cubiertoMin: ant.calendario.reduce((s, x) => s + x.cubiertoMin, 0), saldoMin: ant.saldoMin } } };
   }
