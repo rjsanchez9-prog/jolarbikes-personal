@@ -1109,15 +1109,17 @@ var TiendaReglas = (function () {
 
   // ---------- Lo que mira administración ----------
   /** Resumen de la tienda para el panel de administración. mes: «2026-12». */
+  /** Los últimos n meses, el de hoy al final: [['2026-07', 0], ...]. */
+  function ultimosMeses(k, n) { var a = Number(k.slice(0, 4)), m = Number(k.slice(5, 7)), l = []; while (n-- > 0) { l.unshift([a + '-' + (m < 10 ? '0' : '') + m, 0]); if (--m < 1) { m = 12; a--; } } return l; }
   function resumenAdmin(st, hoy, mes) {
     var k = dia(hoy), aj = ajustesDe(st), l = Object.keys(st.fichas).map(function (id) { return st.fichas[id]; }), quien = function (f) { var c = st.clientes[f.cliente]; return (c && (c.n || c.ap)) || f.clienteTexto || ''; };
     var caja = function () { return { total: 0, n: 0, medios: {} }; }, suma = function (c, m) { c.total += m.cent; c.n++; var x = m.medio || 'OTRO'; c.medios[x] = (c.medios[x] || 0) + m.cent; };
     mes = /^\d{4}-\d{2}$/.test(mes || '') ? mes : k.slice(0, 7);
-    var r = { hoy: k, mes: mes, cobradoHoy: caja(), cobradoMes: caja(), dias: {}, porCobrar: { total: 0, vencido: 0, lista: [] }, aFavor: { total: 0, n: 0 }, perdido: { total: 0, n: 0 }, revisar: [], urgentes: { n: 0, lista: [] }, personas: [], sinDueno: 0, taller: { bicis: 0, listas: 0, citasHoy: 0, pasos: [], quien: repartoDe(st).taller, recepcion: repartoDe(st).recepcion }, carga: [], presus: resumenPresus(st, k, 90) };
+    var r = { hoy: k, mes: mes, cobradoHoy: caja(), cobradoMes: caja(), dias: {}, meses: ultimosMeses(k, 8), porCobrar: { total: 0, vencido: 0, lista: [] }, aFavor: { total: 0, n: 0 }, perdido: { total: 0, n: 0 }, revisar: [], urgentes: { n: 0, lista: [] }, personas: [], sinDueno: 0, taller: { bicis: 0, listas: 0, citasHoy: 0, pasos: [], quien: repartoDe(st).taller, recepcion: repartoDe(st).recepcion }, carga: [], presus: resumenPresus(st, k, 90) };
     Object.keys(st.movs).forEach(function (id) {
       // Gastar un saldo a favor no es dinero que entre: se cuenta igual que en la pantalla de la tienda.
       var m = st.movs[id], f = st.fichas[m.ficha], d = dia(m.fecha); if ((f && f.tipo === 'A_FAVOR') || m.medio === 'SALDO' || m.anulado || m.anula) return; // lo quitado nunca se cobró
-      if (d === k) suma(r.cobradoHoy, m); if (d.slice(0, 7) === mes) { suma(r.cobradoMes, m); r.dias[d] = (r.dias[d] || 0) + m.cent; }
+      if (d === k) suma(r.cobradoHoy, m); r.meses.forEach(function (x) { if (x[0] === d.slice(0, 7)) x[1] += m.cent; }); if (d.slice(0, 7) === mes) { suma(r.cobradoMes, m); r.dias[d] = (r.dias[d] || 0) + m.cent; }
     });
     var pers = {}, pasos = {}, deEl = function (n) { return pers[n] = pers[n] || { nombre: n, abiertas: 0, tocan: 0, urgentes: 0 }; };
     l.forEach(function (f) {

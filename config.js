@@ -17,7 +17,7 @@ window.CONFIG = {
   API_URL_PRUEBAS: "https://script.google.com/macros/s/AKfycbyF2rN-DXuZdQTYi_0ITGe57nQmAWoyCKo66YPlmtkP_F3rKQsR8aNNrn42UyWLG892hg/exec",
 
   // Versión de la web (se muestra en el pie y en las evidencias).
-  VERSION: "2.15.4"
+  VERSION: "2.15.5"
 };
 
 // Empresa: una misma instalación puede servir a varias empresas. Se indica con ?empresa=codigo

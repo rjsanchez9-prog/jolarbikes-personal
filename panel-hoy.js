@@ -25,6 +25,7 @@
       D.tiene("FICHAJE") ? U.boton("Añadir fichaje", "blanco medio", () => A.acciones.abrirFichajeManual(null, refrescar), "reloj-mas") : null,
       D.tiene("AUSENCIAS") ? U.boton("Registrar ausencia", "blanco medio", () => A.acciones.abrirAusenciaNueva(null, refrescar), "ausencias") : null,
       conta() ? U.boton("Nueva factura", "blanco medio", () => A.ir("contabilidad", "recibidas/nueva"), "factura") : null].filter(Boolean)));
+    if (window.PanelNuevo && conTienda()) window.PanelNuevo.resumenHoy(cont, recargando);
     const quien = el("section", { class: "tarjeta hoy-quien", "aria-label": "Quién está" }), lista = el("section", { class: "tarjeta", "aria-label": "Pendiente" });
     if (D.tiene("FICHAJE") || D.tiene("AUSENCIAS")) { cont.appendChild(quien); pintarQuien(quien); }
     cont.appendChild(lista);

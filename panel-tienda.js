@@ -60,6 +60,7 @@
       kpi(eur(r.porCobrar.total), "Os deben", r.porCobrar.vencido ? eur(r.porCobrar.vencido) + " con retraso" : "Nada con retraso", r.porCobrar.vencido ? "var(--error)" : "var(--gris)"),
       kpi(String(r.urgentes.n), "Asuntos atrasados", r.urgentes.n ? "Lista más abajo" : "Todo al día", r.urgentes.n ? "var(--error)" : "var(--gris)"),
       kpi(String(r.taller.bicis), "Bicis en el taller", plural(r.taller.listas, "lista para recoger", "listas para recoger"), "var(--gris)")]));
+    if (window.PanelNuevo) window.PanelNuevo.graficas(c, r);
     if ((r.sinTaller || []).length) c.appendChild(el("div", { class: "nota-cajon error" }, ["Sin nadie en el taller y con la agenda abierta: " + lista(r.sinTaller.map(F.diaLargo)) + ". ", enlace("Abrir la agenda", "agenda")]));
 
     c.appendChild(tarjeta("Atrasado", [tablaDe(["De quién", "Qué", "Por qué", "Quién lo lleva", ""], r.urgentes.lista.map(x => [x.quien || "Sin cliente", x.que, x.motivo, x.lleva || "Nadie", el("td", {}, [enlace("Abrir", "f/" + x.ficha)])]), "Nada atrasado.")]));
@@ -105,5 +106,5 @@
 
   A.registrarVista("tienda", pintar);
   A.ganchos.trasEntrar.unshift(() => { const m = document.getElementById("menu-tienda"); if (m) m.classList.toggle("oculto", !activa()); });
-  window.PanelTienda = { activa, pendientesHoy };
+  window.PanelTienda = { activa, pendientesHoy, resumen: () => resumen(F.mesK()) };
 })();
