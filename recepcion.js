@@ -64,8 +64,8 @@
   const ponBotones = () => { const si = $("#si"); if (si) si.onclick = () => responde({ valor: "OK" }, si); conCaja({}); };
   /** Por dónde va lo suyo, con lo que ha ido pasando y lo que la tienda le ha contado. */
   function pintaEstado(al) {
-    const e = v.estado, c = v.contesto, fin = /^(LISTA|ENTREGADA)$/.test(e.e), puede = v.pide === "RECEP" && !fin, cita = e.e === "CITA" || (!v.dentro && v.taller);
-    const que = e.dia ? `Te esperamos el ${esc(dia(e.dia))}${e.hora ? `, a las ${esc(e.hora)}` : ""}.` : cita ? "Te decimos cuándo puedes traer la bici." : { LISTA: "Puedes pasar a recogerla cuando quieras.", RECIBIDO: "Lo tienes en la tienda.", ESPERA_PIEZA: "Seguimos en cuanto llegue.", ENVIADO: "Lo preparamos y te avisamos." }[v.taller || e.e !== "LISTA" ? e.e : ""] || "";
+    const e = v.estado, c = v.contesto, fin = /^(LISTA|ENTREGADA)$/.test(e.e), puede = v.pide === "RECEP" && !fin, cita = e.e === "CITA" || (e.e === "ENVIADO" && v.taller), bici = v.dentro || cita;
+    const que = e.dia ? `Te esperamos el ${esc(dia(e.dia))}${e.hora ? `, a las ${esc(e.hora)}` : ""}.` : cita ? "Te decimos cuándo puedes traer la bici." : { LISTA: "Puedes pasar a recogerla cuando quieras.", RECIBIDO: "Lo tienes en la tienda.", ESPERA_PIEZA: "Seguimos en cuanto llegue.", ENVIADO: "Lo preparamos y te avisamos." }[v.dentro || e.e !== "LISTA" ? e.e : ""] || "";
     pon(c === "EXTRA" ? "Apuntado, gracias" : c === "PRESU" ? "Presupuesto aceptado, gracias" : c === "RECEP" ? "Confirmado, gracias" : esc(e.t), al
       + (c === "EXTRA" ? caja("ok", v.extras.length ? "Seguimos con la bici. Así queda todo." : "No haremos nada más de lo que ya estaba previsto.") : "") + (c ? `<h2 class="va">${esc(e.t)}</h2>` : "")
       + `<p class="desde">${que ? que + " " : ""}<small>Desde el ${esc(cuando(e.desde))}</small></p>`
@@ -74,7 +74,7 @@
       + (v.distinto ? caja("aviso", `Aceptaste ${eur(v.aceptadoCent)} el ${esc(cuando(v.aceptado))}. Después la tienda lo ha cambiado y ahora está así. Si no lo habíais hablado, llámanos.`) : "")
       + (v.avisado ? caja("info", `Nos dijiste que algo no está bien el ${esc(cuando(v.avisado))}. Lo miramos y te decimos algo.`) : "") + avisoDuda()
       + (e.act.length ? `<h2>Actualizaciones</h2><ul class="novedades">${e.act.map(x => `<li${x.nov ? ` class="nov"` : ""}><span>${esc(x.t)}</span><small>${esc(cuando(x.f))}</small></li>`).join("")}</ul>` : "")
-      + `<h2>${v.taller ? "Tu bici y lo que se le hace" : "Lo que nos pediste"}</h2>`
+      + `<h2>${bici ? "Tu bici y lo que se le hace" : "Lo que nos pediste"}</h2>`
       + (puede && !v.confirmado && !v.avisado ? `<p>${v.cambio ? "Hemos cambiado algo desde que lo confirmaste. Míralo y dinos si es correcto." : "Mira si lo que hemos apuntado es correcto."}</p>` : v.confirmado ? `<p class="desde"><small>Lo confirmaste el ${esc(cuando(v.confirmado))}.</small></p>` : "")
       + tabla() + (puede ? botones(!v.confirmado && c !== "EXTRA") : "") + (puede ? "" : `<div class="acciones">${tel()}</div>`));
     if (puede) ponBotones();
@@ -115,7 +115,7 @@
     try { v = Object.assign({ extras: [], pide: "RECEP", taller: true, dentro: true }, await pide("recepcionVer")); cargado = Date.now(); pinta(); } catch (e) { mal(e.message, /conexi|servidor|terminando/i.test(e.message)); }
   }
   // Si vuelve a la página al rato, se le enseña lo último. No mientras escribe o elige.
-  document.addEventListener("visibilitychange", () => { if (document.hidden || DEMO || ocupado || !v || Date.now() - cargado < 12e4 || document.querySelector("#f-no:not([hidden]), #f-nada:not([hidden]), #b2:not([hidden])")) return; cargado = Date.now(); pide("recepcionVer").then(n => { if (!ocupado) { v = Object.assign({ extras: [], pide: "RECEP", taller: true, dentro: true }, n); pinta(); } }).catch(() => {}); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden || DEMO || ocupado || !v || Date.now() - cargado < 12e4 || document.querySelector("#f-no:not([hidden]), #f-nada:not([hidden]), #b2:not([hidden])")) return; cargado = Date.now(); pide("recepcionVer").then(n => { if (!ocupado) { v = Object.assign({ extras: [], pide: "RECEP", taller: true, dentro: true }, n); pinta(); } }).catch(e => { if (!ocupado && !/conexi|servidor|demasiad/i.test(e.message)) mal(e.message); }); });
   window.addEventListener("hashchange", () => location.reload());
   abre();
 })();
