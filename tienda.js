@@ -421,7 +421,7 @@
     const x = entendido(); let idc = x.cliente;
     if (x.tipo === "VENTA" && x.estado === "ENTREGADA" && !x.importe) { di("¿Cuánto debe? Pon el importe."); const i = $("[data-e=quiza]") || $("[data-e=importe]"); if (i) i.focus(); return; }
     if (x.importeMal) return di("El importe no se entiende. Escríbelo como 45 o 45,50.");
-    if (!idc && (x.candidatos.length || x.nuevo) && !x.cliNuevo && !x.sin && (x.tipo !== "TAREA" || x.candidatos.length)) { di("Elige de quién es, o créalo como cliente nuevo."); const b = $(".quienes button"); if (b) b.focus(); return; }
+    if (!idc && (x.candidatos.length || x.nuevo) && !x.cliNuevo && !x.sin && (x.tipo !== "TAREA" || x.candidatos.length && !x.cola)) { di("Elige de quién es, o créalo como cliente nuevo."); const b = $(".quienes button"); if (b) b.focus(); return; }
     if (!idc && x.cliNuevo) { idc = D.id("c"); if (!haz({ op: "cliente", id: idc, campos: { n: x.nuevo, tel: x.tel } })) return; }
     const id = D.id("f"), r = haz({ op: "crear", id, datos: { tipo: x.tipo, estado: x.estado || undefined, texto: L.texto(x, idc ? cli(idc) : null), cliente: idc || "", clienteTexto: idc || x.cola ? "" : x.nuevo, importe: x.importe || 0, fecha: x.fecha, hora: x.hora, resp: x.resp } });
     if (!r) return;
@@ -656,10 +656,10 @@
     const dd = dialogo(`<h2>${senal ? "Señal" : titulo || (favor ? "Usar saldo a favor" : "Cobrar")}</h2><p class="sub">${esc([nomT(cli(f.cliente)), f.texto].filter(Boolean).join(" · "))}${usado ? `. Ya se han usado ${R.euros(usado.cent)} de su saldo.` : ""}</p><label>${senal ? `¿Cuánto deja? Quedan ${R.euros(resto)}` : "Importe en euros"}<input class="cant num" inputmode="decimal" value="${senal ? "" : enCaja(resto)}"></label><div class="medios">${suyo ? `<button type="button" class="b s ancho" data-r="SUYO"><span>Usar ${R.euros(suyo)} que tiene a favor</span></button>` : ""}${favor ? `<button type="button" class="b ancho" data-r="SALDO">Descontar</button>` : botonesMedio()}${ent ? `<button type="button" class="b s ancho" data-r="debe">Se lo lleva y lo deja a deber</button>` : ""}</div><div class="pie"><button type="button" class="b t" data-r="no">Cancelar</button></div>`, (r, d) => {
       if (r === "debe") { hecho = true; alAcabar && alAcabar(); return; }
       if (r === "SUYO") {
-        const de = Math.min(suyo, cent(d.querySelector(".cant").value) || suyo), y = haz({ op: "saldo", id: D.id("m"), ficha: f.id, cent: de }); if (!y) return false; const g = D.st.fichas[f.id];
+        const de = Math.min(suyo, cent(d.querySelector(".cant").value) || suyo), y = haz({ op: "saldo", id: D.id("m"), ficha: f.id, cent: de }); if (!y) return false; hecho = true; const g = D.st.fichas[f.id];
         const quitaS = () => haz({ op: "anularMov", id: D.id("m"), mov: y.op.id });
         // Si el saldo no llega para todo, se sigue cobrando el resto.
-        if (R.resto(g) > 0 && alAcabar) { setTimeout(() => cobra(g, v => alAcabar(() => { const a = v ? v() : true; return quitaS() && a; }), titulo, false, { cent: de, quita: quitaS }), 0); return; }
+        if (R.resto(g) > 0 && alAcabar) { setTimeout(() => cobra(g, v => alAcabar(() => { const a = v ? v() : true; return quitaS() && a; }), titulo, false, { cent: de + (usado ? usado.cent : 0), quita: () => { const a = quitaS(); return (!usado || usado.quita()) && a; } }), 0); return; }
         if (alAcabar) alAcabar(quitaS); else di("Pagados " + R.euros(de) + " con su saldo", quitaS); return;
       }
       const q = cent(d.querySelector(".cant").value); if (!q) { di("Escribe el importe, por ejemplo 45,50."); return false; }
