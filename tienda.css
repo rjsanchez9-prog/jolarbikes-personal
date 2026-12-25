@@ -71,6 +71,13 @@ button { cursor: pointer; }
 
 #dlg .dl label { margin-top: 12px; }
 
+.para { border: 0; margin: 14px 0 0; padding: 0; } .para legend { font-size: .87rem; font-weight: 600; padding: 0; }
+.fichitas { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; } .fichitas button { min-height: 52px; min-width: 76px; padding: 6px 10px; border: 1px solid #cfcad9; border-radius: 9px; background: #fff; text-align: left; } .fichitas button b { display: block; font-weight: 700; } .fichitas button span { font-size: .8rem; color: var(--gris); }
+.fichitas button[aria-pressed=true] { background: var(--tinta); border-color: var(--tinta); color: #fff; } .fichitas button[aria-pressed=true] span { color: #fff; }
+#dlg .fichitas + label, #dlg .dl + label, #dlg label + label { margin-top: 14px; }
+#dlg.larga .pie { position: sticky; bottom: 0; background: #fff; margin: 14px 0 0; padding: 12px 0 14px; border-top: 1px solid var(--gris-claro); }
+.fichitas.chicas button { min-height: 40px; min-width: 0; font-size: .87rem; font-weight: 600; }
+
 /* Filtros y lista */
 .filtros { display: flex; gap: 22px; margin: 22px 0 4px; border-bottom: 1px solid var(--gris-claro); overflow-x: auto; scrollbar-width: none; }
 .filtros button { border: 0; background: none; padding: 0 0 10px; min-height: 44px; font-weight: 600; color: var(--gris) !important; border-bottom: 3px solid transparent; white-space: nowrap; }

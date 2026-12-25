@@ -15,8 +15,8 @@ window.TiendaDemo = function (R) {
   const F = [
     [0, "Lorena", { tipo: "TALLER", estado: "CITA", cliente: C[3], texto: "Revisión general y sangrado de frenos", bici: "Scott Contessa Active 930", fecha: hoy, hora: "17:30", origen: "web:demo0:cita" }],
     [2, "Lorena", { tipo: "TALLER", estado: "CITA", cliente: C[13], texto: "Ruido en el pedalier", bici: "Cube Attain", fecha: prox, hora: "10:00", origen: "web:demo1:cita" }],
-    [1, "Rafa", { tipo: "TALLER", cliente: C[1], texto: "Pinchazo trasera y ajustar cambio", bici: "Scott Aspect 950", importe: 2200 }, [[0, "Rafa", { op: "estado", estado: "EN_MARCHA" }]]],
-    [4, "Rafa", { tipo: "TALLER", cliente: C[11], texto: "Montar 3 cubiertas tubeless", importe: 14100 }],
+    [1, "Rafa", { tipo: "TALLER", cliente: C[1], texto: "Pinchazo trasera y ajustar cambio", bici: "Scott Aspect 950", importe: 2200, entrega: hoy, entregaHora: "19:00", maximo: 4000, deja: "Luces" }, [[0, "Rafa", { op: "estado", estado: "EN_MARCHA" }]]],
+    [4, "Rafa", { tipo: "TALLER", cliente: C[11], texto: "Montar 3 cubiertas tubeless", importe: 14100, entrega: prox }],
     [9, "Rafa", { tipo: "TALLER", cliente: C[6], texto: "Cambiar horquilla, viene con golpe", bici: "Scott Spark 960", importe: 31000 }, [[8, "Rafa", { op: "estado", estado: "ESPERA_PIEZA" }], [8, "Rafa", { op: "nota", texto: "Pedida la horquilla. El distribuidor dice una semana." }]]],
     [3, "Lorena", { tipo: "TALLER", cliente: C[7], texto: "Puesta a punto", bici: "Cube Aim", importe: 4500 }, [[0, "Rafa", { op: "estado", estado: "LISTA" }]]],
     [15, "Rafa", { tipo: "TALLER", cliente: C[8], texto: "Cadena, cassette y pastillas", bici: "Scott Scale 970", importe: 11850 }, [[12, "Rafa", { op: "estado", estado: "LISTA" }], [12, "Lorena", { op: "aviso", clave: "LISTA" }]]],
