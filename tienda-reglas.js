@@ -34,14 +34,14 @@ var TiendaReglas = (function () {
     REVISION: 'Hola {nombre}, ya toca la revisión de tu bici ({texto}). ¿Qué día te viene bien traerla? {tienda}',
     SEG_2: 'Hola {nombre}, ¿has podido pensar lo del presupuesto? {texto}, {total}.{validez} Puedes verlo y contestar aquí: {enlace} Si quieres cambiar algo, lo miramos. {tienda}',
     SEG_3: 'Hola {nombre}, no te molestamos más con el presupuesto: {texto}, {total}.{validez} Si te interesa, puedes verlo y contestar aquí: {enlace} {tienda}',
-    PRESU_VENTA: 'Hola {nombre}, este es el presupuesto que nos pediste:\n{lineas}\nTotal: {total}, IVA incluido.{validez} Si quieres que te lo preparemos, acéptalo aquí: {enlace} {tienda}',
+    PRESU_VENTA: 'Hola {nombre}, este es el presupuesto que nos pediste:\n{lineas}\nTotal: {total}, IVA incluido.{validez} Si quieres que te lo preparemos, acéptalo aquí: {enlace}\nGuarda el enlace: con él puedes ver después cómo va lo que nos has pedido. {tienda}',
     PRESU_RECOGER: 'Hola {nombre}, puedes pasar a recoger tu bici cuando quieras. No le hemos hecho la reparación del presupuesto.{importe} {tienda}',
-    PRESU_TALLER: 'Hola {nombre}, este es el presupuesto para tu bici:\n{lineas}\nTotal: {total}, IVA incluido.{validez} Si al abrirla hace falta algo más, te avisamos antes. Si te parece bien, acéptalo aquí y nos ponemos con ella: {enlace} {tienda}',
+    PRESU_TALLER: 'Hola {nombre}, este es el presupuesto para tu bici:\n{lineas}\nTotal: {total}, IVA incluido.{validez} Si al abrirla hace falta algo más, te avisamos antes. Si te parece bien, acéptalo aquí y nos ponemos con ella: {enlace}\nGuarda el enlace: con él puedes ver después cómo va la reparación. {tienda}',
     AVANCE: 'Hola {nombre}, te contamos cómo va tu bici. {avance} {tienda}',
     CITA: 'Hola {nombre}, te esperamos el {fecha} para dejar la bici en el taller. Si no puedes venir, avísanos. {tienda}',
-    RECEPCION: 'Hola {nombre}, ya tenemos tu bici en el taller. Mira si lo que hemos apuntado está bien y confírmalo aquí: {enlace} {tienda}',
-    EXTRA: 'Hola {nombre}, al ponernos con tu bici hemos visto algo más:\n{nuevas}\nSon {suma} más y el total quedaría en {total}, IVA incluido. Dinos aquí si lo hacemos: {enlace} {tienda}',
-    ESTADO: 'Hola {nombre}, aquí puedes ver en cualquier momento cómo va lo tuyo ({texto}): {enlace} {tienda}',
+    RECEPCION: 'Hola {nombre}, ya tenemos tu bici en el taller. Mira si lo que hemos apuntado está bien y confírmalo aquí: {enlace}\nGuarda el enlace: con él puedes ver cuando quieras cómo va la reparación. {tienda}',
+    EXTRA: 'Hola {nombre}, al ponernos con tu bici hemos visto algo más:\n{nuevas}\nSon {suma} más y el total quedaría en {total}, IVA incluido. Dinos aquí si lo hacemos: {enlace}\nCon ese mismo enlace puedes ver cuando quieras cómo va la reparación. {tienda}',
+    ESTADO: 'Hola {nombre}, aquí puedes ver cómo va lo tuyo ({texto}): {enlace}\nGuarda el enlace y vuelve a abrirlo cuando quieras. {tienda}',
     LIBRE: 'Hola {nombre}, '
   };
   // Mensajes que llevan el enlace del cliente.

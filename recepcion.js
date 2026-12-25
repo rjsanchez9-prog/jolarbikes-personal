@@ -43,6 +43,9 @@
   }
   const caja = (t, x) => `<div class="aviso-caja ${t}">${x}</div>`, avisoDuda = () => v.duda ? caja("info", `Nos escribiste el ${esc(cuando(v.duda))}. Te contestamos en cuanto podamos.`) : "";
   const pie = () => `<p class="pie-datos">${v.responsable ? `${esc(v.responsable)} usa estos datos y tu respuesta para gestionar ${v.taller ? "la reparación" : "tu presupuesto"}.` : ""}${v.emailDatos ? ` Para consultarlos o borrarlos: ${esc(v.emailDatos)}.` : ""} <a href="privacidad.html${esc(P.consultaEnlace())}#clientes">Protección de datos</a></p>`;
+  /** Que sepa que este enlace le sirve también para mirar cómo va, sin tener que llamar. */
+  const guarda = () => v.pide === "PRESU" ? (v.caducado ? "" : `<p class="guarda"><strong>Guarda este enlace.</strong> Si aceptas el presupuesto, aquí mismo podrás ver cómo va ${v.taller ? "la reparación" : "lo que nos has pedido"}.</p>`)
+    : v.estado && !/^(LISTA|RECIBIDO|ENTREGADA)$/.test(v.estado.e) ? `<p class="guarda"><strong>Guarda este enlace.</strong> Ábrelo cuando quieras para ver cómo va ${v.taller ? "la reparación" : "lo que nos has pedido"}.</p>` : "";
   const escribe = (t, b) => `<form id="f-no" hidden><label for="que"><strong>${t}</strong></label><textarea id="que" rows="3" maxlength="300" required></textarea><div class="acciones"><button class="btn grande">${b}</button>${tel()}</div></form>`;
   /** El botón que abre la caja de escribir y su envío, igual en las tres pantallas. */
   function conCaja(mas) {
@@ -50,7 +53,7 @@
     no.onclick = () => { no.hidden = true; f.hidden = false; $("#que").focus(); };
     f.onsubmit = e => { e.preventDefault(); const t = $("#que").value.trim(); if (t) responde(Object.assign({ valor: "CAMBIO", texto: t }, mas), f.querySelector("button")); };
   }
-  const pon = (titulo, h) => { $("#tienda").textContent = v.tienda || ""; document.title = (v.taller ? "Tu bici en el taller" : "Tu presupuesto") + (v.tienda ? " · " + v.tienda : ""); $("#app").innerHTML = `<section class="tarjeta"><h1 tabindex="-1">${titulo}</h1>${h}${pie()}</section>`; };
+  const pon = (titulo, h) => { $("#tienda").textContent = v.tienda || ""; document.title = (v.taller ? "Tu bici en el taller" : "Tu presupuesto") + (v.tienda ? " · " + v.tienda : ""); $("#app").innerHTML = `<section class="tarjeta"><h1 tabindex="-1">${titulo}</h1>${h}${/class="guarda"/.test(h) || (v.contesto === "PRESU" && v.valor === "NO") ? "" : guarda()}${pie()}</section>`; };
   function pinta(aviso) {
     // Un pedido o una venta con algo de mano de obra no es una bici que esté en el taller.
     if (v.estado && !v.dentro && !/^(CITA|ENVIADO)$/.test(v.estado.e)) v.taller = false;
@@ -72,6 +75,7 @@
       + (c === "EXTRA" ? caja("ok", v.extras.length ? "Seguimos con la bici. Así queda todo." : "No haremos nada más de lo que ya estaba previsto.") : "") + (c ? `<h2 class="va">${esc(e.t)}</h2>` : "")
       + `<p class="desde">${que ? que + " " : ""}<small>Desde el ${esc(cuando(e.desde))}</small></p>`
       + (e.en >= 0 ? `<ol class="camino">${["En la tienda", "En marcha", "Lista", "Entregada"].map((t, i) => `<li class="${i < e.en ? "hecho" : i === e.en ? "aqui" : ""}"${i === e.en ? ` aria-current="step"` : ""}>${t}</li>`).join("")}</ol>` : "")
+      + guarda()
       + (e.hechos.length ? `<p>Ya está hecho: ${esc(e.hechos.map(x => x.charAt(0).toLowerCase() + x.slice(1)).join(", "))}.</p>` : "")
       + (v.distinto ? caja("aviso", `Aceptaste ${eur(v.aceptadoCent)} el ${esc(cuando(v.aceptado))}. Después la tienda lo ha cambiado y ahora está así. Si no lo habíais hablado, llámanos.`) : "")
       + (v.avisado ? caja("info", `Nos dijiste que algo no está bien el ${esc(cuando(v.avisado))}. Lo miramos y te decimos algo.`) : "") + avisoDuda()
