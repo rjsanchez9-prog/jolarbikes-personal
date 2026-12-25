@@ -6,7 +6,7 @@
   const BD = "tienda" + (window.CONFIG.ENTORNO ? "-pruebas" : "") + (window.CONFIG.EMPRESA ? "-" + window.CONFIG.EMPRESA : "");
   const CADUCA = 14 * 86400000, LOTE = 50;
   let base = R.vacio(), vista = R.vacio(), cola = [], rechazados = [], rev = 0, yo = "", equipo = [], tienda = "", sesion = "", ultima = 0, admin = false;
-  let avisar = function () {}, subiendo = null, fallo = "", temporizador = null, ultimoId = 0, recientes = [];
+  let avisar = function () {}, subiendo = null, fallo = "", temporizador = null, ultimoId = 0, recientes = [], porSubir = {}, minis = {}, enteras = {};
 
   const id = p => p + Date.now().toString(36) + (++ultimoId).toString(36) + Array.from(crypto.getRandomValues(new Uint8Array(5)), b => (b % 36).toString(36)).join("");
   const copia = x => typeof structuredClone === "function" ? structuredClone(x) : JSON.parse(JSON.stringify(x));
@@ -78,6 +78,7 @@
       cola = cola.filter(o => !hechos[o.opId]);
       // Primero se guarda lo confirmado y después se quita de la cola.
       rehacer(); await guardar(true); await disco(() => borrar(fuera));
+      await subirFotos();
     } catch (e) {
       fallo = e.message || "Sin conexión";
       if (/desactivado este dispositivo/i.test(fallo)) { base = R.vacio(); rev = 0; rehacer(); await guardar(true); }
@@ -85,16 +86,41 @@
     }
   }
 
+  // ---------- Fotos ----------
+  // La foto se ve y se apunta al momento; la imagen se queda aquí hasta que se ha subido.
+  function foto(ficha, nota, base64, mini) {
+    const i = id("p"), r = hacer({ op: "foto", ficha, id: i, nota }); if (r.error) return r;
+    const x = { id: i, ficha, base64, mini, sec: Date.now() }; minis[i] = mini; enteras[i] = base64;
+    if (!DEMO) { porSubir[i] = 1; disco(() => escribir({ ["foto|" + i]: x })); }
+    avisar(); return r;
+  }
+  async function subirFotos() {
+    if (!Object.keys(porSubir).length) return; await guardado;
+    for (const k of Object.keys(porSubir)) {
+      const x = await leer("foto|" + k).catch(() => null); if (!x) { if (enteras[k] && minis[k]) { const f = Object.values(vista.fichas).find(g => (g.fotos || []).some(y => y.id === k)); if (f) await P.api("tiendaFoto", { sesion, ficha: f.id, id: k, base64: enteras[k], mini: minis[k] }); } delete porSubir[k]; continue; }
+      await P.api("tiendaFoto", { sesion, ficha: x.ficha, id: x.id, base64: x.base64, mini: x.mini }, { timeoutMs: 120000 });
+      delete porSubir[k]; await disco(() => borrar(["foto|" + k])); avisar();
+    }
+  }
+  /** Miniaturas de una ficha: las de aquí y las del servidor. */
+  async function verMinis(f) {
+    const faltan = (f.fotos || []).some(x => !minis[x.id]); if (faltan && !DEMO) { const r = await P.api("tiendaFotos", { sesion, ficha: f.id }); Object.assign(minis, r.minis); } return minis;
+  }
+  async function verFoto(i) {
+    if (enteras[i]) return enteras[i]; const x = await leer("foto|" + i).catch(() => null); if (x) return (enteras[i] = x.base64);
+    const r = await P.api("tiendaFotoVer", { sesion, id: i }); const l = Object.keys(enteras).filter(k => !porSubir[k]); if (l.length > 12) delete enteras[l[0]]; return (enteras[i] = r.base64);
+  }
+
   // ---------- Entrar y salir ----------
   function recibir(r) { sesion = r.sesion; yo = r.persona; equipo = r.equipo || []; tienda = r.tienda || ""; admin = !!r.admin; fallo = ""; }
   async function entrar(datos) { const r = await P.api("tiendaEntrar", datos); if (yo && yo !== r.persona && cola.length) cola.forEach(o => { o.por = o.por || yo; }); recibir(r); await guardar(); await sincronizar(); }
-  async function salir() { const s = sesion; sesion = ""; base = R.vacio(); vista = R.vacio(); cola = []; rechazados = []; rev = 0; yo = ""; if (!DEMO) { await guardado; await vaciar(); if (s) P.api("tiendaSalir", { sesion: s }).catch(() => {}); } }
+  async function salir() { const s = sesion; sesion = ""; base = R.vacio(); vista = R.vacio(); cola = []; rechazados = []; porSubir = {}; minis = {}; enteras = {}; rev = 0; yo = ""; if (!DEMO) { await guardado; await vaciar(); if (s) P.api("tiendaSalir", { sesion: s }).catch(() => {}); } }
   async function iniciar(alCambiar) {
     avisar = alCambiar;
     if (DEMO) { const d = window.TiendaDemo(R); base = d.estado; yo = d.yo; equipo = d.equipo; tienda = d.tienda; sesion = "demo"; vista = copia(base); return; }
     try {
       const m = await leer("meta");
-      cola = (await todo("op|")).sort((a, b) => a.sec - b.sec); rechazados = await todo("mal|");
+      cola = (await todo("op|")).sort((a, b) => a.sec - b.sec); rechazados = await todo("mal|"); (await todo("foto|")).forEach(x => { porSubir[x.id] = 1; minis[x.id] = x.mini; });
       // Tras 14 días sin usarse se borra la copia de los datos, nunca lo que falta por subir.
       if (m && Date.now() - m.uso > CADUCA) { yo = m.yo; await borrar(["base", "meta"]); }
       else if (m) { yo = m.yo; equipo = m.equipo || []; tienda = m.tienda || ""; sesion = m.sesion || ""; admin = !!m.admin; base = (await leer("base")) || base; rev = base.rev || 0; rehacer(); }
@@ -105,9 +131,9 @@
   }
 
   window.TiendaDatos = {
-    DEMO, id, iniciar, hacer, entrar, salir, sincronizar,
+    DEMO, id, iniciar, hacer, entrar, salir, sincronizar, foto, verMinis, verFoto, minis: i => minis[i], sinSubir: i => !!porSubir[i],
     get st() { return vista; }, get rev() { return rev; }, get yo() { return yo; }, get equipo() { return equipo; }, get tienda() { return tienda; }, get dentro() { return !!sesion; }, get admin() { return admin; },
-    get estado() { return { pendientes: cola.length, rechazados, subiendo: !!subiendo, fallo, sinDisco, ultima }; },
+    get estado() { return { pendientes: cola.length + Object.keys(porSubir).length, rechazados, subiendo: !!subiendo, fallo, sinDisco, ultima }; },
     // Personas y dispositivos se tocan con la sesión de administración, no con la de la tienda.
     gestion: (a, d) => { const s = P.almacen.get("adminSesion", null); return s && s.hasta > Date.now() ? P.api(a, Object.assign({ sesion: s.sesion }, d)) : Promise.reject(new Error("Entra primero en Administración y vuelve a abrir esta ventana.")); },
     descartar(i) { const m = rechazados.splice(i, 1)[0]; disco(() => borrar(["mal|" + m.op.opId])); avisar(); },

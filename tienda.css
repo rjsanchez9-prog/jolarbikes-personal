@@ -75,7 +75,7 @@ button { cursor: pointer; }
 .fichitas { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; } .fichitas button { min-height: 52px; min-width: 76px; padding: 6px 10px; border: 1px solid #cfcad9; border-radius: 9px; background: #fff; text-align: left; } .fichitas button b { display: block; font-weight: 700; } .fichitas button span { font-size: .8rem; color: var(--gris); }
 .fichitas button[aria-pressed=true] { background: var(--tinta); border-color: var(--tinta); color: #fff; } .fichitas button[aria-pressed=true] span { color: #fff; }
 #dlg .fichitas + label, #dlg .dl + label, #dlg label + label { margin-top: 14px; }
-#dlg.larga .pie { position: sticky; bottom: 0; background: #fff; margin: 14px 0 0; padding: 12px 0 14px; border-top: 1px solid var(--gris-claro); }
+#dlg.larga .pie { position: sticky; bottom: -22px; background: #fff; margin: 14px 0 -22px; padding: 12px 0 14px; flex-wrap: wrap; border-top: 1px solid var(--gris-claro); }
 .fichitas.chicas button { min-height: 40px; min-width: 0; font-size: .87rem; font-weight: 600; }
 
 /* Filtros y lista */
@@ -180,3 +180,27 @@ button { cursor: pointer; }
   body > *:not(#papel) { display: none !important; } #papel { display: block; font-size: 12pt; color: #000; }
   #papel h1 { font-size: 17pt; margin: 0 0 2mm; } #papel table { width: 100%; border-collapse: collapse; margin: 6mm 0; } #papel td { border-top: .3mm solid #888; padding: 2.5mm 0; vertical-align: top; } #papel td:first-child { width: 42mm; color: #444; }
 }
+
+/* Trabajos con precio y tiempo */
+.tj-h { font-size: .95rem; font-weight: 700; margin: 16px 0 8px !important; }
+.tj-tipo { margin: 0 0 10px; }
+.tj-q { width: 100%; min-height: 46px; border: 1px solid #cfcad9; border-radius: 8px; padding: 0 12px; background: #fff; }
+.tj-l details { border-bottom: 1px solid var(--gris-claro); } .tj-l summary { min-height: 46px; display: flex; align-items: center; justify-content: space-between; font-weight: 700; cursor: pointer; list-style: none; } .tj-l summary::-webkit-details-marker { display: none; }
+.tj-l summary::after { content: ""; width: 8px; height: 8px; border: solid var(--gris); border-width: 0 2px 2px 0; transform: rotate(45deg); margin: 0 6px 4px; } .tj-l details[open] > summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
+.tj-l ul, .tj-p, .tareas { list-style: none; margin: 0; padding: 0; }
+.tj-l li > button { width: 100%; min-height: 50px; display: flex; justify-content: space-between; align-items: center; gap: 14px; border: 0; border-top: 1px solid var(--gris-claro); background: none; text-align: left; padding: 7px 4px; } .tj-l li > button:hover { background: var(--fondo); }
+.tj-l li b { font-weight: 600; } .tj-l small, .tj-p small { display: block; color: var(--gris); font-size: .8rem; font-weight: 400; } .tj-l li > button .num { text-align: right; white-space: nowrap; font-weight: 700; } .tj-l li > button small b { color: #17713d; font-weight: 700; }
+.tj-m:not(:empty) { margin-top: 14px; background: var(--fondo); border-radius: 10px; padding: 4px 12px 12px; }
+.tj-p li { display: grid; grid-template-columns: minmax(0, 1fr) 62px 82px 40px; gap: 8px; align-items: end; padding: 9px 0; border-bottom: 1px solid #dcd7e6; } .tj-p li > div { align-self: center; } .tj-p b { font-weight: 600; overflow-wrap: anywhere; } .tienda .tj-p label { font-size: .76rem; margin: 0 !important; } .tj-p input { padding: 6px 8px !important; } .tj-p .x { width: 40px; margin: 0; }
+.tj-m .din.total { border-top: 0; } #dlg .tj-t { margin-top: 6px; } .tj-f { margin: 8px 0 0 !important; } #dlg .tj + label { margin-top: 16px; } #dlg .pie .b { padding: 0 12px; } .tj-s .para { margin-top: 16px; }
+.tareas li { display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 44px; border-bottom: 1px solid #dcd7e6; } .tienda .tareas label { display: flex; align-items: center; gap: 10px; color: var(--tinta); font-size: .95rem; flex: 1; min-height: 44px; } .tienda .tareas input { width: 22px; height: 22px; min-height: 0; margin: 0; flex: none; accent-color: var(--rojo); } .tareas input:checked + span { color: var(--gris); text-decoration: line-through; }
+.tf li { display: grid; grid-template-columns: minmax(0, 1fr) 82px 72px auto; gap: 8px; align-items: end; padding: 8px 0; border-top: 1px solid var(--gris-claro); } .tf li > div { align-self: center; } .tf li.no > div { text-decoration: line-through; color: var(--gris); } .tienda .tf label { font-size: .76rem; margin: 0 !important; } .tf [aria-invalid=true] { border-color: #b3131f !important; }
+.tf-n .dl { align-items: end; } .tf-n .dl label { margin: 0 !important; }
+/* Fotos */
+.fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; } .fotos button { border: 0; background: none; padding: 0; text-align: left; min-width: 0; } .fotos img, .fotos button > .sub { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: grid; place-items: center; background: #e9e5f0; } .fotos small { display: block; color: var(--gris); font-size: .78rem; margin-top: 3px; }
+.fotos [aria-pressed] img { opacity: .55; } .fotos [aria-pressed=true] img { opacity: 1; outline: 3px solid var(--rojo); outline-offset: -3px; }
+.tienda label.foto-n { color: var(--tinta); font-size: .95rem; display: inline-flex; position: relative; overflow: hidden; } .tienda .foto-n input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; } .foto-n:focus-within { outline: 3px solid var(--naranja); outline-offset: 1px; }
+.grande-f { background: #e9e5f0; border-radius: 10px; overflow: hidden; } .grande-f img { display: block; width: 100%; max-height: 62vh; object-fit: contain; }
+.huecos .sigue b { color: var(--gris); font-weight: 600 !important; } .huecos .ocupado { border-left: 4px solid var(--naranja); padding-left: 8px; }
+.demo-f { position: sticky; top: 0; z-index: 21; background: var(--amarillo); color: #1b1530; font-weight: 700; padding: 9px 24px; text-align: center; } .demo-f a { color: inherit; }
+@media (max-width: 480px) { .tj-p li { grid-template-columns: 58px 1fr 40px; } .tj-p li > div { grid-column: 1 / -1; } .tf li { grid-template-columns: 1fr 1fr auto; } .tf li > div { grid-column: 1 / -1; } }
