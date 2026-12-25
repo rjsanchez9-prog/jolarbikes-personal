@@ -217,8 +217,10 @@
     }
     function piePoner(nodos) { pie.innerHTML = ""; nodos.filter(Boolean).forEach(x => pie.appendChild(x)); pie.classList.toggle("oculto", !nodos.length); }
     function cerrar() { if (!actual) return; const op = actual; actual = null; n.classList.remove("abierto"); n.setAttribute("aria-hidden", "true"); velo.classList.remove("visible"); document.body.style.overflow = ""; if (op.alCerrar) op.alCerrar(); if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus(); }
-    $("#cajon-cerrar").addEventListener("click", cerrar); velo.addEventListener("click", cerrar);
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && actual && !menuAbierto && !$("#dialogo").open) cerrar(); });
+    // Un toque fuera o la tecla Esc no se llevan por delante lo que se estaba escribiendo.
+    async function salirSiQuiere() { if (!actual) return; const op = actual; if (tocado && !pie.classList.contains("oculto") && !await dialogo.confirmar("¿Salir sin guardar?", "Lo que has escrito se perderá.", { ok: "Salir sin guardar" })) return; if (actual === op) cerrar(); }
+    $("#cajon-cerrar").addEventListener("click", cerrar); velo.addEventListener("click", salirSiQuiere);
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && actual && !menuAbierto && !$("#dialogo").open) { e.preventDefault(); salirSiQuiere(); } });
     n.addEventListener("keydown", e => {
       if (e.key !== "Tab") return;
       const f = $$("a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled])", n).filter(x => x.offsetParent !== null);
@@ -498,7 +500,7 @@
     const items = [];
     const extra = await correcciones;
     extra.forEach(l => (l || []).forEach(it => items.push(it)));
-    (sol && sol.solicitudes || []).filter(s => !(s.tienePropuesta && GANCHOS.pendientesJornada.length)).forEach(s => items.push({ fecha: s.fecha, icono: "editar", clase: "aviso", quien: s.nombre, que: "Pide corregir el " + P.diaCorto(s.dia) + ": " + s.texto, acciones: [boton("Corregir", "mini", () => abrirFichajeManual({ trabajadorId: s.trabajadorId, fecha: s.dia, nota: "Solicitud del trabajador: " + String(s.texto).slice(0, 150), solicitudId: s.id }, despues), "reloj-mas"), boton("Ya está", "mini secundario", b => resolverSolicitud(s, "RESUELTA", b, despues), "check"), boton("Rechazar", "mini blanco", b => resolverSolicitud(s, "RECHAZADA", b, despues), "cerrar")] }));
+    (sol && sol.solicitudes || []).filter(s => !(s.tienePropuesta && GANCHOS.pendientesJornada.length)).forEach(s => items.push({ fecha: s.fecha, icono: "editar", clase: "aviso", quien: s.nombre, que: "Pide corregir el " + P.diaCorto(s.dia) + ": " + s.texto, acciones: [boton("Añadir fichaje", "mini", () => abrirFichajeManual({ trabajadorId: s.trabajadorId, fecha: s.dia, nota: "Solicitud del trabajador: " + String(s.texto).slice(0, 150), solicitudId: s.id }, despues), "reloj-mas"), boton("Ya está", "mini secundario", b => resolverSolicitud(s, "RESUELTA", b, despues), "check"), boton("Rechazar", "mini blanco", b => resolverSolicitud(s, "RECHAZADA", b, despues), "cerrar")] }));
     (sol && sol.intercambios || []).filter(x => x.estado === "ACEPTADO").forEach(x => items.push({ fecha: x.creado || hoyK(), icono: "intercambio", clase: "azul", quien: x.solicitante + " y " + x.companero, que: "Se cambian el turno: " + P.diaCorto(x.diaSolicitante) + " por " + P.diaCorto(x.diaCompanero) + (x.motivo ? ". " + x.motivo : ""), acciones: [boton("Validar", "mini ok", b => validarIntercambio(x, true, b, despues), "check"), boton("Rechazar", "mini blanco", b => validarIntercambio(x, false, b, despues), "cerrar")] }));
     (aus && aus.pendientes || []).forEach(a => items.push({ fecha: a.creado || a.desde, icono: "ausencias", clase: "azul", quien: a.nombre, que: a.tipo + " " + textoFechas(a) + (a.nota ? ". " + a.nota : ""), acciones: [boton("Aprobar", "mini ok", b => resolverAusencia(a, "APROBADA", b, despues), "check"), boton("Rechazar", "mini blanco", b => resolverAusencia(a, "RECHAZADA", b, despues), "cerrar")] }));
     const porPersona = {};
@@ -721,7 +723,7 @@
     c.appendChild(el("div", { class: "dos" }, [campo("DNI o NIE *", f.dni), campo("Email *", f.email)]));
     c.appendChild(el("div", { class: "dos" }, [campo("Móvil", f.movil), campo("Puesto *", f.puesto)]));
     c.appendChild(el("div", { class: "dos" }, [hayCentros() ? campo("Centro", f.centroId) : campo("Centro", f.centro), campo("Departamento", f.departamentoId)]));
-    c.appendChild(el("div", { class: "tres" }, [campo("Fecha de alta", f.fechaAlta), campo("Estado", f.estado), campo("Fecha de baja", f.fechaBaja)]));
+    c.appendChild(el("div", { class: "tres" }, t.id ? [campo("Fecha de alta", f.fechaAlta), campo("Estado", f.estado), campo("Fecha de baja", f.fechaBaja)] : [campo("Fecha de alta", f.fechaAlta)]));
     c.appendChild(campo("Ubicación al fichar", f.geo, "A quien trabaje en remoto, se mueva entre clientes o no tenga centro fijo, márcale «Puede fichar sin ubicación». Con «Como su centro» se aplica lo que tenga configurado su centro (si es obligatoria, solo podrá fichar cerca de él)."));
     c.appendChild(el("details", { class: "avanzado" }, [el("summary", { text: "Jornada, vacaciones y ajustes" }),
       el("div", { class: "tres", style: "margin-top:10px" }, [campo("Tipo de jornada", f.jornada), campo("Porcentaje", f.porcentaje), campo("Vacaciones al año", f.vacacionesDias)]),
@@ -735,7 +737,11 @@
       const d = { id: t.id || "", nombre: f.nombre.value.trim(), apellidos: f.apellidos.value.trim(), dni: f.dni.value.trim().toUpperCase(), email: f.email.value.trim().toLowerCase(), movil: f.movil.value.trim(), puesto: f.puesto.value.trim(), centro: f.centro.value.trim(), fechaAlta: f.fechaAlta.value, estado: f.estado.value, fechaBaja: f.fechaBaja.value, departamentoId: f.departamentoId.value, jornada: f.jornada.value, porcentaje: f.porcentaje.value, vacacionesDias: f.vacacionesDias.value, codigo: f.codigo.value.trim(), codigoNomina: f.codigoNomina.value.trim(), ajustes: Object.assign({}, aj, { canalesFichaje: f.canales.value, geolocalizacion: f.geo.value, mostrarSaldoTrabajador: f.saldo.value, recordatorioFichar: f.rec.value, avisoHoraFichaje: f.avHora.value, festivosCalendarios: f.fest.value.trim() }) };
       if (hayCentros()) d.centroId = f.centroId.value;
       if (!d.nombre || !d.apellidos || !d.dni || !d.email || !d.puesto) { error.textContent = "Faltan campos obligatorios: nombre, apellidos, DNI, email y puesto."; error.classList.remove("oculto"); return; }
-      error.classList.add("oculto"); P.ocupado(b, true, "Guardando");
+      error.classList.add("oculto");
+      const dni = d.dni.replace(/[\s.-]/g, ""), n = /^[XYZ]?\d{7,8}[A-Z]$/.test(dni) && dni.replace(/^[XYZ]/, x => "XYZ".indexOf(x));
+      if (n && "TRWAGMYFPDXBNJZSQVHLCKE"[parseInt(n, 10) % 23] !== n.slice(-1)) { error.textContent = "La letra del DNI o NIE no corresponde a ese número. Compruébalo."; error.classList.remove("oculto"); return; }
+      if (!n && d.dni !== String(t.dni || "").toUpperCase() && !await dialogo.confirmar("¿Es un pasaporte?", "«" + d.dni + "» no tiene forma de DNI ni de NIE. Este número va al contrato y a los documentos que firma.", { ok: "Sí, guardar" })) return;
+      P.ocupado(b, true, "Guardando");
       try {
         const r = await api("adminTrabajador", { trabajador: d });
         if (r.archivado) P.toast("Guardado. Expediente archivado y bloqueado hasta el " + P.fechaCorta(r.archivado.suprimirDesde) + ".", 8000);
@@ -921,10 +927,20 @@
       const sT = selector(activos().concat(trabajadores().filter(t => t.estado !== "ACTIVO" && t.id === d.trabajadorId)).map(t => ({ id: t.id, nombre: nombreCompleto(t) })), d.trabajadorId || "", "Elige la persona");
       const fF = entrada("date", d.fecha || hoyK()), fH = entrada("time", d.hora || ""), sTipo = selector([["ENTRADA", "Entrada"], ["PAUSA", "Inicio de pausa"], ["REANUDAR", "Fin de pausa"], ["SALIDA", "Salida"]], d.tipo || "ENTRADA", null), fN = el("textarea", { placeholder: "Por ejemplo: olvidó fichar la salida" });
       fN.value = d.nota || "";
+      // Lo que esa persona fichó ese día, y el tipo que parece faltar.
+      const veDia = el("p", { class: "peq", "aria-live": "polite" }); let elegido = !!d.tipo; sTipo.addEventListener("change", () => { elegido = true; });
+      const mira = async () => {
+        veDia.textContent = ""; const id = sT.value, k = fF.value; if (!id || !k) return;
+        const r = await conCache("dia" + id + k.slice(0, 7), 60000, () => api("adminJornada", { mes: k.slice(0, 7), trabajadorId: id })).catch(() => null); if (!r || sT.value !== id || fF.value !== k) return;
+        const x = ((r.resumen || [])[0] || {}).dias || [], y = x.find(z => z.fecha === k);
+        veDia.textContent = !y ? "Ese día no consta ningún fichaje." : "Ese día consta: " + [y.entrada ? "entrada " + P.horaCorta(y.entrada) : "sin entrada", y.pausaMin ? "pausa de " + P.minutosATexto(y.pausaMin) : "", y.salida ? "salida " + P.horaCorta(y.salida) : "sin salida"].filter(Boolean).join(", ") + ".";
+        if (!elegido) sTipo.value = y && y.entrada && !y.salida ? "SALIDA" : /salida|sal[ií]/i.test(d.nota || "") ? "SALIDA" : "ENTRADA";
+      };
+      sT.addEventListener("change", mira); fF.addEventListener("change", mira); mira();
       const err = el("div", { class: "nota-cajon error oculto", role: "alert" });
       c.appendChild(el("div", { class: "nota-cajon", text: "El fichaje se añade al registro con tu nombre y la persona recibe un correo con la corrección." + (d.solicitudId ? " Al guardar, su solicitud queda resuelta." : "") }));
       c.appendChild(err);
-      c.appendChild(campo("Persona", sT)); c.appendChild(el("div", { class: "tres" }, [campo("Día", fF), campo("Hora", fH), campo("Tipo", sTipo)])); c.appendChild(campo("Motivo *", fN));
+      c.appendChild(campo("Persona", sT)); c.appendChild(el("div", { class: "tres" }, [campo("Día", fF), campo("Hora", fH), campo("Tipo", sTipo)])); c.appendChild(veDia); c.appendChild(campo("Motivo *", fN));
       cajon.pie([boton("Cancelar", "secundario", () => cajon.cerrar()), boton("Guardar el fichaje", "", async b => {
         const x = { trabajadorId: sT.value, fecha: fF.value, hora: fH.value, tipo: sTipo.value, nota: fN.value.trim(), solicitudId: d.solicitudId || "" };
         if (!x.trabajadorId || !x.fecha || !x.hora || !x.nota) { err.textContent = "Rellena persona, día, hora y motivo."; err.classList.remove("oculto"); return; }
@@ -1184,7 +1200,7 @@
         try {
           const ev = await P.evidencias();
           const r = await api("adminFirmarEmpresa", { email: email, codigo: codigo, firma: panel.imagen(), firmaIds: pend.map(p => p.firmaId), evidencias: ev }, { timeoutMs: 300000 });
-          P.toast("Firmados " + r.firmadas + " documento(s)." + (r.errores && r.errores.length ? " No se pudo firmar: " + r.errores.join(", ") + "." : ""), r.errores && r.errores.length ? 9000 : 4000); cajon.cerrar(); await recargar();
+          P.toast((r.firmadas === 1 ? "Firmado 1 documento." : "Firmados " + r.firmadas + " documentos.") + (r.errores && r.errores.length ? " No se pudo firmar: " + r.errores.join(", ") + "." : ""), r.errores && r.errores.length ? 9000 : 4000); cajon.cerrar(); await recargar();
         } catch (e) { mostrarError(e.message); P.ocupado(b, false); }
       }, "firmar")]);
     } });
@@ -1351,7 +1367,7 @@
     extra.forEach(it => ul.appendChild(itemBandeja(it)));
     sols.forEach(s => ul.appendChild(itemBandeja({ icono: "editar", clase: "aviso", quien: s.nombre, que: "Pide corregir el " + P.diaCorto(s.dia) + ": " + s.texto, fecha: s.fecha, acciones: [
       boton("Añadir fichaje", "mini", () => abrirFichajeManual({ trabajadorId: s.trabajadorId, fecha: s.dia, nota: s.texto, solicitudId: s.id }), "reloj-mas"),
-      boton("Resolver", "mini secundario", b => resolverSolicitud(s, "RESUELTA", b), "check"), boton("Rechazar", "mini blanco", b => resolverSolicitud(s, "RECHAZADA", b), "cerrar")] })));
+      boton("Ya está", "mini secundario", b => resolverSolicitud(s, "RESUELTA", b), "check"), boton("Rechazar", "mini blanco", b => resolverSolicitud(s, "RECHAZADA", b), "cerrar")] })));
     ints.forEach(x => ul.appendChild(itemBandeja({ icono: "intercambio", clase: "azul", quien: x.solicitante + " y " + x.companero, que: "Se cambian el turno: " + P.diaCorto(x.diaSolicitante) + " por " + P.diaCorto(x.diaCompanero) + (x.motivo ? ". " + x.motivo : "."), fecha: x.diaSolicitante, acciones: [
       boton("Validar", "mini ok", b => validarIntercambio(x, true, b), "check"), boton("Rechazar", "mini blanco", b => validarIntercambio(x, false, b), "cerrar")] })));
     caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Pendientes de resolver", ayuda("Correcciones que piden las personas desde su móvil e intercambios de turno aceptados entre compañeros. Al añadir el fichaje desde aquí, la solicitud queda resuelta sola.")])]), ul]));
@@ -1421,7 +1437,7 @@
     cuerpo.innerHTML = ""; if (!r) return;
     const filas = r.filas || [];
     const cerrados = filas.filter(f => f.estado === "CERRADO").length, conformes = filas.filter(f => f.conformidad && f.conformidad.estado === "CONFORME").length, noConf = filas.filter(f => f.conformidad && f.conformidad.estado === "NO_CONFORME").length, neg = filas.filter(f => !f.sinHorario && f.acumuladoMin < 0).length;
-    cuerpo.appendChild(el("div", { class: "resumen-mes" }, [el("span", {}, [el("strong", { text: cerrados + " de " + filas.length }), " meses cerrados"]), el("span", {}, [el("strong", { text: String(conformes) }), " conformes"]), noConf ? el("span", { class: "neg" }, [el("strong", { text: String(noConf) }), " no conformes"]) : null, el("span", {}, [el("strong", { text: String(neg) }), " con saldo acumulado negativo"])]));
+    cuerpo.appendChild(el("div", { class: "resumen-mes" }, [el("span", {}, [el("strong", { text: cerrados + " de " + filas.length }), " personas con el mes cerrado"]), el("span", {}, [el("strong", { text: String(conformes) }), conformes === 1 ? " conforme" : " conformes"]), noConf ? el("span", { class: "neg" }, [el("strong", { text: String(noConf) }), noConf === 1 ? " no conforme" : " no conformes"]) : null, el("span", {}, [el("strong", { text: String(neg) }), " con saldo acumulado negativo"])]));
     const tb = tabla(["Persona", { text: "Previsto", class: "num" }, { text: "Trabajado", class: "num" }, { text: "Cubierto", class: "num" }, { text: "Saldo del mes", class: "num" }, { text: "Acumulado", class: "num" }, "Avisos", "Estado", "Conformidad", ""]);
     filas.forEach(f => {
       const c = f.conformidad && CONFORMIDAD[f.conformidad.estado] || null;
@@ -1579,7 +1595,7 @@
       cajon.pie([boton("Cancelar", "secundario", () => cajon.cerrar()), boton("Descargar el registro", "", async b => {
         if (!fD.value || !fH.value || fD.value > fH.value) { err.textContent = "Indica el periodo: fecha de inicio y de fin."; err.classList.remove("oculto"); return; }
         err.classList.add("oculto");
-        await llamar(b, "adminJornadaInspeccion", { desde: fD.value, hasta: fH.value, trabajadorId: sT.value }, r => { descargarTexto(r.nombre || "registro-inspeccion.csv", r.csv); P.toast("Registro descargado: " + r.fichajes + " fichajes."); cajon.cerrar(); }, { timeoutMs: 180000 });
+        await llamar(b, "adminJornadaInspeccion", { desde: fD.value, hasta: fH.value, trabajadorId: sT.value }, r => { descargarTexto(r.nombre || "registro-inspeccion.csv", r.csv); P.toast("Registro descargado: " + r.fichajes + " fichajes."); cajon.cerrar(); }, { timeoutMs: 330000 });
       }, "descargar")]);
     } });
   }
@@ -1713,9 +1729,9 @@
   const OF = { sub: "centros" };
   const ETIQUETAS_AJUSTES = {
     horarioPorDefecto: "Horario por defecto de la empresa", festivosPorDefecto: "Calendarios de festivos por defecto", inicioSaldos: "Los saldos cuentan desde",
-    saldoPeriodo: "Saldo de horas", mostrarSaldoTrabajador: "Las personas ven su saldo", margenFlexibilidadMin: "Margen de cortesía en entradas y salidas (min)",
-    avisoExcesoDiarioMin: "Avisar de exceso diario a partir de (min)", avisoExcesoSemanalMin: "Avisar de exceso semanal a partir de (min)", avisoNoLlegadaMin: "Considerar que no ha llegado tras (min)",
-    avisosActivos: "Avisos que se calculan", recordatorioFichar: "Recordatorio a quien no ficha a su hora", avisoHoraFichaje: "Avisar en el móvil a la hora de cada fichaje (entrada, pausa, vuelta y salida)", avisoFinJornadaMin: "Avisar en el móvil antes de que termine la jornada (min, 0 = no)", avisoNoLlegadaInmediato: "Avisar a administración al momento de quien no llega",
+    saldoPeriodo: "Saldo de horas", mostrarSaldoTrabajador: "Las personas ven su saldo", margenFlexibilidadMin: "Margen de cortesía en entradas y salidas (minutos)",
+    avisoExcesoDiarioMin: "Avisar de exceso diario a partir de (minutos; 540 son 9 h)", avisoExcesoSemanalMin: "Avisar de exceso semanal a partir de (minutos; 2400 son 40 h)", avisoNoLlegadaMin: "Considerar que no ha llegado tras (minutos)",
+    avisosActivos: "Avisos que se calculan", recordatorioFichar: "Recordatorio a quien no ficha a su hora", avisoHoraFichaje: "Avisar en el móvil a la hora de cada fichaje (entrada, pausa, vuelta y salida)", avisoFinJornadaMin: "Avisar en el móvil antes de que termine la jornada (minutos; 0 es no avisar)", avisoNoLlegadaInmediato: "Avisar a administración al momento de quien no llega",
     vacacionesDias: "Vacaciones al año (días)", vacacionesTipo: "Las vacaciones se cuentan en días", vacacionesArrastreHasta: "Días del año anterior se pueden disfrutar hasta (dd-mm)",
     ausenciasAvisoSolapes: "Avisar si coinciden de vacaciones más de (personas)", geolocalizacion: "Ubicación al fichar", canalesFichaje: "Cómo se ficha", intercambiosTurno: "Intercambios de turno entre compañeros",
     conformidadMensual: "Cada persona confirma su registro al terminar el mes", avisosMovil: "Avisos en el móvil para quien los active"
@@ -2094,8 +2110,10 @@
 
   /* === VISTAS ADICIONALES === */
   async function cerrarMes(mes, btn, despues) {
-    if (!await dialogo.confirmar("Cerrar " + mesTexto(mes), "Se cerrará el mes para las personas de la selección actual. Después no se podrán corregir sus fichajes sin reabrirlo con un motivo.", { ok: "Cerrar el mes" })) return;
-    await llamar(btn, "adminCerrarMes", Object.assign({ mes: mes }, filtros()), async r => { P.toast(r.cerrados + " persona(s) cerradas."); cacheBorrar("saldos"); if (despues) await despues(); else pintarVista(S.vista, true); }, { timeoutMs: 120000 });
+    const sal = await conCache("saldos" + mes + claveF(), 120000, () => api("adminSaldos", Object.assign({ mes: mes }, filtros()), { timeoutMs: 120000 })).catch(() => null);
+    const de = e => (sal && sal.filas || []).filter(f => f.estado !== "CERRADO" && f.conformidad && f.conformidad.estado === e).map(f => f.nombre).join(", "), no = de("NO_CONFORME"), sin = de("PENDIENTE");
+    if (!await dialogo.confirmar("Cerrar " + mesTexto(mes), (no ? "No están conformes con su registro: " + no + ". " : "") + (sin ? "No han respondido todavía: " + sin + ". " : "") + "Se cerrará el mes para las personas de la selección actual. Después no se podrán corregir sus fichajes sin reabrirlo con un motivo.", { ok: "Cerrar el mes" })) return;
+    await llamar(btn, "adminCerrarMes", Object.assign({ mes: mes }, filtros()), async r => { P.toast(r.cerrados === 1 ? "Mes cerrado para 1 persona." : "Mes cerrado para " + r.cerrados + " personas."); cacheBorrar("saldos"); if (despues) await despues(); else pintarVista(S.vista, true); }, { timeoutMs: 120000 });
   }
   const VISTAS = { inicio: pintarInicio, hoy: pintarHoy, personas: pintarPersonas, jornada: pintarJornada, ausencias: pintarAusencias, documentos: pintarDocumentos, informes: pintarInformes, organizacion: pintarOrganizacion };
 
@@ -2131,6 +2149,7 @@
     menuEmergente(btn, [
       { texto: activos ? "Quitar los avisos de este dispositivo" : "Recibir avisos en este dispositivo", icono: "movil", fn: () => cambiarAvisos(activos) },
       HOY_UNICO ? null : { texto: "Administración clásica", icono: "tabla", href: "admin.html?clasico=1" },
+      global() ? { texto: "Organización", icono: "organizacion", href: "#organizacion" } : null,
       { texto: "Guía de administración", icono: "ayuda", href: "guia-administracion.html" }
     ].filter(Boolean).concat((() => { const x = []; conGanchos("menuSesion", g => { const r = g(); if (r) [].concat(r).forEach(i => x.push(i)); }); return x; })()).concat([
       "-", { texto: "Salir", icono: "salir", clase: "peligro", fn: salir }

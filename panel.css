@@ -45,7 +45,7 @@ body.panel { background: var(--fondo); font-size: 15px; }
 .principal { min-width: 0; display: flex; flex-direction: column; }
 .superior { position: sticky; top: var(--franja, 0px); z-index: 25; height: var(--superior); background: #fff; border-bottom: 1px solid var(--gris-claro); display: flex; align-items: center; gap: 12px; padding: 0 22px; min-width: 0; }
 .superior > * { min-width: 0; }
-.superior .empresa { font-weight: 800; font-size: 1rem; white-space: nowrap; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.superior .empresa { font-weight: 800; font-size: 1rem; white-space: nowrap; flex: 0 0 auto; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .superior > .btn-icono { flex-shrink: 0; }
 .superior .empresa small { display: block; font-size: 0.7rem; color: var(--gris); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
 .buscador { position: relative; flex: 0 1 320px; min-width: 120px; }
@@ -89,9 +89,10 @@ body.panel { background: var(--fondo); font-size: 15px; }
 .tarjeta .enlace-ver:hover { text-decoration: underline; }
 
 /* ---------- Ayuda con tooltip ---------- */
-.ayuda-ico { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 0; background: var(--gris-claro); color: var(--gris); font: inherit; font-size: 0.75rem; font-weight: 800; cursor: help; position: relative; vertical-align: middle; }
+.ayuda-ico { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 0; background: var(--gris-claro); color: #5C5970; font: inherit; font-size: 0.75rem; font-weight: 800; cursor: help; position: relative; vertical-align: middle; }
 .ayuda-ico::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); background: var(--negro); color: #fff; padding: 8px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 500; line-height: 1.35; width: max-content; max-width: 260px; text-align: left; opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 45; }
-.ayuda-ico:hover::after, .ayuda-ico:focus-visible::after { opacity: 1; }
+.ayuda-ico:hover::after, .ayuda-ico:focus::after { opacity: 1; }
+.ayuda-ico::before { content: ""; position: absolute; inset: -8px; }
 
 /* ---------- Inicio ---------- */
 .kpis-inicio { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
@@ -120,6 +121,7 @@ body.panel { background: var(--fondo); font-size: 15px; }
 .bandeja .cuando { font-size: 0.74rem; color: var(--gris); white-space: nowrap; }
 .bandeja .acciones { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .btn.mini { padding: 6px 10px; min-height: 0; font-size: 0.78rem; border-radius: 8px; gap: 5px; }
+@media (max-width: 700px) { .btn.mini, .btn.peq { min-height: 40px; } }
 .btn.mini .ico { width: 15px; height: 15px; }
 .vacio { display: flex; align-items: center; gap: 12px; padding: 18px 8px; color: var(--gris); font-size: 0.9rem; }
 .vacio .icono-circulo { background: var(--ok-fondo); color: var(--ok); }
@@ -339,7 +341,7 @@ dialog.dialogo .botones { display: flex; gap: 10px; justify-content: flex-end; m
   .lateral nav { flex: 1; flex-direction: row; justify-content: space-around; padding: 0; }
   .lateral nav a { flex: 1; min-width: 0; overflow: hidden; flex-direction: column; gap: 2px; padding: 8px 0 6px; margin: 0; border-radius: 0; font-size: 0.6rem; }
   .lateral nav a .texto { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
-  .lateral nav a .texto { display: block; flex: 0; }
+  .lateral nav a .texto { display: block; flex: 0 0 auto; }
   .lateral nav a.activa { box-shadow: inset 0 3px 0 var(--rojo); background: var(--marca-nav); }
   .lateral .insignia { top: 4px; right: calc(50% - 20px); }
   .superior { padding: 0 12px; gap: 8px; height: 56px; }
@@ -588,3 +590,9 @@ tr.fila-error td { background: #FFF6F5; }
 .tienda-dias ul { list-style: none; margin: 0; padding: 0; } .tienda-dias li { display: grid; grid-template-columns: minmax(0, 11em) 1fr auto; gap: 10px; align-items: center; padding: 5px 0; font-size: 0.86rem; }
 .tienda-dias .barra, .tienda-carga { display: block; height: 8px; border-radius: 4px; background: var(--gris-claro); overflow: hidden; } .tienda-dias .barra i, .tienda-carga i { display: block; height: 100%; background: var(--ok); }
 .tienda-carga { display: inline-block; width: 70px; margin-right: 8px; vertical-align: middle; }
+
+/* Cabecera: el nombre de la empresa se lee siempre; lo que encoge es lo demás. */
+.superior .empresa { flex: 0 1 auto; min-width: 150px; }
+.superior .filtros-sup { flex: 0 1 auto; min-width: 0; }
+.superior .filtros-sup select { flex: 0 1 auto; width: 170px; text-overflow: ellipsis; }
+@media (max-width: 1420px) { .superior .quien .nombre, .superior #btn-recargar span { display: none; } .superior .filtros-sup select { width: 140px; } }

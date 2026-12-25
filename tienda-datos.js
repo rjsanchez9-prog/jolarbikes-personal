@@ -5,7 +5,7 @@
   const R = window.TiendaReglas, P = window.Portal, DEMO = /[?&]demo=/.test(location.search);
   const BD = "tienda" + (window.CONFIG.ENTORNO ? "-pruebas" : "") + (window.CONFIG.EMPRESA ? "-" + window.CONFIG.EMPRESA : "");
   const CADUCA = 14 * 86400000, LOTE = 50;
-  let base = R.vacio(), vista = R.vacio(), cola = [], rechazados = [], rev = 0, yo = "", equipo = [], tienda = "", sesion = "", ultima = 0, admin = false, faltas = [], whats = false;
+  let base = R.vacio(), vista = R.vacio(), cola = [], rechazados = [], rev = 0, yo = "", equipo = [], tienda = "", sesion = "", ultima = 0, admin = false, faltas = [], whats = false, vServidor = "";
   // En el móvil de cada uno (abierta desde «Mi portal») no se guarda copia de los datos, solo lo que falta por subir, y se cierra al acabar el turno.
   let movil = false, hasta = 0, visto = 0, tapada = false, epoca = 0; const SIN_NOTICIAS = 15 * 60000;
   let avisar = function () {}, subiendo = null, fallo = "", temporizador = null, ultimoId = 0, recientes = [], porSubir = {}, apartadas = {}, minis = {}, enteras = {};
@@ -70,7 +70,7 @@
     // Si mientras se espera cambia la sesión o se vacía el móvil, esa respuesta ya no vale: repetir los cambios no los duplica.
     const lote = cola.slice(0, LOTE), mia = sesion, vez = epoca, otra = () => sesion !== mia || epoca !== vez;
     try {
-      const r = await P.api("tiendaSync", { sesion, desde: rev, ops: lote }); if (otra()) return false;
+      const r = await P.api("tiendaSync", { sesion, desde: rev, ops: lote }); if (otra()) return false; if (r.v) vServidor = r.v;
       if (r.reinicio) base = R.vacio();
       ["clientes", "fichas", "movs"].forEach(t => (r.cambios[t] || []).forEach(x => { base[t][x.id] = x; }));
       if (r.ajustes) base.ajustes = r.ajustes; if (r.plantillas) base.plantillas = r.plantillas; if (r.equipo) equipo = r.equipo; if (r.faltas) faltas = r.faltas;
@@ -117,6 +117,9 @@
     epoca++; base = R.vacio(); rev = 0; recientes = []; Object.keys(minis).forEach(k => { if (!porSubir[k] && !apartadas[k]) delete minis[k]; }); Object.keys(enteras).forEach(k => { if (!porSubir[k] && !apartadas[k]) delete enteras[k]; });
     rehacer();
   }
+  /** Hay versión nueva si el servidor va por delante de esta página. Si tras recargar sigue igual, es que la web todavía no se ha publicado: no se insiste. */
+  const nueva = () => { const n = v => String(v || "").split(".").reduce((s, x) => s * 1000 + (Number(x) || 0), 0); let ya = ""; try { ya = sessionStorage.getItem("tiendaVersion") || ""; } catch (e) {} return n(vServidor) > n((window.CONFIG || {}).VERSION) && ya !== vServidor; };
+  function actualizar() { try { sessionStorage.setItem("tiendaVersion", vServidor); } catch (e) {} location.reload(); }
   function vigilarMovil() {
     if (!movil || !sesion) return;
     if (Date.now() >= hasta) { fallo = "Tu horario ha terminado y el acceso a la tienda desde el móvil se ha cerrado."; sesion = ""; vaciarMovil(); guardar(); avisar(); }
@@ -186,7 +189,7 @@
   }
 
   window.TiendaDatos = {
-    DEMO, id, iniciar, hacer, entrar, salir, sincronizar, enlace, foto, verMinis, verFoto, minis: i => minis[i], sinSubir: i => !!(porSubir[i] || apartadas[i]),
+    DEMO, id, iniciar, actualizar, get nueva() { return !DEMO && nueva(); }, hacer, entrar, salir, sincronizar, enlace, foto, verMinis, verFoto, minis: i => minis[i], sinSubir: i => !!(porSubir[i] || apartadas[i]),
     get st() { return vista; }, get rev() { return rev; }, get yo() { return yo; }, get equipo() { return equipo; }, get tienda() { return tienda; }, get dentro() { return !!sesion && !tapada; }, get admin() { return admin; }, get movil() { return movil; },
     // A los clientes solo se les escribe desde el terminal de la tienda, que tiene su WhatsApp. Lo dice el servidor.
     get whats() { return whats && !movil; }, get faltas() { return faltas; },

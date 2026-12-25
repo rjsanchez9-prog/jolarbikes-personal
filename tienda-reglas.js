@@ -69,7 +69,7 @@ var TiendaReglas = (function () {
   function dniMal(s) { var m = /^([XYZ]?)(\d{7,8})([A-Z])$/.exec(documento(s)); if (!m || (m[1] ? m[2].length !== 7 : m[2].length !== 8)) return false; return 'TRWAGMYFPDXBNJZSQVHLCKE'[Number((m[1] ? 'XYZ'.indexOf(m[1]) : '') + m[2]) % 23] !== m[3]; }
   /** Lo que conviene mirar en los datos de un cliente. No impide guardar. */
   function revisaCliente(v) {
-    return v.dni && dniMal(v.dni) ? 'La letra del DNI no cuadra. Compruébalo.' : v.mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.mail) ? 'Ese correo no parece completo.' : v.cp && !/^\d{5}$|^\d{4}-\d{3}$/.test(v.cp) ? 'El código postal no parece completo.' : '';
+    return [[v.tel && telefono(v.tel).length < 9, 'Ese teléfono no parece completo.'], [v.dni && dniMal(v.dni), 'La letra del DNI no cuadra. Compruébalo.'], [v.mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.mail), 'Ese correo no parece completo.'], [v.cp && !/^\d{5}$|^\d{4}-\d{3}$/.test(v.cp), 'El código postal no parece completo.']].filter(function (x) { return x[0]; }).map(function (x) { return x[1]; }).join(' ');
   }
   /**
    * Quita de un texto los datos de esas personas y cualquier teléfono, correo o DNI. Con «bici», deja los nombres de una sola
@@ -476,6 +476,8 @@ var TiendaReglas = (function () {
   /** Se puede hacer, pero diciendo por qué: queda escrito en el historial. */
   function pideMotivo(m) { return { error: m, motivo: true }; }
   function centimos(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && Math.abs(v) <= 100000000 ? v : null; }
+  /** Los saldos a favor de una persona a los que todavía les queda algo, del más antiguo al más nuevo. */
+  function conSaldo(st, cliente) { var c = cliente && destino(st, cliente); return !c ? [] : Object.keys(st.fichas).map(function (k) { return st.fichas[k]; }).filter(function (x) { return x.tipo === 'A_FAVOR' && x.estado !== 'ANULADA' && destino(st, x.cliente) === c && resto(x) > 0; }).sort(function (a, b) { return a.creado < b.creado ? -1 : a.creado > b.creado ? 1 : a.id < b.id ? -1 : 1; }); }
   function idBueno(id) { return /^[A-Za-z0-9_-]{4,60}$/.test(String(id || '')); }
 
   /**
@@ -518,6 +520,8 @@ var TiendaReglas = (function () {
     var sigue = function (c) { var v = segDe(f), g = { env: v.env, desde: v.desde, n: v.n, ult: v.ult || '', prox: v.prox || '', dijo: v.dijo || '' }, a = Object.assign({}, g); Object.keys(c).forEach(function (k) { g[k] = c[k]; }); g.ant = a; f.seg = g; };
     var manda = function () { var va = ajustesDe(st).seguimiento; f.seg = { env: ahora, desde: ahora, n: 0, ult: '', prox: '', dijo: '' }; f.noPor = ''; f.vale = sumar(ahora, deTaller(f) ? va.valeTaller : va.valeVenta); delete f.acep; delete f.acepAnt; delete f.cli; hablada(); };
     // Lo que ha escrito el cliente solo se da por visto si se escribió antes de esto.
+    // Al cambiar de paso los avisos empiezan de cero. Si se deshace el cambio, vuelven los que había: si no, se le avisaría dos veces.
+    var guardaAvisos = function (vuelve) { var a = f.avAnt; if (vuelve && a) { f.avisos = a.n; f.ultimoAviso = a.u; delete f.avAnt; return; } if (f.avisos) f.avAnt = { n: f.avisos, u: f.ultimoAviso }; else delete f.avAnt; f.avisos = 0; f.ultimoAviso = ''; };
     var hablada = function () { if (f.duda && new Date(f.duda.fecha) <= new Date(ahora)) delete f.duda; };
     var vista = function () { return !f.extra || !f.extra.nuevo || new Date(f.extra.fecha) <= new Date(ahora) ? '' : f.extra.nuevo; };
     var res = function (l) { return limpio(l.map(function (x) { return (x.c > 1 ? x.c + ' x ' : '') + x.n + ' ' + euros(x.p * x.c); }).join(', '), 1500); };
@@ -630,7 +634,7 @@ var TiendaReglas = (function () {
         if (o.estado === 'ENTREGADA' && porAceptar(f).length) { var sinR = porAceptar(f); apunta('EXTRA_SIN', f.id, f.cliente, '', res(sinR)); ponA(sinR, 'V'); if (!aviso) aviso = 'Había algo añadido que el cliente no llegó a contestar. Queda apuntado como hecho sin preguntarle.'; }
         var eraCita = f.estado === 'CITA'; f.estado = o.estado; if (eraCita && o.estado === 'ENTRADA') ponRecep(f, 'FALTA');
         // No quiso o no contestó, pero ha traído la bici: el presupuesto vuelve a estar por contestar.
-        if (eraCita && o.estado === 'ENTRADA' && presuNo(f)) { f.importe = repuesto(f); f.presu = { e: 'ENVIADO', fecha: ahora, cent: f.presu.cent }; manda(); if (!aviso) aviso = 'Su presupuesto estaba cerrado sin un sí. Pregúntale si quiere la reparación.'; } f.movido = ahora; f.avisos = 0; f.ultimoAviso = ''; if (f.perdido && !entregada(f)) f.perdido = '';
+        if (eraCita && o.estado === 'ENTRADA' && presuNo(f)) { f.importe = repuesto(f); f.presu = { e: 'ENVIADO', fecha: ahora, cent: f.presu.cent }; manda(); if (!aviso) aviso = 'Su presupuesto estaba cerrado sin un sí. Pregúntale si quiere la reparación.'; } f.movido = ahora; guardaAvisos(o.deshacer); if (f.perdido && !entregada(f)) f.perdido = '';
         // El día de la cita deja de contar en cuanto llega la bici, aunque llegue antes de tiempo.
         if (o.fecha !== undefined) f.fecha = o.fecha ? dia(o.fecha) : ''; else if (f.fecha && (eraCita || dia(f.fecha) <= dia(ahora))) f.fecha = '';
         toca1('fichas', f); break;
@@ -734,7 +738,7 @@ var TiendaReglas = (function () {
         else if (o.aceptado && f.tipo === 'PRESUPUESTO') { var ac = f.acep || { fecha: ahora, cent: f.importe }; f.presuOk = { fecha: ac.fecha, cent: ac.cent }; f.noPor = ''; if (o.tipo === 'TALLER') f.presu = { e: 'ACEPTADO', fecha: ac.fecha, cent: ac.cent }; }
         hablada(); delete f.cli; delete f.acepAnt;
         if (o.tipo !== 'TAREA') f.interno = false;
-        f.tipo = o.tipo; f.estado = e2; f.movido = ahora; f.avisos = 0; f.ultimoAviso = ''; if (f.perdido && !entregada(f)) f.perdido = ''; toca1('fichas', f); break;
+        f.tipo = o.tipo; f.estado = e2; f.movido = ahora; guardaAvisos(o.deshacer); if (f.perdido && !entregada(f)) f.perdido = ''; toca1('fichas', f); break;
       }
       case 'dinero': {
         if (!idBueno(o.id)) return fallo('Movimiento no válido.');
@@ -758,12 +762,30 @@ var TiendaReglas = (function () {
         if (st.movs[o.id]) return { ok: true, repetida: true, tocados: [['fichas', st.movs[o.id].ficha]] };
         var mv = st.movs[o.mov]; if (!mv) return fallo('No se encuentra ese cobro.');
         if (mv.anulado || mv.anula) return fallo('Ese movimiento ya está anulado.');
-        f = st.fichas[mv.ficha]; if (f.cobrado - mv.cent < 0) return fallo('Ese dinero ya se devolvió. Quita antes la devolución.');
-        mv.anulado = true;
-        st.movs[o.id] = { id: o.id, opId: o.opId || '', ficha: mv.ficha, cliente: mv.cliente, fecha: ahora, clase: 'ANULACION', cent: -mv.cent, medio: mv.medio, nota: limpio(o.nota), por: o.por || '', anula: mv.id, anulado: false, dudoso: false };
-        tocados.push(['movs', mv.id], ['movs', o.id]);
-        f.cobrado -= mv.cent; f.dudoso = false; if (f.tipo === 'A_FAVOR') f.estado = resto(f) <= 0 ? 'USADO' : 'DISPONIBLE';
-        apunta('ANULACION', f.id, f.cliente, '', euros(Math.abs(mv.cent)), limpio(o.nota)); toca1('fichas', f); break;
+        // Un pago hecho con saldo son dos apuntes o más: se quitan todos juntos o ninguno.
+        var raiz = mv.de || mv.id, juntos = Object.keys(st.movs).map(function (k) { return st.movs[k]; }).filter(function (x) { return x.id === raiz || x.de === raiz; }), quita = {};
+        juntos.forEach(function (x) { quita[x.ficha] = (quita[x.ficha] || 0) + x.cent; });
+        if (Object.keys(quita).some(function (k) { return st.fichas[k].cobrado - quita[k] < 0; })) return fallo('Ese dinero ya se devolvió. Quita antes la devolución.');
+        juntos.forEach(function (x, n) {
+          var idA = n ? o.id + '-' + n : o.id, fx = st.fichas[x.ficha]; x.anulado = true;
+          st.movs[idA] = { id: idA, opId: o.opId || '', ficha: x.ficha, cliente: x.cliente, fecha: ahora, clase: 'ANULACION', cent: -x.cent, medio: x.medio, nota: limpio(o.nota), por: o.por || '', anula: x.id, anulado: false, dudoso: false };
+          tocados.push(['movs', x.id], ['movs', idA]);
+          fx.cobrado -= x.cent; fx.dudoso = false; if (fx.tipo === 'A_FAVOR') fx.estado = resto(fx) <= 0 ? 'USADO' : 'DISPONIBLE';
+          apunta('ANULACION', fx.id, fx.cliente, '', euros(Math.abs(x.cent)), limpio(o.nota)); toca1('fichas', fx);
+        }); break;
+      }
+      case 'saldo': {
+        // Paga lo que debe con lo que tiene a favor: baja el saldo y la deuda a la vez.
+        if (!idBueno(o.id) || String(o.id).length > 50) return fallo('Movimiento no válido.');
+        if (st.movs[o.id]) return { ok: true, repetida: true, tocados: [['fichas', f.id]] };
+        var qs = centimos(o.cent), saldos = conSaldo(st, f.cliente), hay = saldos.reduce(function (s, x) { return s + resto(x); }, 0);
+        if (!qs || qs < 0) return fallo('Pon el importe.');
+        if (f.tipo === 'A_FAVOR' || f.tipo === 'PRESUPUESTO' || f.estado === 'ANULADA') return fallo('Aquí no se puede usar el saldo.');
+        if (qs > resto(f)) return fallo(resto(f) > 0 ? 'Solo quedan ' + euros(resto(f)) + ' por pagar.' : 'No queda nada por pagar.');
+        if (qs > hay) return fallo('Solo tiene ' + euros(hay) + ' a favor.');
+        var pone = function (idM, fx, c, de) { st.movs[idM] = { id: idM, opId: o.opId || '', ficha: fx.id, cliente: fx.cliente, fecha: ahora, clase: 'COBRO', cent: c, medio: 'SALDO', nota: '', por: o.por || '', anula: '', anulado: false, dudoso: false }; if (de) st.movs[idM].de = de; tocados.push(['movs', idM]); fx.cobrado = (fx.cobrado || 0) + c; apunta('COBRO', fx.id, fx.cliente, '', euros(c), 'SALDO'); toca1('fichas', fx); };
+        var falta = qs; pone(o.id, f, qs);
+        saldos.forEach(function (x, n) { var c = Math.min(falta, resto(x)); if (!c) return; falta -= c; pone(o.id + '-' + (n + 1), x, c, o.id); x.estado = resto(x) <= 0 ? 'USADO' : 'DISPONIBLE'; }); break;
       }
       case 'revisado': { if (!f.dudoso) return { ok: true, tocados: [] }; f.dudoso = false; apunta('REVISADO', f.id, f.cliente); toca1('fichas', f); break; }
       case 'perdido': {
@@ -1017,7 +1039,7 @@ var TiendaReglas = (function () {
     var r = { hoy: k, mes: mes, cobradoHoy: caja(), cobradoMes: caja(), dias: {}, porCobrar: { total: 0, vencido: 0, lista: [] }, aFavor: { total: 0, n: 0 }, perdido: { total: 0, n: 0 }, revisar: [], urgentes: { n: 0, lista: [] }, personas: [], sinDueno: 0, taller: { bicis: 0, listas: 0, citasHoy: 0, pasos: [], quien: repartoDe(st).taller, recepcion: repartoDe(st).recepcion }, carga: [], presus: resumenPresus(st, k, 90) };
     Object.keys(st.movs).forEach(function (id) {
       // Gastar un saldo a favor no es dinero que entre: se cuenta igual que en la pantalla de la tienda.
-      var m = st.movs[id], f = st.fichas[m.ficha], d = dia(m.fecha); if (f && f.tipo === 'A_FAVOR') return;
+      var m = st.movs[id], f = st.fichas[m.ficha], d = dia(m.fecha); if ((f && f.tipo === 'A_FAVOR') || m.medio === 'SALDO' || m.anulado || m.anula) return; // lo quitado nunca se cobró
       if (d === k) suma(r.cobradoHoy, m); if (d.slice(0, 7) === mes) { suma(r.cobradoMes, m); r.dias[d] = (r.dias[d] || 0) + m.cent; }
     });
     var pers = {}, pasos = {}, deEl = function (n) { return pers[n] = pers[n] || { nombre: n, abiertas: 0, tocan: 0, urgentes: 0 }; };
@@ -1056,5 +1078,5 @@ var TiendaReglas = (function () {
   function destino(st, id) { var n = 0; while (id && st.clientes[id] && st.clientes[id].unido && n++ < 10) id = st.clientes[id].unido; return id || ''; }
   function ajustesDe(st) { var r = {}; Object.keys(AJUSTES).forEach(function (k) { r[k] = (st.ajustes && st.ajustes[k]) || AJUSTES[k]; }); return r; }
 
-  return { cuentan: cuentan, porAceptar: porAceptar, anadidos: anadidos, linea: linea, pideCliente: pideCliente, enlaceVivo: enlaceVivo, clienteHuella: clienteHuella, puedeExtra: puedeExtra, valeHasta: valeHasta, deMas: deMas, CON_ENLACE: CON_ENLACE, recepDatos: recepDatos, recepHuella: recepHuella, recepViva: recepViva, recepFalta: recepFalta, recepCambiada: recepCambiada, provinciaDe: provinciaDe, documento: documento, revisaCliente: revisaCliente, impideOlvidar: impideOlvidar, limpiaHist: limpiaHist, antiguosDe: antiguosDe, vistaOlvidar: vistaOlvidar, resumenAdmin: resumenAdmin, faltan: faltan, sinTaller: sinTaller, NOES: NOES, llena: llena, interno: interno, presuVivo: presuVivo, noSeArchiva: noSeArchiva, presuNo: presuNo, deTaller: deTaller, seguimiento: seguimiento, porArchivar: porArchivar, resultado: resultado, resumenPresus: resumenPresus, presuClave: presuClave, AREAS: AREAS, area: area, repartoDe: repartoDe, quienes: quienes, deWeb: deWeb, montaje: montaje, agendaDe: agendaDe, horasDia: horasDia, huecosDia: huecosDia, hayHueco: hayHueco, TBICI: TBICI, mecanicos: mecanicos, minutosLista: minutosLista, sumaLista: sumaLista, minutosDe: minutosDe, inicioDe: inicioDe, tramos: tramos, tramosDe: tramosDe, ocupacion: ocupacion, cabe: cabe, primerSitio: primerSitio, franjas: franjas, duracion: duracion, firmaTrabajos: firmaTrabajos, pisa: pisa, TIPOS: TIPOS, MEDIOS: MEDIOS, AJUSTES: AJUSTES, PLANTILLAS: PLANTILLAS, dia: dia, dias: dias, sumar: sumar, normal: normal, limpio: limpio, telefono: telefono, nombrePaso: nombrePaso, prometida: prometida, resto: resto, entregada: entregada, deudaViva: deudaViva, debe: debe, favor: favor, cerrada: cerrada, toca: toca, siguiente: siguiente, plantillaDe: plantillaDe, mensaje: mensaje, euros: euros, vacio: vacio, aplicar: aplicar, destino: destino, ajustesDe: ajustesDe };
+  return { conSaldo: conSaldo, cuentan: cuentan, porAceptar: porAceptar, anadidos: anadidos, linea: linea, pideCliente: pideCliente, enlaceVivo: enlaceVivo, clienteHuella: clienteHuella, puedeExtra: puedeExtra, valeHasta: valeHasta, deMas: deMas, CON_ENLACE: CON_ENLACE, recepDatos: recepDatos, recepHuella: recepHuella, recepViva: recepViva, recepFalta: recepFalta, recepCambiada: recepCambiada, provinciaDe: provinciaDe, documento: documento, revisaCliente: revisaCliente, impideOlvidar: impideOlvidar, limpiaHist: limpiaHist, antiguosDe: antiguosDe, vistaOlvidar: vistaOlvidar, resumenAdmin: resumenAdmin, faltan: faltan, sinTaller: sinTaller, NOES: NOES, llena: llena, interno: interno, presuVivo: presuVivo, noSeArchiva: noSeArchiva, presuNo: presuNo, deTaller: deTaller, seguimiento: seguimiento, porArchivar: porArchivar, resultado: resultado, resumenPresus: resumenPresus, presuClave: presuClave, AREAS: AREAS, area: area, repartoDe: repartoDe, quienes: quienes, deWeb: deWeb, montaje: montaje, agendaDe: agendaDe, horasDia: horasDia, huecosDia: huecosDia, hayHueco: hayHueco, TBICI: TBICI, mecanicos: mecanicos, minutosLista: minutosLista, sumaLista: sumaLista, minutosDe: minutosDe, inicioDe: inicioDe, tramos: tramos, tramosDe: tramosDe, ocupacion: ocupacion, cabe: cabe, primerSitio: primerSitio, franjas: franjas, duracion: duracion, firmaTrabajos: firmaTrabajos, pisa: pisa, TIPOS: TIPOS, MEDIOS: MEDIOS, AJUSTES: AJUSTES, PLANTILLAS: PLANTILLAS, dia: dia, dias: dias, sumar: sumar, normal: normal, limpio: limpio, telefono: telefono, nombrePaso: nombrePaso, prometida: prometida, resto: resto, entregada: entregada, deudaViva: deudaViva, debe: debe, favor: favor, cerrada: cerrada, toca: toca, siguiente: siguiente, plantillaDe: plantillaDe, mensaje: mensaje, euros: euros, vacio: vacio, aplicar: aplicar, destino: destino, ajustesDe: ajustesDe };
 })();

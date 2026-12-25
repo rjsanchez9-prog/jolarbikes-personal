@@ -2,14 +2,15 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.ipify.org; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Firmar documentos · Zuuma</title>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="icon" href="assets/favicon.png?v=2">
-  <link rel="stylesheet" href="styles.css?v=13">
-  <script src="marcas.js?v=4"></script>
+  <link rel="stylesheet" href="styles.css?v=2150">
+  <script src="marcas.js?v=2150"></script>
 </head>
 <body>
   <header class="cab">
@@ -28,7 +29,7 @@
     <!-- Paso 1: identificación -->
     <section id="p-inicio" class="tarjeta oculto">
       <h1>Hola, <span id="nombre"></span></h1>
-      <p id="inicio-texto">Tienes <strong id="n-pendientes"></strong> documento(s) pendiente(s) de firma. Para comprobar que eres tú, te enviaremos un código de verificación a <strong id="email-oculto"></strong>.</p>
+      <p id="inicio-texto">Tienes <strong id="n-pendientes"></strong> <span id="t-pendientes">documentos pendientes</span> de firma. Para comprobar que eres tú, te enviaremos un código de verificación a <strong id="email-oculto"></strong>.</p>
       <div id="lista-pendientes" class="aviso-caja info"></div>
       <button class="btn grande" id="btn-pedir">Enviarme el código</button>
       <p class="oculto" id="volver-fichar"><a href="jornada.html">Volver a fichar sin firmar ahora</a></p>
@@ -110,9 +111,9 @@
 
   <footer class="pie"><a href="privacidad.html">Información sobre protección de datos</a></footer>
 
-  <script src="config.js?v=16"></script>
-  <script src="demo-trabajador.js?v=4"></script>
-  <script src="common.js?v=12"></script>
-  <script src="firmar.js?v=6"></script>
+  <script src="config.js?v=2150"></script>
+  <script src="demo-trabajador.js?v=2150"></script>
+  <script src="common.js?v=2150"></script>
+  <script src="firmar.js?v=2150"></script>
 </body>
 </html>

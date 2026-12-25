@@ -18,9 +18,9 @@
   --crema: #F0ECFF;
   --fondo: #F7F5FF;
   --blanco: #FFFFFF;
-  --ok: #1E8E4E;
+  --ok: #18794A;
   --ok-fondo: #E4F5EA;
-  --aviso: #B7791F;
+  --aviso: #9A6417;
   --aviso-fondo: #FFF4DA;
   --error: #C1121F;
   --error-fondo: #FDE8EA;
@@ -147,7 +147,7 @@ textarea { min-height: 90px; resize: vertical; }
 .chip.ok { background: var(--ok-fondo); color: var(--ok); }
 .chip.aviso { background: var(--aviso-fondo); color: #7A4E00; }
 .chip.error { background: var(--error-fondo); color: var(--error); }
-.chip.neutro { background: var(--gris-claro); color: var(--gris); }
+.chip.neutro { background: var(--gris-claro); color: #5C5970; }
 
 /* Documento a firmar */
 .doc-texto {
@@ -400,6 +400,10 @@ img.marca-logo-empresa { height: 42px; width: auto; max-width: 200px; object-fit
 .pack-modulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; background: var(--blanco); border-radius: 10px; }
 .pack-etiqueta { font-weight: 600; margin-top: 4px; }
 .btn.mini { padding: 4px 10px; font-size: .85em; min-height: 0; }
+@media (max-width: 700px) { .btn.peq, .btn.mini { min-height: 40px; } }
+.atajos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.atajos button { flex: 1 1 auto; }
+.tabla tr.falta td { background: var(--aviso-fondo); }
 
 /* 2.6.0: apartados no contratados */
 .sin-modulo { display: none !important; }
@@ -412,3 +416,4 @@ img.marca-logo-empresa { height: 42px; width: auto; max-width: 200px; object-fit
 .firmar-aviso { border-left: 5px solid var(--rojo); }
 .firmar-aviso ul { margin: 0 0 12px; padding-left: 20px; }
 .firmar-aviso .btn { margin-bottom: 8px; }
+@media (max-width: 700px) { #aus-caja .kpis { grid-template-columns: 1fr 1fr; } #aus-caja .tabla th, #aus-caja .tabla td { padding: 8px 5px; } }

@@ -147,7 +147,7 @@
     ["T18", "Víctor", "Aguilar Nieto", "Preparación de envíos", "C4", "D3", "H4", "2026-02-02", "COMPLETA", 100, "MOVIL", 5, -6],
     ["T19", "Laura", "Cabrera Santos", "Alquiler y rutas guiadas", "C5", "D2", "H7", "2022-04-04", "COMPLETA", 100, "MOVIL", -2, 11],
     ["T20", "Sergio", "Pardo Villalba", "Alquiler y mantenimiento", "C5", "D1", "H7", "2024-03-18", "COMPLETA", 100, "MOVIL", 2, -3],
-    ["T21", "Ana", "Crespo Ledesma", "Administración y nóminas", "C1", "D4", "H3", "2017-09-01", "REDUCIDA", 90, "WEB", -5, 3],
+    ["T21", "Ana", "Crespo Montes", "Administración y nóminas", "C1", "D4", "H3", "2017-09-01", "REDUCIDA", 90, "WEB", -5, 3],
     ["T22", "Tomás", "Iglesias Rueda", "Mecánico", "C2", "D1", "H2", "2021-05-03", "COMPLETA", 100, "TABLETA", 0, 0]
   ];
   var trabajadores = TABLA.map(function (x, i) {

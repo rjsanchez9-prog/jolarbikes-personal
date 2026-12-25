@@ -607,8 +607,8 @@
     }, "subir");
     fArch.addEventListener("change", async () => {
       const file = fArch.files && fArch.files[0]; if (!file) return;
-      if (!window.XLSX) return errorEn(cu, "No se ha podido cargar la librería de Excel. Vuelve a cargar la página.");
       try {
+        await P.excel();
         if (!K.centros.length) await cargarCentros(e).catch(() => []);
         const buf = await file.arrayBuffer();
         const wb = XLSX.read(buf, { type: "array", raw: false }), hoja = wb.Sheets[wb.SheetNames[0]];

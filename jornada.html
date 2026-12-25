@@ -2,14 +2,15 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.ipify.org; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Mi portal · Zuuma</title>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="icon" href="assets/favicon.png?v=2">
-  <link rel="stylesheet" href="styles.css?v=13">
-  <script src="marcas.js?v=4"></script>
+  <link rel="stylesheet" href="styles.css?v=2150">
+  <script src="marcas.js?v=2150"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1B1530">
   <link rel="apple-touch-icon" href="assets/icono-180.png">
@@ -35,13 +36,6 @@
     </section>
 
     <section id="p-fichar" class="oculto">
-      <div class="tarjeta firmar-aviso oculto" id="firmar-caja">
-        <h2 id="firmar-titulo"></h2>
-        <ul id="firmar-lista" class="peq"></ul>
-        <div id="firmar-botones"></div>
-        <p class="peq">Te enviaremos un código a tu email para comprobar que eres tú. Al terminar vuelves aquí.</p>
-      </div>
-
       <div class="tarjeta firmar-aviso oculto" id="olvido-caja">
         <h2 id="olvido-titulo"></h2>
         <p id="olvido-texto"></p>
@@ -59,6 +53,13 @@
         <button class="btn grande" id="btn-olvido">Enviar mi horario</button>
       </div>
 
+      <div class="tarjeta firmar-aviso oculto" id="firmar-caja">
+        <h2 id="firmar-titulo"></h2>
+        <ul id="firmar-lista" class="peq"></ul>
+        <div id="firmar-botones"></div>
+        <p class="peq">Te enviaremos un código a tu email para comprobar que eres tú. Al terminar vuelves aquí.</p>
+      </div>
+
       <div class="tarjeta" id="fichar-caja">
         <div class="fila" style="justify-content:space-between">
           <div><strong id="f-nombre"></strong><br><small id="f-fecha"></small></div>
@@ -71,6 +72,7 @@
         <div class="centro peq" id="f-horario"></div>
         <div class="botones-fichaje" id="f-botones"></div>
         <div id="f-aviso" class="aviso-caja info oculto"></div>
+        <nav class="atajos" aria-label="Ir a"><button type="button" class="btn secundario peq" data-ir="aus-caja">Vacaciones</button><button type="button" class="btn secundario peq" data-ir="corr-caja">Corregir un fichaje</button><button type="button" class="btn secundario peq" data-ir="mes-caja">Mi mes</button></nav>
         <div id="f-geo" class="peq oculto" style="margin-top:8px"></div>
         <div id="f-saldo" class="kpis oculto" style="margin-top:12px"></div>
         <p id="f-saldo-ayuda" class="peq oculto"></p>
@@ -101,65 +103,10 @@
         <div id="conf-error" class="aviso-caja error oculto" role="alert"></div>
       </div>
 
-      <div class="tarjeta oculto" id="avisos-caja">
-        <h2>Avisos en este móvil</h2>
-        <p class="peq" id="avisos-texto">Recibe aquí los recordatorios para fichar y las respuestas a tus solicitudes. Solo en este dispositivo; puedes quitarlos cuando quieras.</p>
-        <button class="btn secundario" id="btn-avisos">Activar avisos</button>
-        <div id="avisos-error" class="aviso-caja error oculto" role="alert"></div>
-      </div>
-
-      <div class="tarjeta" id="f-proximos-caja">
-        <h2>Mis próximos días</h2>
-        <div class="tabla-scroll"><table class="tabla"><tbody id="f-proximos"></tbody></table></div>
-      </div>
-
       <div class="tarjeta" id="hoy-caja">
         <h2>Hoy</h2>
         <table class="tabla"><thead><tr><th>Hora</th><th>Registro</th><th>Origen</th></tr></thead><tbody id="f-hoy"></tbody></table>
         <p class="peq" id="f-hoy-total"></p>
-      </div>
-
-      <div class="tarjeta" id="mes-caja">
-        <div class="fila" style="justify-content:space-between">
-          <h2 style="margin:0">Mi mes</h2>
-          <input type="month" id="f-mes" style="max-width:180px">
-        </div>
-        <div class="espacio"></div>
-        <label class="check"><input type="checkbox" id="f-mes-todos"><span>Ver todos los días del mes (también libres, festivos y ausencias)</span></label>
-        <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Día</th><th>Horario</th><th>Entrada</th><th>Salida</th><th>Pausas</th><th class="num">Trabajado</th><th class="num" id="f-col-saldo">Saldo</th><th></th></tr></thead><tbody id="f-mes-tabla"></tbody></table></div>
-        <p class="peq" id="f-mes-total"></p>
-        <p class="peq">Este registro se conserva cuatro años y está a tu disposición. Si detectas un error, propón la corrección desde «Corregir fichajes»: quedará anotada con su motivo y el registro original se conserva.</p>
-      </div>
-
-      <div class="tarjeta" id="cal-caja">
-        <h2>Mi calendario</h2>
-        <p class="peq">El mes elegido arriba. Pulsa un día para ver el detalle, pedir una ausencia o corregir tus fichajes.</p>
-        <div class="cal-mes" id="cal-rejilla" role="grid" aria-label="Calendario del mes"></div>
-        <div class="cal-leyenda peq" id="cal-leyenda"></div>
-        <div class="cal-dia oculto" id="cal-dia" aria-live="polite"></div>
-      </div>
-
-      <div class="tarjeta" id="corr-caja">
-        <h2>Corregir fichajes</h2>
-        <p class="peq">Si olvidaste fichar o una hora no es correcta, propón el cambio aquí. Administración lo valida y el registro original se conserva junto a la corrección.</p>
-        <div class="fila">
-          <div class="campo"><label for="c-fecha">Día</label><input type="date" id="c-fecha"></div>
-          <div class="campo" style="align-self:flex-end"><button class="btn secundario" id="btn-corr-cargar" type="button">Ver los fichajes de ese día</button></div>
-        </div>
-        <div id="corr-editor"></div>
-        <div id="corr-error" class="aviso-caja error oculto" role="alert"></div>
-        <details class="corr-otro">
-          <summary class="peq">Otro problema con mi registro</summary>
-          <p class="peq">Si no se arregla cambiando horas, explícalo aquí. Administración recibe tu solicitud por email y tú recibes un acuse.</p>
-          <div class="campo"><label for="c-texto">Qué hay que corregir</label><textarea id="c-texto" maxlength="500" placeholder="Por ejemplo: ese día estuve en una feria fuera de la tienda."></textarea></div>
-          <div id="c-error" class="aviso-caja error oculto" role="alert"></div>
-          <button class="btn secundario" id="btn-corregir">Enviar solicitud</button>
-        </details>
-      </div>
-
-      <div class="tarjeta" id="sol-caja">
-        <h2>Mis solicitudes</h2>
-        <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Día</th><th>Qué pediste</th><th>Estado</th></tr></thead><tbody id="sol-lista"></tbody></table></div>
       </div>
 
       <div class="tarjeta" id="aus-caja">
@@ -187,6 +134,61 @@
         <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Tipo</th><th>Fechas</th><th>Estado</th><th></th></tr></thead><tbody id="aus-lista"></tbody></table></div>
       </div>
 
+      <div class="tarjeta" id="corr-caja">
+        <h2>Corregir fichajes</h2>
+        <p class="peq">Si olvidaste fichar o una hora no es correcta, propón el cambio aquí. Administración lo valida y el registro original se conserva junto a la corrección.</p>
+        <div class="fila">
+          <div class="campo"><label for="c-fecha">Día</label><input type="date" id="c-fecha"></div>
+          <div class="campo" style="align-self:flex-end"><button class="btn secundario" id="btn-corr-cargar" type="button">Ver los fichajes de ese día</button></div>
+        </div>
+        <div id="corr-editor"></div>
+        <div id="corr-error" class="aviso-caja error oculto" role="alert"></div>
+        <details class="corr-otro">
+          <summary class="peq">Otro problema con mi registro</summary>
+          <p class="peq">Si no se arregla cambiando horas, explícalo aquí. Administración recibe tu solicitud por email y tú recibes un acuse.</p>
+          <div class="campo"><label for="c-texto">Qué hay que corregir</label><textarea id="c-texto" maxlength="500" placeholder="Por ejemplo: ese día estuve en una feria fuera de la tienda."></textarea></div>
+          <div id="c-error" class="aviso-caja error oculto" role="alert"></div>
+          <button class="btn secundario" id="btn-corregir">Enviar solicitud</button>
+        </details>
+      </div>
+
+      <div class="tarjeta" id="sol-caja">
+        <h2>Mis solicitudes</h2>
+        <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Día</th><th>Qué pediste</th><th>Estado</th></tr></thead><tbody id="sol-lista"></tbody></table></div>
+      </div>
+
+      <div class="tarjeta" id="mes-caja">
+        <div class="fila" style="justify-content:space-between">
+          <h2 style="margin:0">Mi mes</h2>
+          <input type="month" id="f-mes" aria-label="Mes" style="max-width:180px">
+        </div>
+        <div class="espacio"></div>
+        <label class="check"><input type="checkbox" id="f-mes-todos"><span>Ver todos los días del mes (también libres, festivos y ausencias)</span></label>
+        <div class="tabla-scroll"><table class="tabla"><thead><tr><th>Día</th><th>Horario</th><th>Entrada</th><th>Salida</th><th>Pausas</th><th class="num">Trabajado</th><th class="num" id="f-col-saldo">Saldo</th><th></th></tr></thead><tbody id="f-mes-tabla"></tbody></table></div>
+        <p class="peq" id="f-mes-total"></p>
+        <p class="peq">Este registro se conserva cuatro años y está a tu disposición. Si detectas un error, propón la corrección desde «Corregir fichajes»: quedará anotada con su motivo y el registro original se conserva.</p>
+      </div>
+
+      <div class="tarjeta" id="cal-caja">
+        <h2>Mi calendario</h2>
+        <p class="peq">El mes elegido arriba. Pulsa un día para ver el detalle, pedir una ausencia o corregir tus fichajes.</p>
+        <div class="cal-mes" id="cal-rejilla" role="grid" aria-label="Calendario del mes"></div>
+        <div class="cal-leyenda peq" id="cal-leyenda"></div>
+        <div class="cal-dia oculto" id="cal-dia" aria-live="polite"></div>
+      </div>
+
+      <div class="tarjeta" id="f-proximos-caja">
+        <h2>Mis próximos días</h2>
+        <div class="tabla-scroll"><table class="tabla"><tbody id="f-proximos"></tbody></table></div>
+      </div>
+
+      <div class="tarjeta oculto" id="avisos-caja">
+        <h2>Avisos en este móvil</h2>
+        <p class="peq" id="avisos-texto">Recibe aquí los recordatorios para fichar y las respuestas a tus solicitudes. Solo en este dispositivo; puedes quitarlos cuando quieras.</p>
+        <button class="btn secundario" id="btn-avisos">Activar avisos</button>
+        <div id="avisos-error" class="aviso-caja error oculto" role="alert"></div>
+      </div>
+
       <div class="tarjeta oculto" id="int-caja">
         <h2>Intercambios de turno</h2>
         <p class="peq">Propón a un compañero o compañera de tu centro cambiar un turno. Si acepta, lo valida administración y aparece en vuestro horario.</p>
@@ -210,10 +212,10 @@
 
   <footer class="pie"><a href="privacidad.html">Información sobre protección de datos</a></footer>
 
-  <script src="config.js?v=16"></script>
-  <script src="demo-trabajador.js?v=4"></script>
-  <script src="common.js?v=12"></script>
-  <script src="jornada.js?v=13"></script>
+  <script src="config.js?v=2150"></script>
+  <script src="demo-trabajador.js?v=2150"></script>
+  <script src="common.js?v=2150"></script>
+  <script src="jornada.js?v=2150"></script>
   <script>if ("serviceWorker" in navigator && !/[?&]demo=1/.test(location.search)) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>

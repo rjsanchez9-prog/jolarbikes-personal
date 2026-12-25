@@ -115,7 +115,7 @@ button { cursor: pointer; }
 .cab-p .que { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--gris); font-size: .9rem; }
 .x { width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; margin-right: -10px; }
 #panel h1 { font-size: 1.36rem; margin: 0; overflow-wrap: anywhere; }
-#panel h1 .enl { color: var(--tinta); font-weight: 800; }
+#panel h1 .enl { color: var(--tinta); font-weight: 800; min-height: 40px; }
 .apodo { font-weight: 600; color: var(--gris); }
 .linea { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
 .campo-t { width: 100%; border: 1px solid transparent; border-radius: 8px; background: none; padding: 8px 10px; margin: 10px -10px 0; width: calc(100% + 20px); resize: none; min-height: 0; font-weight: 500 !important; font-size: 1.02rem !important; line-height: 1.4; field-sizing: content; }
@@ -231,3 +231,9 @@ button { cursor: pointer; }
 .para-foto .cual { border: 0; background: none; padding: 0; text-align: left; font: inherit; color: inherit; min-width: 0; cursor: pointer; } .para-foto .cual b, .para-foto .cual span, .para-foto .cual small { display: block; } .para-foto .cual span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .para-foto .cual small { color: var(--gris); font-size: .85rem; margin-top: 2px; }
 .para-foto .b { min-height: 52px; min-width: 88px; } .acceso .caja a.b { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 @media (max-width: 480px) { .tj-pz { grid-template-columns: minmax(0, 1fr) 90px; } .tj-pz .b { grid-column: 1 / -1; } }
+
+/* Ajustes a la vista, resultados de reparaciones y resumen del día en pantallas pequeñas */
+.yo .ico { width: 20px; height: 20px; margin-left: 6px; vertical-align: -4px; }
+.tit-b { font-size: 1rem; margin: 22px 8px 6px; } .tit-b .num { color: var(--gris); font-weight: 600; }
+.dia-m { display: none; }
+@media (max-width: 1080px) { .dia-m { display: block; margin-top: 14px; } .dia-m h1 { font-size: 1.05rem; margin: 10px 0 0; } }

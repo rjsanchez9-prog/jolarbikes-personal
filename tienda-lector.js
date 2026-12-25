@@ -84,17 +84,20 @@
       if (/^[a-z]+ (?:[a-z]+ )?(?:debe|a deber|cita|tiene|quiere)\b/.test(n.slice(i + k.length + 2)) && !re(OFICIO + "|" + COMUN).test(de)) return true;
       return otro(an) || (!/[,;:]$/.test(k) && otro(de));
     })();
-    const nom = pal.join(" ").replace(/\s(?:de|del|la|el|y)$/i, "");
+    let nom = pal.join(" ").replace(/\s(?:de|del|la|el|y)$/i, "");
+    // «pedir casco para Marta»: la persona va al final, y lo de delante es el producto.
+    const cola = !l.length && !r.tel && s.match(/\spara\s+((?:[^\s\d,.;]+\s*){1,4})$/i), deCola = cola ? buscar(clientes, cola[1].trim(), 6) : [];
+    if (cola && (deCola.length || /^[A-ZÁÉÍÓÚÑ]/.test(cola[1]))) { nom = cola[1].trim(); }
     if (l.length === 1 && !pegado && (mejor === 0 || claves(l[0]).some(k => k.length === mejor && (k.includes(" ") || k === R.normal(l[0].ap) || !clientes.some(c => c !== l[0] && claves(c).some(x => x.startsWith(k + " "))))))) r.cliente = l[0].id;
     else if (l.length) r.candidatos = l.concat(buscar(clientes, nom, 6)).filter((c, i, a) => a.indexOf(c) === i).slice(0, 6);
     else if (nom.length > 2) {
       r.candidatos = buscar(clientes, nom, 6);
       // Nombre y apellido que solo encajan con una persona: se da por ella (se ve en la pastilla y se quita con un toque).
       if (/\s/.test(nom) && r.candidatos.length === 1) { r.cliente = r.candidatos[0].id; r.candidatos = []; }
-      else if (/^[A-ZÁÉÍÓÚÑ]/.test(ini) || r.tel || /\s/.test(nom)) r.nuevo = nom;
+      else if (/^[A-ZÁÉÍÓÚÑ]/.test(ini) || cola || r.tel || /\s/.test(nom)) r.nuevo = nom;
     }
     if (!r.cliente && r.candidatos.length && nom.length > 2) r.nuevo = nom;
-    r.cliNuevo = !!r.nuevo && !r.candidatos.length && r.tipo !== "TAREA" && (!!r.tel || /\s/.test(r.nuevo));
+    r.cliNuevo = !!r.nuevo && !r.candidatos.length && r.tipo !== "TAREA" && (!!r.tel || (/\s/.test(r.nuevo) && /^[A-ZÁÉÍÓÚÑ]/.test(r.nuevo)));
     r.nombre = r.cliente && l.length ? "" : nom;
     r.texto = s || r.texto;
     return r;

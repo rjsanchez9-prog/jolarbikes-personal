@@ -80,7 +80,7 @@
     if (!m1.length || m2.length < 2) return;
     var ent = m1[0], nuevaHora = hm(Math.max(0, minDe(ent.hora) - 25));
     correcciones.push({ id: "S24a", fecha: new RD().toISOString(), trabajadorId: t1.id, nombre: D.nombreDe(t1), dia: k1, estado: "PENDIENTE", motivo: "Llegué antes para abrir la tienda y fiché tarde porque la tableta no respondía.",
-      cambios: [{ accion: "CAMBIAR", registroId: ent.id, tipo: "ENTRADA", hora: nuevaHora }], antesM: m1, despuesM: m1.map(function (m) { return m.id === ent.id ? { id: m.id, tipo: m.tipo, hora: nuevaHora, origen: "CAMBIADA" } : m; }),
+      cambios: [{ accion: "CAMBIAR", registroId: ent.id, tipo: "ENTRADA", hora: nuevaHora, tipoAntes: "ENTRADA", horaAntes: ent.hora }], antesM: m1, despuesM: m1.map(function (m) { return m.id === ent.id ? { id: m.id, tipo: m.tipo, hora: nuevaHora, origen: "CAMBIADA" } : m; }),
       resumen: "Cambiar la entrada de las " + ent.hora + " a las " + nuevaHora });
     var ultima = m2[m2.length - 1], sinUlt = m2.slice(0, -1), horaS = ultima.hora;
     correcciones.push({ id: "S24b", fecha: new RD().toISOString(), trabajadorId: t2.id, nombre: D.nombreDe(t2), dia: k2, estado: "PENDIENTE", motivo: "Se me olvidó fichar la salida al cerrar.",
@@ -167,7 +167,7 @@
     var ps = personasNomina(d), cs = conceptos(ps), mes = d.mes || mesAnterior(HOY.slice(0, 7)), f = String(d.formato || "").toUpperCase();
     var r = { mes: mes, formato: f, avisos: avisos(ps, cs), borrador: true };
     if (f === "A3NOM") {
-      var faltan = []; if (!/^\d{1,5}$/.test(NOM.codigoEmpresa)) faltan.push("Código de la empresa en a3nom (numérico, hasta 5 cifras): Organización, Nóminas.");
+      var faltan = []; if (!/^\d{1,5}$/.test(NOM.codigoEmpresa)) faltan.push("Código de la empresa en a3nom (numérico, hasta 5 cifras): Organización, Gestoría (nóminas).");
       ps.forEach(function (p) { if (!p.codigoNomina) faltan.push(p.nombre + ": falta el código de trabajador de a3nom (hasta 6 caracteres) o no es válido."); });
       if (faltan.length) { r.faltan = faltan; return r; }
       var emp = ("00000" + NOM.codigoEmpresa).slice(-5), lineas = [];

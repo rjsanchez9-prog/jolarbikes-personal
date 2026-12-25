@@ -15,5 +15,6 @@
   };
   A.adminTiendaAcceso = function (d) { con[d.trabajadorId] = !!d.activo; return {}; };
   A.adminTiendaDispositivo = function (d) { if (!String(d.nombre || "").trim()) throw new Error("Pon un nombre al dispositivo, por ejemplo «Mostrador»."); disp.push({ id: "TD" + (disp.length + 5), nombre: d.nombre, uso: "" }); return { url: "https://ejemplo.es/portal/tienda.html#activar=enlace-de-la-demostracion" }; };
+  A.adminTiendaWhatsapp = function (d) { disp.forEach(function (x) { x.whats = x.id === d.id; }); return {}; };
   A.adminTiendaQuitarDispositivo = function (d) { disp = disp.filter(function (x) { return x.id !== d.id; }); return {}; };
 })();

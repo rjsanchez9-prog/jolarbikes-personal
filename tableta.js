@@ -77,7 +77,7 @@
     if (/^[A-Za-z0-9_-]{20,}$/.test(h)) { P.almacen.set("tabletaToken", h); history.replaceState(null, "", location.pathname + location.search); }
     T.token = P.almacen.get("tabletaToken", "") || "";
     if (P.modoDemo()) { errorFatal("La web no está conectada al servidor."); return; }
-    if (!T.token) { errorFatal("Abre esta página con el enlace de activación que se crea en Administración → Organización → Responsables y tabletas."); return; }
+    if (!T.token) { errorFatal("Abre esta página con el enlace de activación que se crea en Administración → Organización → Accesos."); return; }
     try {
       const r = await P.api("tabletaInfo", { dispositivo: T.token });
       $("#t-pie").textContent = [r.empresa, r.centro, r.nombre].filter(Boolean).join(" · ");

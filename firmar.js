@@ -20,7 +20,7 @@
     try {
       const r = await P.api("tokenInfo", { t: token });
       $("#nombre").textContent = r.nombre;
-      $("#n-pendientes").textContent = r.pendientes.length;
+      $("#n-pendientes").textContent = r.pendientes.length; $("#t-pendientes").textContent = r.pendientes.length === 1 ? "documento pendiente" : "documentos pendientes";
       $("#email-oculto").textContent = r.emailOculto;
       $("#email-oculto-2").textContent = r.emailOculto;
       $("#caduca").textContent = P.fechaLarga(r.caduca);

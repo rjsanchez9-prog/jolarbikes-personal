@@ -59,9 +59,19 @@
     return n;
   }
 
+  /** El lector de Excel pesa: se carga la primera vez que hace falta. */
+  let excelP = null;
+  function excel() {
+    if (window.XLSX) return Promise.resolve();
+    return excelP = excelP || new Promise((ok, ko) => {
+      const s = document.createElement("script"); s.src = "vendor/xlsx.full.min.js"; s.integrity = "sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT"; s.crossOrigin = "anonymous";
+      s.onload = () => ok(); s.onerror = () => { excelP = null; s.remove(); ko(new Error("No se ha podido cargar el lector de Excel. Comprueba tu conexión e inténtalo de nuevo.")); }; document.head.appendChild(s);
+    });
+  }
+
   function esc(s) {
     return String(s === null || s === undefined ? "" : s)
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 
   let toastTimer = null;
@@ -603,5 +613,5 @@
     return { nodo, valor, texto: () => textoPlan(valor()) };
   }
 
-  window.Portal = { api, avisosSoportados, activarAvisos, desactivarAvisos, avisosActivos, consultaEnlace, esIOS, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, comprobarFormato, almacen, pasoFichar, modoDemo, loginAdmin, alCaducar: null, leerArchivoBase64, descargarBase64, saldoATexto, claveDia, fechaDeClave, diaCorto, SelectorPack, textoPlan, MODULOS_PACK: MODULOS };
+  window.Portal = { api, excel, avisosSoportados, activarAvisos, desactivarAvisos, avisosActivos, consultaEnlace, esIOS, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, comprobarFormato, almacen, pasoFichar, modoDemo, loginAdmin, alCaducar: null, leerArchivoBase64, descargarBase64, saldoATexto, claveDia, fechaDeClave, diaCorto, SelectorPack, textoPlan, MODULOS_PACK: MODULOS };
 })();

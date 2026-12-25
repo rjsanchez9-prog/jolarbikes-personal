@@ -192,7 +192,7 @@
       dato(eur(r.emitidas.total), "Ventas", r.emitidas.n + " facturas · IVA " + eur(r.emitidas.iva)),
       dato(eur(r.recibidas.total), "Compras y gastos", r.recibidas.n + " facturas · IVA " + eur(r.recibidas.iva)),
       dato(eur(Math.abs(ivaRes)), ivaRes >= 0 ? "IVA a ingresar" : "IVA a compensar", "orientativo, ventas menos compras", ivaRes >= 0 ? "neg" : "pos"),
-      r.ia ? dato(r.ia.disponible ? String((r.ia.usoMes || {}).docs || 0) : "No", "Lecturas con IA este mes", r.ia.disponible ? (r.ia.usoMes && r.ia.usoMes.costeUSD !== null && r.ia.usoMes.costeUSD !== undefined ? "coste aproximado " + Number(r.ia.usoMes.costeUSD).toFixed(2) + " USD" : "") : "se usa el lector del navegador") : dato(String(r.recibidas.pendientesPago || 0), "Por pagar", "")
+      r.ia ? dato(r.ia.disponible ? String((r.ia.usoMes || {}).docs || 0) : "No", "Lecturas con IA este mes", r.ia.disponible ? (r.ia.usoMes && r.ia.usoMes.costeUSD !== null && r.ia.usoMes.costeUSD !== undefined ? "coste aproximado " + Number(r.ia.usoMes.costeUSD).toFixed(2).replace(".", ",") + " USD" : "") : "se usa el lector del navegador") : dato(String(r.recibidas.pendientesPago || 0), "Por pagar", "")
     ]));
   }
   function listaPlazos(plazos) {
@@ -463,9 +463,9 @@
   }
 
   // ---------- Importación con mapeo de columnas (Excel o CSV) ----------
-  function leerTabla(file) {
+  async function leerTabla(file) {
+    await P.excel();
     return new Promise((ok, ko) => {
-      if (!window.XLSX) { ko(new Error("No se ha cargado el lector de hojas de cálculo. Recarga la página.")); return; }
       const fr = new FileReader();
       fr.onload = () => {
         try {

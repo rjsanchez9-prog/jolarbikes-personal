@@ -47,7 +47,7 @@
     { id: "A1", tipoId: "VAC", desde: mesAnterior + "-10", hasta: mesAnterior + "-12", estado: "APROBADA" },
     { id: "A2", tipoId: "VAC", desde: sumar(HOY, 40), hasta: sumar(HOY, 44), estado: "SOLICITADA" }
   ];
-  let hoyReg = [], conforme = "PENDIENTE", n = 10;
+  let hoyReg = [], conforme = "PENDIENTE", n = 10, indicado = false;
   let olvido = sumar(HOY, -1); while (!laborable(olvido)) olvido = sumar(olvido, -1);
   if (olvido.slice(0, 7) !== HOY.slice(0, 7)) olvido = ""; // el olvido se enseña solo si cae en el mes en curso
   let diaResuelto = sumar(HOY, -8); while (!laborable(diaResuelto)) diaResuelto = sumar(diaResuelto, -1);
@@ -90,7 +90,7 @@
   function jornada(d) {
     const prox = []; for (let i = 0; i < 7; i++) { const x = dia(sumar(HOY, i)); prox.push({ dia: x.fecha, texto: x.tramosTeoricos, festivo: x.festivo, ausencia: x.ausencia }); }
     const a = aprobadaEn(HOY), ant = mes(mesAnterior);
-    return { sesion: "demo", nombre: "Laura Martín Ruiz", tienda: true, tiendaMovil: turno(), porFirmar: firmado ? [] : [{ token: "demo", titulos: DOCS.map(x => x.titulo) }], hoy: hoyReg.slice(), mes: mes(d.mes || HOY.slice(0, 7)),
+    return { sesion: "demo", nombre: "Laura Martín Ruiz", tienda: true, tiendaMovil: turno(), olvido: olvido && !indicado ? { fecha: olvido, enPausa: false, marcas: marcasDe(olvido), propuesta: { pausaDesde: "", pausaHasta: "", salida: "20:00" }, rechazo: "" } : null, porFirmar: firmado ? [] : [{ token: "demo", titulos: DOCS.map(x => x.titulo) }], hoy: hoyReg.slice(), mes: mes(d.mes || HOY.slice(0, 7)),
       extras: { horarioHoy: a ? { ausencia: tipoDe(a).nombre } : { texto: HORARIO }, proximos: prox, verSaldo: true, saldoAcumuladoMin: saldoAnual(), saldoPeriodo: "ANUAL", geolocalizacion: "OPCIONAL", intercambios: true, cerrado: false, avisosMovil: false,
         conformidad: { mes: mesAnterior, estado: conforme, trabajadoMin: ant.totalMin, teoricoMin: ant.calendario.reduce((s, x) => s + x.teoricoMin, 0), cubiertoMin: ant.calendario.reduce((s, x) => s + x.cubiertoMin, 0), saldoMin: ant.saldoMin } } };
   }
@@ -119,7 +119,11 @@
   const A = {
     miJornada: d => jornada(d),
     miTienda: () => ({ tocan: 3, urgentes: 1, abiertas: 5, citasHoy: 1 }),
-    fichar: d => { const hora = new Date().toISOString(); hoyReg.push({ tipo: d.tipo, hora: hora, origen: "WEB" }); return Object.assign(jornada(d), { hora: hora }); },
+    fichar: d => { if (d.tipo === "ENTRADA" && olvido && !indicado) throw new Error("Indica antes a qué hora saliste el último día."); const hora = new Date().toISOString(); hoyReg.push({ tipo: d.tipo, hora: hora, origen: "WEB" }); return Object.assign(jornada(d), { hora: hora }); },
+    indicarHorario: d => {
+      if (!d.salida) throw new Error("Indica a qué hora saliste.");
+      indicado = true; solicitudes.unshift({ id: "S" + (++n), dia: d.fecha, texto: "Salida a las " + d.salida + (d.nota ? ". «" + d.nota + "»" : ""), estado: "PENDIENTE" }); return jornada(d);
+    },
     jornadaSalir: () => ({}),
     olvidePin: () => ({ mensaje: "En la demostración no se envían correos. En el portal recibirías un enlace para elegir un PIN nuevo." }),
     misAusencias: () => ({ tipos: TIPOS_AUS, vacaciones: vacaciones(), ausencias: ausencias.map(vista) }),

@@ -161,6 +161,7 @@
     pintarOlvido();
     if (r.tienda !== undefined) pintarTienda(!!r.tienda, r.tiendaMovil);
     pintarExtras();
+    document.querySelectorAll("[data-ir]").forEach(b => { const c = document.getElementById(b.dataset.ir); b.classList.toggle("oculto", c.classList.contains("oculto") || c.classList.contains("sin-modulo")); });
     $("#f-nombre").textContent = r.nombre;
     $("#f-fecha").textContent = P.fechaLarga(new Date());
     const s = situacion(estado.hoy);
@@ -282,17 +283,17 @@
     const todos = $("#f-mes-todos").checked && m.calendario;
     const verSaldo = estado.extras.verSaldo !== false && !m.sinHorario;
     $("#f-col-saldo").classList.toggle("oculto", !verSaldo);
-    (todos ? m.calendario : (m.dias || [])).forEach(d => tb.appendChild(P.el("tr", {}, [
-      P.el("td", { text: P.diaCorto(d.fecha) }),
+    (todos ? m.calendario : (m.dias || [])).forEach(d => tb.appendChild(P.el("tr", d.incidencia ? { class: "falta" } : {}, [
+      P.el("td", {}, [P.diaCorto(d.fecha), d.incidencia ? P.el("div", { class: "peq", text: d.incidencia }) : null]),
       P.el("td", { class: "peq", text: d.ausencia || d.festivo || d.tramosTeoricos || (d.flexible ? P.minutosATexto(d.teoricoMin) : "") }),
       P.el("td", { text: d.entrada ? P.horaCorta(d.entrada) : "" }),
       P.el("td", { text: d.salida ? P.horaCorta(d.salida) : "" }),
       P.el("td", { text: d.pausaMin ? P.minutosATexto(d.pausaMin) : "" }),
       P.el("td", { class: "num", text: d.registros ? P.minutosATexto(d.trabajadoMin) : "" }),
       verSaldo ? P.el("td", { class: "num " + (d.saldoMin < 0 ? "neg" : d.saldoMin > 0 ? "pos" : ""), text: d.computa && d.saldoMin ? P.saldoATexto(d.saldoMin) : "" }) : null,
-      P.el("td", {}, [d.incidencia ? P.el("span", { class: "chip aviso", text: d.incidencia }) : null, d.corregido ? P.el("span", { class: "chip neutro", text: "corregido" }) : null, d.ajusteMin ? P.el("span", { class: "chip neutro", text: "ajuste " + P.saldoATexto(d.ajusteMin) }) : null])
+      P.el("td", {}, [d.corregido ? P.el("span", { class: "chip neutro", text: "corregido" }) : null, d.ajusteMin ? P.el("span", { class: "chip neutro", text: "ajuste " + P.saldoATexto(d.ajusteMin) }) : null])
     ])));
-    $("#f-mes-total").textContent = "Total del mes: " + P.minutosATexto(m.totalMin || 0) + " en " + (m.dias || []).length + " día(s)." + (verSaldo && m.teoricoMin ? " Según tu horario: " + P.minutosATexto(m.teoricoMin) + " (saldo del mes " + P.saldoATexto(m.saldoMin) + ")." : "") + (estado.extras.cerrado ? " Mes cerrado por administración." : "");
+    $("#f-mes-total").textContent = "Total del mes: " + P.minutosATexto(m.totalMin || 0) + " en " + (m.dias || []).length + ((m.dias || []).length === 1 ? " día." : " días.") + (verSaldo && m.teoricoMin ? " Según tu horario: " + P.minutosATexto(m.teoricoMin) + " (saldo del mes " + P.saldoATexto(m.saldoMin) + ")." : "") + (estado.extras.cerrado ? " Mes cerrado por administración." : "");
     pintarCalendario();
   }
 
@@ -592,11 +593,12 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("[data-ir]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.ir).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })));
     $("#btn-corr-cargar").addEventListener("click", e => cargarDiaCorreccion(e.currentTarget));
     $("#btn-olvide").addEventListener("click", e => olvide(e.currentTarget));
     $("#btn-corregir").addEventListener("click", e => corregir(e.currentTarget));
-    $("#c-fecha").value = new Date().toISOString().slice(0, 10);
-    $("#c-fecha").max = new Date().toISOString().slice(0, 10);
+    $("#c-fecha").value = P.claveDia(new Date());
+    $("#c-fecha").max = P.claveDia(new Date());
     $("#email").value = P.almacen.get("email", "") || "";
     $("#f-mes").value = mesActual();
     $("#btn-entrar").addEventListener("click", entrar);

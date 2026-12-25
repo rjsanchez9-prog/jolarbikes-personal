@@ -20,7 +20,7 @@
   function arrancar() {
     const A = PA(); if (!A || !A.ganchos) return;
     A.ganchos.informes.push((...x) => A.datos.tiene("NOMINAS") ? tarjetaInformes(...x) : null);
-    A.ganchos.organizacion.push(() => A.datos.global() && A.datos.tiene("NOMINAS") ? { id: "nominas", texto: "Nóminas", pintar: pintarOrganizacion } : null);
+    A.ganchos.organizacion.push(() => A.datos.global() && A.datos.tiene("NOMINAS") ? { id: "nominas", texto: "Gestoría (nóminas)", pintar: pintarOrganizacion } : null);
   }
 
   // ---------- Informes ----------
@@ -70,9 +70,9 @@
   function faltan(r) {
     const A = PA();
     A.cajon.abrir({ titulo: "Faltan datos para el fichero", sub: "Incidencias para nóminas", icono: "nomina", claseIcono: "aviso", pintar: cu => {
-      cu.appendChild(el("div", { class: "nota-cajon", text: "Complétalos en Organización, pestaña Nóminas, o en la ficha de cada persona. Mientras tanto puedes usar el Excel genérico." }));
+      cu.appendChild(el("div", { class: "nota-cajon", text: "Complétalos en Organización, pestaña Gestoría (nóminas), o en la ficha de cada persona. Mientras tanto puedes usar el Excel genérico." }));
       cu.appendChild(el("ul", { class: "lista-avisos" }, r.faltan.map(t => el("li", { text: t }))));
-      A.cajon.pie([A.ui.boton("Ir a Nóminas", "", () => { A.cajon.cerrar(); A.ir("organizacion", "nominas"); }, "nomina")]);
+      A.cajon.pie([A.ui.boton("Ir a Gestoría (nóminas)", "", () => { A.cajon.cerrar(); A.ir("organizacion", "nominas"); }, "nomina")]);
     } });
   }
   async function vistaPrevia(btn) {
@@ -102,10 +102,11 @@
       A.cajon.pie([U.boton("Cerrar", "secundario", () => A.cajon.cerrar()), U.boton("Descargar", "", b => descargar(b), "descargar")]);
     } });
   }
-  function libro() { if (!window.XLSX) throw new Error("No se ha podido cargar la librería de Excel. Vuelve a cargar la página."); return XLSX.utils.book_new(); }
+  function libro() { return XLSX.utils.book_new(); }
   function hoja(wb, nombre, filas) { XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(filas), nombre.slice(0, 31)); }
-  function excelGenerico(r) {
+  async function excelGenerico(r) {
     try {
+      await P.excel();
       const wb = libro(), CL = r.clases || {};
       hoja(wb, "Resumen por persona", [CAB].concat(r.personas.map(fila)));
       hoja(wb, "Ausencias (detalle)", [["Código nómina", "Persona", "Tipo", "Clase", "Desde", "Hasta", "Días naturales", "Días laborables", "Horas", "Retribuida", "Viene del mes anterior", "Sigue el mes siguiente"]]
@@ -119,8 +120,9 @@
       P.toast("Excel descargado (" + r.personas.length + " personas).");
     } catch (e) { P.toast(e.message, 7000); }
   }
-  function excelSage(r) {
+  async function excelSage(r) {
     try {
+      await P.excel();
       const wb = libro();
       hoja(wb, "Conceptos", [r.conceptos.columnas].concat(r.conceptos.filas));
       hoja(wb, "Ausencias", [r.ausenciasSage.columnas].concat(r.ausenciasSage.filas));
