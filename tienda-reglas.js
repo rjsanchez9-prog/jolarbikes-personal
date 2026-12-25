@@ -67,18 +67,40 @@ var TiendaReglas = (function () {
   function revisaCliente(v) {
     return v.dni && dniMal(v.dni) ? 'La letra del DNI no cuadra. Compruébalo.' : v.mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.mail) ? 'Ese correo no parece completo.' : v.cp && !/^\d{5}$|^\d{4}-\d{3}$/.test(v.cp) ? 'El código postal no parece completo.' : '';
   }
-  /** Quita de un texto los datos de esas personas y cualquier teléfono, correo o DNI. */
+  /**
+   * Quita de un texto los datos de esas personas y cualquier teléfono, correo o DNI. Con «bici», deja los nombres de una sola
+   * palabra: «Orbea rosa» no habla de Rosa. Las medidas, referencias y códigos de barras no se tocan.
+   */
   function limpiador(cs) {
-    var l = [], ESP = /[.*+?^${}()|[\]\\]/g;
+    var frases = [], solas = [], sueltas = [], cifras = [], SEP = '[\\s.\\-()/]*', L = 'A-Za-zÀ-ÖØ-öø-ÿ0-9', V = { a: 'aáàâãä', e: 'eéèêë', i: 'iíìîï', o: 'oóòôõö', u: 'uúùûü', n: 'nñ', c: 'cç' };
+    var NO = ['del', 'las', 'los', 'san', 'santa', 'club', 'ciclista', 'ciclismo', 'peña', 'bici', 'bicis', 'rueda', 'ruedas', 'cadena', 'freno', 'frenos', 'sin', 'con', 'casa', 'taller', 'tienda', 'cliente', 'clienta', 'web'].map(normal);
+    // Nombres que también son un color o una pieza: solo se quitan con mayúscula.
+    var DOBLE = ['rosa', 'blanca', 'blanco', 'negro', 'negra', 'rojo', 'roja', 'azul', 'verde', 'gris', 'amarillo', 'violeta', 'celeste', 'plata', 'oro', 'luz', 'sol', 'mar', 'paz', 'rubio', 'moreno', 'largo', 'corto', 'nuevo', 'nueva', 'bravo'];
+    var letras = function (x) { return normal(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+').replace(/[aeiounc]/g, function (y, k, t) { return t[k - 1] === '\\' ? y : '[' + V[y] + ']'; }); };
     cs.forEach(function (c) {
-      var p = String(c.n || '').split(/\s+/).filter(Boolean); if (c.n !== BORRADO && c.n !== 'Sin nombre') { l.push(c.n); if (p.length > 2) l.push(p.slice(0, 2).join(' '), p.slice(1).join(' ')); }
-      ['ap', 'mail', 'dni', 'dir'].forEach(function (k) { l.push(c[k]); });
+      ['n', 'ap'].forEach(function (k) {
+        var x = String(c[k] || '').trim(), p = x.split(/\s+/); if (x.length < 3 || x === BORRADO || x === 'Sin nombre') return;
+        if (p.length > 1) frases.push(x); if (p.length > 2) frases.push(p.slice(0, 2).join(' '), p.slice(1).join(' '), p[0] + ' ' + p[2]);
+        if (p.length === 1 && NO.indexOf(normal(x)) < 0 && DOBLE.indexOf(normal(x)) < 0) solas.push(x);
+        p.forEach(function (y) { if (/[^A-Za-zÀ-ÿ]/.test(y) && y.length >= 4 && /[A-Za-zÀ-ÿ]/.test(y)) solas.push(y); y.split(/[^A-Za-zÀ-ÿ]+/).forEach(function (z) { if (z.length >= 3 && NO.indexOf(normal(z)) < 0) sueltas.push(z); }); });
+      });
+      ['mail', 'dir'].forEach(function (k) { if (String(c[k] || '').trim().length >= 3) frases.push(c[k]); });
+      if (documento(c.dni).length >= 6 && documento(c.dni).replace(/\D/g, '').length >= 5) cifras.push(documento(c.dni));
+      ['tel', 'tel2'].forEach(function (k) { var d = telefono(c[k]); if (d.length >= 6) cifras.push(d); if (d.length > 9) cifras.push(d.slice(-9)); });
     });
-    l = l.filter(function (x) { return String(x || '').trim().length >= 3; }).sort(function (a, b) { return b.length - a.length; }).map(function (x) { return x.trim().replace(ESP, '\\$&').replace(/\s+/g, '\\s+'); });
-    var L = 'A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9', re = l.length ? new RegExp('(^|[^' + L + '])(?:' + l.join('|') + ')(?![' + L + '])', 'gi') : null;
-    return function (t) {
-      t = String(t === null || t === undefined ? '' : t); if (re) t = t.replace(re, '$1[borrado]');
-      return t.replace(/[^\s@<>(),;]+@[^\s@<>(),;]+\.[A-Za-z]{2,}/g, '[borrado]').replace(/(^|\D)((?:(?:\+|00)?\d{2,3}[\s.\-]?)?[6-9]\d{2}(?:[\s.\-]?\d{2,3}){2,3})(?!\d)/g, function (x, a, b) { var n = b.replace(/\D/g, '').length; return n >= 9 && n <= 14 ? a + '[borrado]' : x; }).replace(/(^|[^A-Za-z0-9])(?:\d{8}|[XYZxyz]\d{7})[\s\-]?[A-Za-z](?![A-Za-z0-9])/g, '$1[borrado]');
+    var une = function (l, g, f) { l = l.filter(function (x, i) { return x && l.indexOf(x) === i; }).sort(function (a, b) { return b.length - a.length; }); return l.length ? new RegExp('(^|[^' + L + '])(?:' + l.map(f).join('|') + ')(?![' + L + '])', g) : null; };
+    var reF = une(frases, 'gi', letras), reU = une(solas, 'gi', letras), reC = une(cifras, 'gi', function (x) { return '(?:\\+|00)?' + (/^\d{9}$/.test(x) ? '(?:\\d{2,3}' + SEP + ')?' : '') + x.split('').join(SEP); });
+    // Una palabra suelta solo se quita si va con mayúscula, como un nombre.
+    var reS = une(sueltas, 'g', function (x) { var m = letras(x), a = normal(x)[0], una = (V[a] || a).toUpperCase(); return '(?=[' + una + '])(?:' + m.replace(/^\[[^\]]*\]|^./, '[' + una + ']') + '|' + m.toUpperCase() + ')'; });
+    var X = '$1[borrado]', LISTA = /(?:pedido(?: web)?|ref\.?|referencia|serie|ean|cuadro|c[oó]digo|art[ií]culo|factura|n[ºo°]\.?)[\s:#nº.]*$/i;
+    return function (t, bici) {
+      t = String(t === null || t === undefined ? '' : t);
+      t = t.replace(/[^\s@<>(),;]+@[^\s@<>(),;]+\.[A-Za-z]{2,}/g, '[borrado]');
+      [reF, reC, bici ? null : reU, bici ? null : reS].forEach(function (re) { if (re) t = t.replace(re, X).replace(re, X); });
+      // Teléfonos de otros: nueve cifras escritas como se escribe un teléfono, o con el + de fuera. Un número de pedido o de serie, no.
+      t = t.replace(/(^|[^\d+])((?:(?:\+|00)34[\s.\-]?)?[6-9]\d{2}(?:\d{6}|([\s.\-])\d{3}\3\d{3}|([\s.\-])\d{2}\4\d{2}\4\d{2}|[\s.\-]\d{6}))(?!\d)/g, function (x, a, b, s1, s2, k, todo) { var de = todo.slice(0, k) + a; return (/^\d{9}$/.test(b) && LISTA.test(de)) || (s2 && (/^700/.test(b) || /(?:cubiertas?|ruedas?|c[aá]maras?|llantas?)\s*$/i.test(de))) ? x : a + '[borrado]'; });
+      t = t.replace(/(^|[^\d+])\+\d(?:[\s.\-]?\d){7,13}(?!\d)/g, X);
+      return t.replace(/(^|[^A-Za-z0-9])(\d{8}|[XYZxyz]\d{7})(-?[A-Za-z]| [A-Z])(?![A-Za-z0-9])/g, function (x, a, b, c) { return dniMal(b + c) ? x : a + '[borrado]'; });
     };
   }
   /** Por qué no se pueden borrar todavía los datos de un cliente, o vacío si se puede. */
@@ -415,6 +437,16 @@ var TiendaReglas = (function () {
     var toca1 = function (t, x) { x.act = ahora; if (t === 'fichas' && o.opId) x.ops = (x.ops || []).concat(o.opId).slice(-8); tocados.push([t, x.id]); };
     var hace15 = function (d) { return Math.abs(new Date(ahora) - new Date(d)) < 900000; };
     if (o.ficha && !f) return fallo('No se encuentra la ficha.');
+    // Un cliente que pidió que se borraran sus datos no los recupera por algo escrito en otro dispositivo sin conexión.
+    var deQuien = st.clientes[destino(st, f ? f.cliente : o.op === 'nota' ? o.cliente : '')];
+    if (deQuien && deQuien.borrado) {
+      if (o.op === 'nota' || o.op === 'firma' || (o.op === 'campos' && o.campos && o.campos.clienteTexto)) return fallo('Los datos de ese cliente se borraron: aquí ya no se apunta nada suyo.');
+      if (new Date(ahora) <= new Date(deQuien.borrado)) {
+        if (o.op === 'trabajos') return { ok: true, tocados: [], aviso: 'Un cambio llegó tarde: ese cliente pidió borrar sus datos y su ficha se queda como estaba.' };
+        o = Object.assign({}, o); if (o.nota) o.nota = ''; if (o.motivo) o.motivo = '[borrado]';
+        if (o.campos) { o.campos = Object.assign({}, o.campos); ['texto', 'deja', 'llega', 'bici', 'proveedor'].forEach(function (k) { delete o.campos[k]; }); }
+      }
+    }
     // Un reenvío después de una escritura cortada: ya está aplicado en la ficha.
     if (f && o.opId && f.ops && f.ops.indexOf(o.opId) >= 0) return { ok: true, repetida: true, tocados: [['fichas', f.id]] };
     // Algo hecho sin conexión que llega cuando otra persona ya ha movido la ficha: manda lo más reciente.
@@ -680,21 +712,25 @@ var TiendaReglas = (function () {
       // El cliente pide que se borren sus datos. Se quita quién es; la reparación, los precios y las fechas se quedan. No se puede deshacer.
       case 'olvidar': {
         var co = st.clientes[o.id]; if (!co || co.unido) return fallo('No se encuentra el cliente.');
-        if (co.borrado) return { ok: true, repetida: true, tocados: [['clientes', co.id]] };
+        var suyos = Object.keys(st.clientes).filter(function (x) { return x !== co.id && destino(st, x) === co.id; }).concat(co.id), idsC = {}, idsF = {}, quitar = []; suyos.forEach(function (x) { idsC[x] = 1; });
+        // Si se cortó a medias, puede faltar alguno de los contactos unidos: se sigue hasta acabar.
+        if (suyos.every(function (x) { return st.clientes[x].borrado; })) { if (o.admin) apunta('OLVIDAR', '', co.id); return { ok: true, repetida: true, tocados: suyos.map(function (x) { return ['clientes', x]; }) }; }
         if (!o.admin) return fallo('Los datos de un cliente solo los puede borrar administración.');
         var no = impideOlvidar(st, co.id); if (no) return fallo(no);
-        var suyos = Object.keys(st.clientes).filter(function (x) { return destino(st, x) === co.id; }), idsC = {}, idsF = {}, quitar = []; suyos.forEach(function (x) { idsC[x] = 1; });
         Object.keys(st.fichas).forEach(function (x) { if (idsC[st.fichas[x].cliente]) idsF[x] = 1; });
-        var lim = limpiador(suyos.map(function (x) { return st.clientes[x]; }).concat(Object.keys(idsF).map(function (x) { return { ap: st.fichas[x].clienteTexto }; })));
+        // También cuentan los nombres y teléfonos que tuvo antes: los que ya están en la hoja los trae el servidor.
+        var antes = (Array.isArray(o.antiguos) ? o.antiguos : []).concat(antiguosDe(st.hist, idsC, idsF));
+        var lim = limpiador(suyos.map(function (x) { return st.clientes[x]; }).concat(Object.keys(idsF).map(function (x) { return { ap: st.fichas[x].clienteTexto }; }), antes));
         Object.keys(idsF).forEach(function (x) {
           var g = st.fichas[x]; g.clienteTexto = ''; delete g.firmas;
-          ['texto', 'deja', 'llega', 'bici', 'perdido'].forEach(function (k) { if (g[k]) g[k] = lim(g[k]); });
+          ['texto', 'deja', 'llega', 'bici', 'perdido', 'proveedor'].forEach(function (k) { if (g[k]) g[k] = lim(g[k], k === 'bici'); });
+          (g.trabajos || []).forEach(function (y) { if (y.n) y.n = lim(y.n); });
           // Las fotos que se quitaron de la ficha se borran del todo. Las de la bici se quedan, sin lo escrito en ellas.
           if (g.fotos) { g.fotos.forEach(function (y) { if (y.oculta) quitar.push(y.id); else if (y.nota) y.nota = lim(y.nota); }); g.fotos = g.fotos.filter(function (y) { return !y.oculta; }); }
           toca1('fichas', g);
         });
         Object.keys(st.movs).forEach(function (x) { var mo = st.movs[x]; if (idsF[mo.ficha] && mo.nota) { mo.nota = lim(mo.nota); tocados.push(['movs', x]); } });
-        suyos.forEach(function (x) { var y = st.clientes[x]; CAMPOS_CLIENTE.forEach(function (k) { y[k] = ''; }); y.n = BORRADO; y.borrado = ahora; toca1('clientes', y); });
+        suyos.forEach(function (x) { var y = st.clientes[x]; CAMPOS_CLIENTE.forEach(function (k) { y[k] = ''; }); y.n = BORRADO; y.borrado = y.borrado || ahora; toca1('clientes', y); });
         var olvida = { clientes: idsC, fichas: idsF, fotos: quitar, limpia: lim };
         st.hist.forEach(function (h) { limpiaHist(h, olvida); });
         apunta('OLVIDAR', '', co.id); return { ok: true, tocados: tocados, aviso: '', olvida: olvida };
@@ -751,13 +787,27 @@ var TiendaReglas = (function () {
     }
     return { ok: true, tocados: tocados, aviso: aviso };
   }
-  /** Para saber si dos listas de trabajos son iguales, sin contar lo que ya está hecho. */
+  /** Nombres, apodos y teléfonos que ese cliente tuvo antes, sacados del historial. */
+  function antiguosDe(hist, idsC, idsF) {
+    var l = [], C = { CLIENTE_N: 'n', CLIENTE_AP: 'ap', CLIENTE_TEL: 'tel', CLIENTE_TEL2: 'tel', CLIENTE_MAIL: 'mail', UNIR: 'n', CAMPO_CLIENTETEXTO: 'n' };
+    hist.forEach(function (h) { var k = C[h.accion]; if (k && (idsC[h.cliente] || idsF[h.ficha])) [h.antes, h.despues].forEach(function (v) { if (v) { var x = {}; x[k] = v; l.push(x); } }); });
+    return l;
+  }
+  /** Cómo quedarían los textos de un cliente al borrar sus datos, para mirarlos antes. No cambia nada. */
+  function vistaOlvidar(st, id) {
+    var c = JSON.parse(JSON.stringify(Object.assign({}, st, { hist: [] }))); if (aplicar(c, { op: 'olvidar', id: id, admin: true, opId: 'vista', antiguos: antiguosDe(st.hist || [], idDe(id), {}) }).error) return [];
+    return Object.keys(c.fichas).filter(function (k) { return destino(c, c.fichas[k].cliente) === id; }).map(function (k) { var f = c.fichas[k]; return [f.texto, f.bici, (f.trabajos || []).map(function (y) { return y.n; }).join(', '), f.deja, f.llega, f.proveedor, f.perdido].concat((f.fotos || []).map(function (y) { return y.nota; })).filter(Boolean).join(' · '); });
+  }
+  function idDe(id) { var r = {}; r[id] = 1; return r; }
   /** Quita lo personal de una línea del historial de un cliente borrado. */
   function limpiaHist(h, x) {
     if (!x.clientes[h.cliente] && !x.fichas[h.ficha]) return false;
-    var a = [h.antes, h.despues, h.texto].join('|');
+    var a = [h.antes, h.despues, h.texto].join('|'), dato = /^CAMPO_(?:SERIE|IMPORTE|MAXIMO|FECHA|HORA|ENTREGA|ENTREGAHORA|RDIA|RHORA|MINUTOS|CLIENTE)$/.test(h.accion);
     if (/^CLIENTE_|^UNIR$|^CAMPO_CLIENTETEXTO$/.test(h.accion) || (h.accion === 'NOTA' && !h.ficha)) h.antes = h.despues = h.texto = '';
-    else ['antes', 'despues', 'texto'].forEach(function (k) { if (h[k]) h[k] = x.limpia(h[k]); });
+    // Lo que ponía antes en un texto que se corrigió: lo que vale está en la ficha.
+    else if (/^CAMPO_(?:TEXTO|DEJA|LLEGA|BICI|PROVEEDOR)$/.test(h.accion)) h.antes = h.despues = '';
+    else if (h.accion === 'CREAR') h.texto = '';
+    else (dato ? ['texto'] : ['antes', 'despues', 'texto']).forEach(function (k) { if (h[k]) h[k] = x.limpia(h[k]); });
     return [h.antes, h.despues, h.texto].join('|') !== a;
   }
 
@@ -803,10 +853,11 @@ var TiendaReglas = (function () {
   /** Ese día no hay nadie de los que llevan el taller. */
   function sinTaller(st, ausencias, k) { var t = repartoDe(st).taller, f = faltan(ausencias, k); return t.length > 0 && t.every(function (n) { return f.indexOf(n) >= 0; }); }
 
+  /** Para saber si dos listas de trabajos son iguales, sin contar lo que ya está hecho. */
   function firmaTrabajos(l) { return JSON.stringify((l || []).map(function (x) { return [x.k, x.n, x.p, x.m, x.c]; })); }
   /** Si el contacto se unió a otro, el que vale. */
   function destino(st, id) { var n = 0; while (id && st.clientes[id] && st.clientes[id].unido && n++ < 10) id = st.clientes[id].unido; return id || ''; }
   function ajustesDe(st) { var r = {}; Object.keys(AJUSTES).forEach(function (k) { r[k] = (st.ajustes && st.ajustes[k]) || AJUSTES[k]; }); return r; }
 
-  return { provinciaDe: provinciaDe, documento: documento, revisaCliente: revisaCliente, impideOlvidar: impideOlvidar, limpiaHist: limpiaHist, resumenAdmin: resumenAdmin, faltan: faltan, sinTaller: sinTaller, NOES: NOES, llena: llena, interno: interno, presuVivo: presuVivo, noSeArchiva: noSeArchiva, presuNo: presuNo, deTaller: deTaller, seguimiento: seguimiento, porArchivar: porArchivar, resultado: resultado, resumenPresus: resumenPresus, presuClave: presuClave, AREAS: AREAS, area: area, repartoDe: repartoDe, quienes: quienes, deWeb: deWeb, montaje: montaje, agendaDe: agendaDe, horasDia: horasDia, huecosDia: huecosDia, hayHueco: hayHueco, TBICI: TBICI, mecanicos: mecanicos, minutosLista: minutosLista, sumaLista: sumaLista, minutosDe: minutosDe, inicioDe: inicioDe, tramos: tramos, tramosDe: tramosDe, ocupacion: ocupacion, cabe: cabe, primerSitio: primerSitio, franjas: franjas, duracion: duracion, firmaTrabajos: firmaTrabajos, pisa: pisa, TIPOS: TIPOS, MEDIOS: MEDIOS, AJUSTES: AJUSTES, PLANTILLAS: PLANTILLAS, dia: dia, dias: dias, sumar: sumar, normal: normal, limpio: limpio, telefono: telefono, nombrePaso: nombrePaso, prometida: prometida, resto: resto, entregada: entregada, deudaViva: deudaViva, debe: debe, favor: favor, cerrada: cerrada, toca: toca, siguiente: siguiente, plantillaDe: plantillaDe, mensaje: mensaje, euros: euros, vacio: vacio, aplicar: aplicar, destino: destino, ajustesDe: ajustesDe };
+  return { provinciaDe: provinciaDe, documento: documento, revisaCliente: revisaCliente, impideOlvidar: impideOlvidar, limpiaHist: limpiaHist, antiguosDe: antiguosDe, vistaOlvidar: vistaOlvidar, resumenAdmin: resumenAdmin, faltan: faltan, sinTaller: sinTaller, NOES: NOES, llena: llena, interno: interno, presuVivo: presuVivo, noSeArchiva: noSeArchiva, presuNo: presuNo, deTaller: deTaller, seguimiento: seguimiento, porArchivar: porArchivar, resultado: resultado, resumenPresus: resumenPresus, presuClave: presuClave, AREAS: AREAS, area: area, repartoDe: repartoDe, quienes: quienes, deWeb: deWeb, montaje: montaje, agendaDe: agendaDe, horasDia: horasDia, huecosDia: huecosDia, hayHueco: hayHueco, TBICI: TBICI, mecanicos: mecanicos, minutosLista: minutosLista, sumaLista: sumaLista, minutosDe: minutosDe, inicioDe: inicioDe, tramos: tramos, tramosDe: tramosDe, ocupacion: ocupacion, cabe: cabe, primerSitio: primerSitio, franjas: franjas, duracion: duracion, firmaTrabajos: firmaTrabajos, pisa: pisa, TIPOS: TIPOS, MEDIOS: MEDIOS, AJUSTES: AJUSTES, PLANTILLAS: PLANTILLAS, dia: dia, dias: dias, sumar: sumar, normal: normal, limpio: limpio, telefono: telefono, nombrePaso: nombrePaso, prometida: prometida, resto: resto, entregada: entregada, deudaViva: deudaViva, debe: debe, favor: favor, cerrada: cerrada, toca: toca, siguiente: siguiente, plantillaDe: plantillaDe, mensaje: mensaje, euros: euros, vacio: vacio, aplicar: aplicar, destino: destino, ajustesDe: ajustesDe };
 })();

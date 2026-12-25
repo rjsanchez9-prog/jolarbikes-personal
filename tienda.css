@@ -219,3 +219,4 @@ button { cursor: pointer; }
 .nuevo-c { margin-top: 12px; }
 .falta-p { margin: 12px 0 0; padding: 10px 14px; border-left: 4px solid var(--naranja); background: #fff; } .falta-p.grave { border-color: var(--rojo); }
 .dias .falta-d { display: block; color: #9a3d00; font-weight: 700; }
+.quedan { margin: 0 0 8px; padding-left: 18px; max-height: 180px; overflow: auto; } .quedan li { margin: 4px 0; }

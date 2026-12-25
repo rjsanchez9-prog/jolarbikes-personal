@@ -83,7 +83,7 @@
   /** Un cliente pide que se borren sus datos. Solo administración, y no se puede deshacer. */
   function olvida(c) {
     const no = R.impideOlvidar(D.st, c.id); if (no) return dialogo(`<h2>Todavía no se pueden borrar</h2><p>${esc(no)}</p><div class="pie"><button type="button" class="b" data-r="no">Entendido</button></div>`, () => {});
-    const n = deCli(c.id).length, d = dialogo(`<h2>Borrar los datos de ${esc(nom(c))}</h2><p>Úsalo cuando el cliente lo pida. Se borran su nombre, teléfonos, correo, DNI, dirección, notas y firmas${n ? `, y se quitan de ${plural(n, "su ficha", "sus fichas")}` : ""}.</p><p>Se quedan las reparaciones: la bici, lo que se le hizo, las fechas y los importes, sin saber de quién eran.</p><p class="ojo">No se puede deshacer.</p><label class="cas"><input type="checkbox"> He comprobado que lo ha pedido ${esc(nom(c))}</label><div class="pie"><button type="button" class="b t" data-r="no">Cancelar</button><button type="button" class="b" data-r="si">Borrar sus datos</button></div>`, () => {
+    const n = deCli(c.id).length, quedan = R.vistaOlvidar(D.st, c.id), d = dialogo(`<h2>Borrar los datos de ${esc(nom(c))}</h2><p>Úsalo cuando el cliente lo pida. Se borran su nombre, teléfonos, correo, DNI, dirección, notas y firmas${n ? `, y se quitan de ${plural(n, "su ficha", "sus fichas")}` : ""}.</p><p>Se quedan las reparaciones: la bici, lo que se le hizo, las fechas y los importes, sin saber de quién eran.</p>${quedan.length ? `<details class="mas"><summary>Mira cómo quedan escritas</summary><ul class="quedan">${quedan.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p class="sub">De las notas se quitan solos los nombres, teléfonos, correos y DNI. Si aquí todavía se reconoce a alguien, cancela y cambia ese texto en la ficha.</p></details>` : ""}<p>Si pidió cita o compró en la web, bórralo también allí: es otro sitio.</p><p class="ojo">No se puede deshacer.</p><label class="cas"><input type="checkbox"> He comprobado que lo ha pedido ${esc(nom(c))}</label><div class="pie"><button type="button" class="b t" data-r="no">Cancelar</button><button type="button" class="b" data-r="si">Borrar sus datos</button></div>`, () => {
       if (!d.querySelector("input").checked) { di("Marca la casilla para seguir."); return false; }
       if (haz({ op: "olvidar", id: c.id })) { location.hash = "#clientes"; di("Datos borrados. Las reparaciones se conservan."); }
     });
@@ -813,9 +813,10 @@
   (async function () {
     const m = /^#activar=([\w-]{20,80})$/.exec(location.hash); if (m) { P.almacen.set("tiendaDispositivo", m[1]); history.replaceState(null, "", location.pathname + location.search); }
     await D.iniciar(alCambiar);
-    // Desde el panel de administración se entra siempre con esa sesión, aunque antes se hubiera salido.
+    // Desde el panel de administración se entra con esa sesión, aunque antes se hubiera salido o hubiera otra abierta.
     const dePanel = /[?&]panel=1/.test(location.search), s0 = P.almacen.get("adminSesion", null); if (dePanel) { const q = new URLSearchParams(location.search); q.delete("panel"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
     if (dePanel && !D.dentro && s0 && s0.hasta > Date.now()) P.almacen.del("tiendaSalio");
+    if (dePanel && D.dentro && !D.admin && s0 && s0.hasta > Date.now()) { try { await D.entrar({ sesionAdmin: s0.sesion }); } catch (e) {} }
     if (D.dentro) return dentro();
     $("#acceso").hidden = false; $("#acceso").innerHTML = `<p class="sub" role="status">Abriendo la tienda…</p>`;
     const s = P.almacen.get("adminSesion", null);

@@ -77,7 +77,20 @@
       lote.forEach(o => { const x = hechos[o.opId]; if (x) fuera.push("op|" + o.opId); if (x && x.aviso && x.aviso !== o.aviso) avisar(x.aviso); });
       cola = cola.filter(o => !hechos[o.opId]);
       // Primero se guarda lo confirmado y después se quita de la cola.
-      rehacer(); await guardar(true); await disco(() => borrar(fuera));
+      rehacer();
+      // Lo rechazado de un cliente que pidió borrar sus datos no se queda guardado en este dispositivo.
+      const borr = {}, suyo = o => { const f = base.fichas[o.ficha], c = base.clientes[R.destino(base, f ? f.cliente : o.cliente || (o.datos && o.datos.cliente) || o.de || o.id)]; return !!(c && c.borrado) || !!borr[o.ficha]; };
+      rechazados.forEach(m => { if (m.op.op === "crear" && (m.limpio || suyo(m.op))) borr[m.op.id] = 1; });
+      for (const m of rechazados.filter(m => !m.limpio && suyo(m.op))) {
+        const k = "mal|" + m.op.opId, d = m.op.datos;
+        // Un trabajo o un cobro de verdad no se puede perder: se queda para apuntarlo otra vez, sin decir de quién era.
+        if (m.op.op === "crear" || m.op.op === "dinero") {
+          const que = d ? [d.texto || (d.trabajos || []).map(t => t.n).join(", "), d.bici, d.importe ? R.euros(d.importe) : ""] : ["cobro de " + R.euros(Math.abs(m.op.cent || 0))];
+          Object.assign(m, { limpio: true, error: `Ese cliente pidió borrar sus datos. Apúntalo otra vez con un cliente nuevo: ${que.filter(Boolean).join(" · ")}.`, op: d ? { op: "crear", opId: m.op.opId, id: m.op.id, por: m.op.por, datos: { tipo: d.tipo, texto: d.texto, bici: d.bici, importe: d.importe } } : { op: "dinero", opId: m.op.opId, por: m.op.por, ficha: m.op.ficha, clase: m.op.clase, cent: m.op.cent, medio: m.op.medio } });
+          await disco(() => escribir({ [k]: m }));
+        } else { rechazados = rechazados.filter(x => x !== m); fuera.push(k); avisar("Un cambio no se ha guardado: ese cliente pidió borrar sus datos."); }
+      }
+      await guardar(true); await disco(() => borrar(fuera));
       await subirFotos();
     } catch (e) {
       fallo = e.message || "Sin conexión";
