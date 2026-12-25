@@ -21,7 +21,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   // Red primero; si no hay conexión, la copia guardada.
-  e.respondWith(fetch(e.request).then(r => { const copia = r.clone(); if (r.ok && !url.searchParams.has("t") && !PESADO.test(url.pathname)) caches.open(CACHE).then(c => c.put(e.request, copia)); return r; }).catch(() => caches.match(e.request)));
+  e.respondWith(fetch(e.request).then(r => { const copia = r.clone(); if (r.ok && !url.searchParams.has("t") && !PESADO.test(url.pathname)) caches.open(CACHE).then(c => c.put(e.request, copia)); return r; }).catch(async () => await caches.match(e.request) || (e.request.mode === "navigate" ? caches.match(e.request, { ignoreSearch: true }) : undefined) || Response.error()));
 });
 
 async function ajustesAvisos() {

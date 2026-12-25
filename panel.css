@@ -170,7 +170,7 @@ body.panel { background: var(--fondo); font-size: 15px; }
 .tabla-scroll { max-height: none; }
 .persona-celda { display: flex; align-items: center; gap: 10px; }
 .avatar-peq { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.75rem; color: #fff; background: var(--gris); flex: 0 0 auto; }
-.avatar-peq.c0 { background: var(--rojo); } .avatar-peq.c1 { background: var(--naranja); } .avatar-peq.c2 { background: #2E86DE; } .avatar-peq.c3 { background: var(--ok); } .avatar-peq.c4 { background: #8E44AD; } .avatar-peq.c5 { background: #16A085; }
+.avatar-peq.c0 { background: var(--rojo); } .avatar-peq.c1 { background: #6B52E8; } .avatar-peq.c2 { background: #1F6DBF; } .avatar-peq.c3 { background: var(--ok); } .avatar-peq.c4 { background: #8E44AD; } .avatar-peq.c5 { background: #0E7A65; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .chip.pulsable { cursor: pointer; border: 1.5px solid transparent; background: #fff; color: var(--tinta); border-color: var(--gris-claro); font-weight: 600; }
 .chip.pulsable.activa { background: var(--negro); color: #fff; border-color: var(--negro); }
@@ -309,8 +309,7 @@ dialog.dialogo .botones { display: flex; gap: 10px; justify-content: flex-end; m
 
 /* ---------- Pantallas estrechas ---------- */
 @media (max-width: 1180px) {
-  .dos-columnas { grid-template-columns: 1fr; }
-  .superior .empresa { display: none; }
+  .dos-columnas { grid-template-columns: minmax(0, 1fr); }
   .superior .filtros-sup select { max-width: 160px; }
   .quien .nombre { max-width: 110px; }
   .buscador { flex: 0 1 240px; }
@@ -596,3 +595,5 @@ tr.fila-error td { background: #FFF6F5; }
 .superior .filtros-sup { flex: 0 1 auto; min-width: 0; }
 .superior .filtros-sup select { flex: 0 1 auto; width: 170px; text-overflow: ellipsis; }
 @media (max-width: 1420px) { .superior .quien .nombre, .superior #btn-recargar span { display: none; } .superior .filtros-sup select { width: 140px; } }
+@media (min-width: 901px) and (max-width: 1180px) { .superior .empresa { max-width: 140px; min-width: 100px; } .superior .empresa small { display: none; } .superior .buscador { flex: 0 1 120px; } .superior .filtros-sup { flex: 0 0 auto; } .superior .filtros-sup select { width: 128px; } }
+button.chip { font-family: inherit; }

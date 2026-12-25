@@ -149,6 +149,7 @@
     d.addEventListener("cancel", e => { e.preventDefault(); cerrar(null); });
     input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); si.click(); } });
     return {
+      quitar: () => cerrar(null),
       confirmar: (titulo, texto, op) => abrir(Object.assign({ titulo, texto }, op || {})).then(v => v === true),
       preguntar: (titulo, texto, op) => { input.required = !!(op && op.requerido); return abrir(Object.assign({ titulo, texto, pregunta: true }, op || {})); }
     };
@@ -183,7 +184,8 @@
   const cajon = (function () {
     const n = $("#cajon"), velo = $("#velo"), cuerpo = $("#cajon-cuerpo"), pie = $("#cajon-pie"), pest = $("#cajon-pestanas");
     let actual = null, ultimoFoco = null, tocado = false;
-    ["input", "change"].forEach(ev => cuerpo.addEventListener(ev, () => { tocado = true; }));
+    ["input", "change", "drop"].forEach(ev => cuerpo.addEventListener(ev, () => { tocado = true; }, true));
+    cuerpo.addEventListener("pointerdown", e => { if (e.target.tagName === "CANVAS") tocado = true; }); // una firma dibujada también es algo escrito
     const titulo = (t, sub) => { $("#cajon-titulo").innerHTML = esc(t || "") + (sub ? "<span class='sub'>" + esc(sub) + "</span>" : ""); };
     function abrir(op) {
       actual = op; tocado = false; ultimoFoco = document.activeElement;
@@ -191,7 +193,7 @@
       const ic = $("#cajon-icono"); ic.innerHTML = ""; ic.className = "icono-circulo " + (op.claseIcono || ""); ic.appendChild(ico(op.icono || "personas"));
       n.classList.toggle("ancho", !!op.ancho);
       pest.innerHTML = ""; pest.classList.toggle("oculto", !(op.pestanas && op.pestanas.length));
-      (op.pestanas || []).forEach(p => pest.appendChild(el("button", { type: "button", role: "tab", "data-p": p.id, text: p.texto, onclick: () => pestana(p.id) })));
+      (op.pestanas || []).forEach(p => pest.appendChild(el("button", { type: "button", role: "tab", "data-p": p.id, text: p.texto, onclick: async () => { if (actual && p.id !== actual.pestanaActual && await dejaCambios() && actual === op) pestana(p.id); } })));
       cuerpo.innerHTML = ""; pie.innerHTML = ""; pie.classList.add("oculto");
       n.classList.add("abierto"); n.setAttribute("aria-hidden", "false"); velo.classList.add("visible"); document.body.style.overflow = "hidden";
       if (op.pestanas && op.pestanas.length) pestana(op.pestanaInicial || op.pestanas[0].id);
@@ -216,9 +218,11 @@
       if (conFoco) { const f = cuerpo.querySelector("input:not([type=hidden]), select, textarea, button"); if (f) f.focus({ preventScroll: true }); }
     }
     function piePoner(nodos) { pie.innerHTML = ""; nodos.filter(Boolean).forEach(x => pie.appendChild(x)); pie.classList.toggle("oculto", !nodos.length); }
-    function cerrar() { if (!actual) return; const op = actual; actual = null; n.classList.remove("abierto"); n.setAttribute("aria-hidden", "true"); velo.classList.remove("visible"); document.body.style.overflow = ""; if (op.alCerrar) op.alCerrar(); if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus(); }
+    function cerrar() { if (!actual) return; const op = actual; actual = null; if (preguntando) dialogo.quitar(); n.classList.remove("abierto"); n.setAttribute("aria-hidden", "true"); velo.classList.remove("visible"); document.body.style.overflow = ""; if (op.alCerrar) op.alCerrar(); if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus(); }
     // Un toque fuera o la tecla Esc no se llevan por delante lo que se estaba escribiendo.
-    async function salirSiQuiere() { if (!actual) return; const op = actual; if (tocado && !pie.classList.contains("oculto") && !await dialogo.confirmar("¿Salir sin guardar?", "Lo que has escrito se perderá.", { ok: "Salir sin guardar" })) return; if (actual === op) cerrar(); }
+    let preguntando = false;
+    async function dejaCambios() { if (!tocado || pie.classList.contains("oculto")) return true; preguntando = true; const si = await dialogo.confirmar("¿Salir sin guardar?", "Lo que has escrito se perderá.", { ok: "Salir sin guardar" }); preguntando = false; return si; }
+    async function salirSiQuiere() { if (!actual) return; const op = actual; if (await dejaCambios() && actual === op) cerrar(); }
     $("#cajon-cerrar").addEventListener("click", cerrar); velo.addEventListener("click", salirSiQuiere);
     document.addEventListener("keydown", e => { if (e.key === "Escape" && actual && !menuAbierto && !$("#dialogo").open) { e.preventDefault(); salirSiQuiere(); } });
     n.addEventListener("keydown", e => {
@@ -739,8 +743,9 @@
       if (!d.nombre || !d.apellidos || !d.dni || !d.email || !d.puesto) { error.textContent = "Faltan campos obligatorios: nombre, apellidos, DNI, email y puesto."; error.classList.remove("oculto"); return; }
       error.classList.add("oculto");
       const dni = d.dni.replace(/[\s.-]/g, ""), n = /^[XYZ]?\d{7,8}[A-Z]$/.test(dni) && dni.replace(/^[XYZ]/, x => "XYZ".indexOf(x));
-      if (n && "TRWAGMYFPDXBNJZSQVHLCKE"[parseInt(n, 10) % 23] !== n.slice(-1)) { error.textContent = "La letra del DNI o NIE no corresponde a ese número. Compruébalo."; error.classList.remove("oculto"); return; }
-      if (!n && d.dni !== String(t.dni || "").toUpperCase() && !await dialogo.confirmar("¿Es un pasaporte?", "«" + d.dni + "» no tiene forma de DNI ni de NIE. Este número va al contrato y a los documentos que firma.", { ok: "Sí, guardar" })) return;
+      const era = String(t.dni || "").toUpperCase().replace(/[\s.-]/g, ""); if (n) d.dni = dni; // sin puntos ni guiones, para que no haya dos iguales escritos distinto
+      if (n && dni !== era && "TRWAGMYFPDXBNJZSQVHLCKE"[parseInt(n, 10) % 23] !== n.slice(-1)) { error.textContent = "La letra del DNI o NIE no corresponde a ese número. Compruébalo."; error.classList.remove("oculto"); return; }
+      if (!n && dni !== era && !await dialogo.confirmar("¿Es un pasaporte?", "«" + d.dni + "» no tiene forma de DNI ni de NIE. Este número va al contrato y a los documentos que firma.", { ok: "Sí, guardar" })) return;
       P.ocupado(b, true, "Guardando");
       try {
         const r = await api("adminTrabajador", { trabajador: d });
@@ -933,8 +938,9 @@
         veDia.textContent = ""; const id = sT.value, k = fF.value; if (!id || !k) return;
         const r = await conCache("dia" + id + k.slice(0, 7), 60000, () => api("adminJornada", { mes: k.slice(0, 7), trabajadorId: id })).catch(() => null); if (!r || sT.value !== id || fF.value !== k) return;
         const x = ((r.resumen || [])[0] || {}).dias || [], y = x.find(z => z.fecha === k);
-        veDia.textContent = !y ? "Ese día no consta ningún fichaje." : "Ese día consta: " + [y.entrada ? "entrada " + P.horaCorta(y.entrada) : "sin entrada", y.pausaMin ? "pausa de " + P.minutosATexto(y.pausaMin) : "", y.salida ? "salida " + P.horaCorta(y.salida) : "sin salida"].filter(Boolean).join(", ") + ".";
-        if (!elegido) sTipo.value = y && y.entrada && !y.salida ? "SALIDA" : /salida|sal[ií]/i.test(d.nota || "") ? "SALIDA" : "ENTRADA";
+        const fin = y && !y.salidaAuto && y.salida; // la de las 23:59 la pone el servidor: a esa persona le falta su salida
+        veDia.textContent = !y ? "Ese día no consta ningún fichaje." : "Ese día consta: " + [y.entrada ? "entrada " + P.horaCorta(y.entrada) : "sin entrada", y.pausaMin ? "pausa de " + P.minutosATexto(y.pausaMin) : "", fin ? "salida " + P.horaCorta(fin) : y.salidaAuto ? "sin salida (se cerró sola a las 23:59)" : "sin salida"].filter(Boolean).join(", ") + ".";
+        if (!elegido) sTipo.value = y && y.entrada && !fin ? "SALIDA" : /salida|sal[ií]/i.test(d.nota || "") ? "SALIDA" : "ENTRADA";
       };
       sT.addEventListener("change", mira); fF.addEventListener("change", mira); mira();
       const err = el("div", { class: "nota-cajon error oculto", role: "alert" });
@@ -2110,9 +2116,10 @@
 
   /* === VISTAS ADICIONALES === */
   async function cerrarMes(mes, btn, despues) {
+    if (btn) btn.disabled = true;
     const sal = await conCache("saldos" + mes + claveF(), 120000, () => api("adminSaldos", Object.assign({ mes: mes }, filtros()), { timeoutMs: 120000 })).catch(() => null);
-    const de = e => (sal && sal.filas || []).filter(f => f.estado !== "CERRADO" && f.conformidad && f.conformidad.estado === e).map(f => f.nombre).join(", "), no = de("NO_CONFORME"), sin = de("PENDIENTE");
-    if (!await dialogo.confirmar("Cerrar " + mesTexto(mes), (no ? "No están conformes con su registro: " + no + ". " : "") + (sin ? "No han respondido todavía: " + sin + ". " : "") + "Se cerrará el mes para las personas de la selección actual. Después no se podrán corregir sus fichajes sin reabrirlo con un motivo.", { ok: "Cerrar el mes" })) return;
+    const de = e => (sal && sal.filas || []).filter(f => f.estado !== "CERRADO" && f.conformidad && f.conformidad.estado === e).map(f => f.nombre).join(", "), no = de("NO_CONFORME"), sin = de("PENDIENTE"), otra = de("DESACTUALIZADA"); if (btn) btn.disabled = false;
+    if (!await dialogo.confirmar("Cerrar " + mesTexto(mes), (no ? "No están conformes con su registro: " + no + ". " : "") + (sin ? "No han respondido todavía: " + sin + ". " : "") + (otra ? "Tienen que volver a confirmarlo porque cambió después: " + otra + ". " : "") + (sal ? "" : "No se ha podido comprobar quién está conforme. ") + "Se cerrará el mes para las personas de la selección actual. Después no se podrán corregir sus fichajes sin reabrirlo con un motivo.", { ok: "Cerrar el mes" })) return;
     await llamar(btn, "adminCerrarMes", Object.assign({ mes: mes }, filtros()), async r => { P.toast(r.cerrados === 1 ? "Mes cerrado para 1 persona." : "Mes cerrado para " + r.cerrados + " personas."); cacheBorrar("saldos"); if (despues) await despues(); else pintarVista(S.vista, true); }, { timeoutMs: 120000 });
   }
   const VISTAS = { inicio: pintarInicio, hoy: pintarHoy, personas: pintarPersonas, jornada: pintarJornada, ausencias: pintarAusencias, documentos: pintarDocumentos, informes: pintarInformes, organizacion: pintarOrganizacion };

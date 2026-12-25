@@ -527,6 +527,8 @@
     if (!tb.children.length) tb.appendChild(P.el("tr", {}, [P.el("td", { colspan: 3, class: "peq", text: "No hay fichajes ese día. Añade los que faltan." })]));
     ed.appendChild(P.el("div", { class: "tabla-scroll" }, [P.el("table", { class: "tabla" }, [P.el("thead", {}, [P.el("tr", {}, [P.el("th", { text: "Fichaje" }), P.el("th", { text: "Hora" }), P.el("th", { text: "" })])]), tb])]));
     const sTipo = P.el("select", { "aria-label": "Fichaje que falta" }, Object.keys(TIPOS).map(k => P.el("option", { value: k, text: TIPOS[k] })));
+    // Se propone el que falta según lo último que consta ese día.
+    { const u = d.marcas.map(m => ({ t: m.tipo, h: m.hora })).concat(CORR.nuevas.map(m => ({ t: m.tipo, h: m.hora }))).sort((a, b) => a.h.localeCompare(b.h)).pop(); sTipo.value = !u || u.t === "SALIDA" ? "ENTRADA" : u.t === "PAUSA" ? "REANUDAR" : "SALIDA"; }
     const hNueva = P.el("input", { type: "time", "aria-label": "Hora del fichaje que falta" });
     ed.appendChild(P.el("div", { class: "fila corr-anadir" }, [P.el("div", { class: "campo" }, [P.el("label", { text: "Falta un fichaje" }), sTipo]), P.el("div", { class: "campo" }, [P.el("label", { text: "Hora" }), hNueva]),
       P.el("div", { class: "campo", style: "align-self:flex-end" }, [P.el("button", { type: "button", class: "btn secundario", text: "Añadir", onclick: () => { if (!/^\d{2}:\d{2}$/.test(hNueva.value)) { hNueva.focus(); return; } CORR.nuevas.push({ tipo: sTipo.value, hora: hNueva.value }); pintarCorreccion(); } })])]));
