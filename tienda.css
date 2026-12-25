@@ -233,7 +233,15 @@ button { cursor: pointer; }
 @media (max-width: 480px) { .tj-pz { grid-template-columns: minmax(0, 1fr) 90px; } .tj-pz .b { grid-column: 1 / -1; } }
 
 /* Ajustes a la vista, resultados de reparaciones y resumen del día en pantallas pequeñas */
-.yo .ico { width: 20px; height: 20px; margin-left: 6px; vertical-align: -4px; }
+.yo .ico { width: 20px; height: 20px; flex: none; margin-left: 6px; }
+/* El nombre va en una línea: si no cabe entero, se acorta con puntos y el icono de ajustes no se corta. */
+#yo { display: flex; align-items: center; min-width: 0; } #yo span { min-width: 0; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ayuda, .barra .logo { flex: none; }
+@media (min-width: 621px) and (max-width: 900px) { .barra { gap: 12px; padding: 0 16px; } .barra .logo img { height: 24px; } .tabs { gap: 0; } .tabs a { gap: 6px; padding: 0 9px; } }
+@media (min-width: 621px) and (max-width: 760px) { .tabs a .ico { display: none; } .barra .logo img { height: 21px; } }
+@media (max-width: 400px) { .barra { gap: 6px; padding: 0 10px; } .barra .logo img { height: 21px; } }
+/* Mientras hay un aviso de guardado, el sitio del nombre es para él. */
+@media (max-width: 1040px) { .nube:not([hidden]) ~ #yo span { display: none; } }
 .tit-b { font-size: 1rem; margin: 22px 8px 6px; } .tit-b .num { color: var(--gris); font-weight: 600; }
 .dia-m { display: none; }
 @media (max-width: 1080px) { .dia-m { display: block; margin-top: 14px; } .dia-m h1 { font-size: 1.05rem; margin: 10px 0 0; } }
