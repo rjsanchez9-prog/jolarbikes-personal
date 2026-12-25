@@ -477,6 +477,14 @@ var TiendaReglas = (function () {
   function pideMotivo(m) { return { error: m, motivo: true }; }
   function centimos(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && Math.abs(v) <= 100000000 ? v : null; }
   /** Los saldos a favor de una persona a los que todavía les queda algo, del más antiguo al más nuevo. */
+  /** Al repetir algo que se cortó a medias: se vuelven a mandar sus apuntes y fichas, con el estado de los vales al día. */
+  function deNuevo(st, movs) {
+    var t = []; movs.forEach(function (x) {
+      var f = st.fichas[x.ficha]; t.push(['movs', x.id]); if (!f) return;
+      if (f.tipo === 'A_FAVOR' && f.estado !== 'ANULADA') f.estado = resto(f) <= 0 ? 'USADO' : 'DISPONIBLE';
+      t.push(['fichas', f.id]);
+    }); return t;
+  }
   function conSaldo(st, cliente) { var c = cliente && destino(st, cliente); return !c ? [] : Object.keys(st.fichas).map(function (k) { return st.fichas[k]; }).filter(function (x) { return x.tipo === 'A_FAVOR' && x.estado !== 'ANULADA' && destino(st, x.cliente) === c && resto(x) > 0; }).sort(function (a, b) { return a.creado < b.creado ? -1 : a.creado > b.creado ? 1 : a.id < b.id ? -1 : 1; }); }
   function idBueno(id) { return /^[A-Za-z0-9_-]{4,60}$/.test(String(id || '')); }
 
@@ -504,7 +512,7 @@ var TiendaReglas = (function () {
       }
     }
     // Un reenvío después de una escritura cortada: ya está aplicado en la ficha.
-    if (f && o.opId && f.ops && f.ops.indexOf(o.opId) >= 0) return { ok: true, repetida: true, tocados: [['fichas', f.id]] };
+    if (f && o.opId && o.op !== 'saldo' && o.op !== 'anularMov' && f.ops && f.ops.indexOf(o.opId) >= 0) return { ok: true, repetida: true, tocados: [['fichas', f.id]] };
     // Algo hecho sin conexión que llega cuando otra persona ya ha movido la ficha: manda lo más reciente.
     if ((o.op === 'estado' || o.op === 'convertir') && f.estado !== 'ARCHIVADO' && o.antes && o.antes !== f.estado && new Date(ahora) < new Date(f.movido)) {
       apunta('TARDE', f.id, f.cliente, nombrePaso(f.tipo, o.antes), nombrePaso(o.tipo || f.tipo, o.estado || TIPOS[o.tipo].inicio));
@@ -521,7 +529,8 @@ var TiendaReglas = (function () {
     var manda = function () { var va = ajustesDe(st).seguimiento; f.seg = { env: ahora, desde: ahora, n: 0, ult: '', prox: '', dijo: '' }; f.noPor = ''; f.vale = sumar(ahora, deTaller(f) ? va.valeTaller : va.valeVenta); delete f.acep; delete f.acepAnt; delete f.cli; hablada(); };
     // Lo que ha escrito el cliente solo se da por visto si se escribió antes de esto.
     // Al cambiar de paso los avisos empiezan de cero. Si se deshace el cambio, vuelven los que había: si no, se le avisaría dos veces.
-    var guardaAvisos = function (vuelve) { var a = f.avAnt; if (vuelve && a) { f.avisos = a.n; f.ultimoAviso = a.u; delete f.avAnt; return; } if (f.avisos) f.avAnt = { n: f.avisos, u: f.ultimoAviso }; else delete f.avAnt; f.avisos = 0; f.ultimoAviso = ''; };
+    var movAntes = f && f.movido; // al deshacer, la ficha recupera también los días que llevaba
+    var guardaAvisos = function (vuelve) { var a = f.avAnt; if (vuelve && a) { f.avisos = a.n; f.ultimoAviso = a.u; if (a.m) f.movido = a.m; delete f.avAnt; return; } f.avAnt = { n: f.avisos || 0, u: f.ultimoAviso || '', m: movAntes }; f.avisos = 0; f.ultimoAviso = ''; };
     var hablada = function () { if (f.duda && new Date(f.duda.fecha) <= new Date(ahora)) delete f.duda; };
     var vista = function () { return !f.extra || !f.extra.nuevo || new Date(f.extra.fecha) <= new Date(ahora) ? '' : f.extra.nuevo; };
     var res = function (l) { return limpio(l.map(function (x) { return (x.c > 1 ? x.c + ' x ' : '') + x.n + ' ' + euros(x.p * x.c); }).join(', '), 1500); };
@@ -759,25 +768,31 @@ var TiendaReglas = (function () {
       }
       case 'anularMov': {
         if (!idBueno(o.id)) return fallo('Movimiento no válido.');
-        if (st.movs[o.id]) return { ok: true, repetida: true, tocados: [['fichas', st.movs[o.id].ficha]] };
-        var mv = st.movs[o.mov]; if (!mv) return fallo('No se encuentra ese cobro.');
-        if (mv.anulado || mv.anula) return fallo('Ese movimiento ya está anulado.');
+        var mv = st.movs[o.mov]; if (!mv) return st.movs[o.id] ? { ok: true, repetida: true, tocados: [['fichas', st.movs[o.id].ficha]] } : fallo('No se encuentra ese cobro.');
+        if (mv.anula) return fallo('Ese movimiento ya está anulado.');
         // Un pago hecho con saldo son dos apuntes o más: se quitan todos juntos o ninguno.
-        var raiz = mv.de || mv.id, juntos = Object.keys(st.movs).map(function (k) { return st.movs[k]; }).filter(function (x) { return x.id === raiz || x.de === raiz; }), quita = {};
-        juntos.forEach(function (x) { quita[x.ficha] = (quita[x.ficha] || 0) + x.cent; });
+        var raiz = mv.de || mv.id, juntos = Object.keys(st.movs).map(function (k) { return st.movs[k]; }).filter(function (x) { return x.id === raiz || x.de === raiz; }).sort(function (a, b) { return a.id < b.id ? -1 : 1; }), quita = {}, contra = {};
+        // Anulado de verdad es el que tiene su apunte contrario: si algo se cortó a medias, aquí se termina.
+        Object.keys(st.movs).forEach(function (k) { if (st.movs[k].anula) contra[st.movs[k].anula] = 1; });
+        if (juntos.every(function (x) { return contra[x.id]; })) {
+          if (!st.movs[o.id]) return fallo('Ese movimiento ya está anulado.');
+          return { ok: true, repetida: true, tocados: deNuevo(st, juntos) };
+        }
+        juntos.forEach(function (x) { if (contra[x.id]) return; quita[x.ficha] = (quita[x.ficha] || 0) + x.cent; });
         if (Object.keys(quita).some(function (k) { return st.fichas[k].cobrado - quita[k] < 0; })) return fallo('Ese dinero ya se devolvió. Quita antes la devolución.');
         juntos.forEach(function (x, n) {
+          if (contra[x.id]) { tocados = tocados.concat(deNuevo(st, [x])); return; }
           var idA = n ? o.id + '-' + n : o.id, fx = st.fichas[x.ficha]; x.anulado = true;
           st.movs[idA] = { id: idA, opId: o.opId || '', ficha: x.ficha, cliente: x.cliente, fecha: ahora, clase: 'ANULACION', cent: -x.cent, medio: x.medio, nota: limpio(o.nota), por: o.por || '', anula: x.id, anulado: false, dudoso: false };
           tocados.push(['movs', x.id], ['movs', idA]);
-          fx.cobrado -= x.cent; fx.dudoso = false; if (fx.tipo === 'A_FAVOR') fx.estado = resto(fx) <= 0 ? 'USADO' : 'DISPONIBLE';
+          fx.cobrado -= x.cent; fx.dudoso = false; if (fx.tipo === 'A_FAVOR') { if (fx.estado === 'ANULADA') aviso = 'El saldo de donde salió estaba anulado y sigue así. Si hay que devolvérselo, apunta uno nuevo.'; else fx.estado = resto(fx) <= 0 ? 'USADO' : 'DISPONIBLE'; }
           apunta('ANULACION', fx.id, fx.cliente, '', euros(Math.abs(x.cent)), limpio(o.nota)); toca1('fichas', fx);
         }); break;
       }
       case 'saldo': {
         // Paga lo que debe con lo que tiene a favor: baja el saldo y la deuda a la vez.
         if (!idBueno(o.id) || String(o.id).length > 50) return fallo('Movimiento no válido.');
-        if (st.movs[o.id]) return { ok: true, repetida: true, tocados: [['fichas', f.id]] };
+        if (st.movs[o.id]) return { ok: true, repetida: true, tocados: deNuevo(st, Object.keys(st.movs).map(function (k) { return st.movs[k]; }).filter(function (x) { return x.id === o.id || x.de === o.id; })) };
         var qs = centimos(o.cent), saldos = conSaldo(st, f.cliente), hay = saldos.reduce(function (s, x) { return s + resto(x); }, 0);
         if (!qs || qs < 0) return fallo('Pon el importe.');
         if (f.tipo === 'A_FAVOR' || f.tipo === 'PRESUPUESTO' || f.estado === 'ANULADA') return fallo('Aquí no se puede usar el saldo.');
@@ -789,7 +804,7 @@ var TiendaReglas = (function () {
       }
       case 'revisado': { if (!f.dudoso) return { ok: true, tocados: [] }; f.dudoso = false; apunta('REVISADO', f.id, f.cliente); toca1('fichas', f); break; }
       case 'perdido': {
-        if (o.quitar) { if (!f.perdido) return { ok: true, tocados: [] }; apunta('PERDIDO_NO', f.id, f.cliente, f.perdido, ''); f.perdido = ''; f.movido = ahora; toca1('fichas', f); break; }
+        if (o.quitar) { if (!f.perdido) return { ok: true, tocados: [] }; apunta('PERDIDO_NO', f.id, f.cliente, f.perdido, ''); f.perdido = ''; if (!o.deshacer) f.movido = ahora; toca1('fichas', f); break; }
         if (f.perdido && f.perdido === limpio(o.motivo)) return { ok: true, tocados: [] };
         if (!debe(f)) return fallo('Esta ficha no tiene nada pendiente de cobrar.');
         if (!limpio(o.motivo)) return fallo('Escribe el motivo.');

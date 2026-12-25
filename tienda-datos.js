@@ -117,9 +117,9 @@
     epoca++; base = R.vacio(); rev = 0; recientes = []; Object.keys(minis).forEach(k => { if (!porSubir[k] && !apartadas[k]) delete minis[k]; }); Object.keys(enteras).forEach(k => { if (!porSubir[k] && !apartadas[k]) delete enteras[k]; });
     rehacer();
   }
-  /** Hay versión nueva si el servidor va por delante de esta página. Si tras recargar sigue igual, es que la web todavía no se ha publicado: no se insiste. */
-  const nueva = () => { const n = v => String(v || "").split(".").reduce((s, x) => s * 1000 + (Number(x) || 0), 0); let ya = ""; try { ya = sessionStorage.getItem("tiendaVersion") || ""; } catch (e) {} return n(vServidor) > n((window.CONFIG || {}).VERSION) && ya !== vServidor; };
-  function actualizar() { try { sessionStorage.setItem("tiendaVersion", vServidor); } catch (e) {} location.reload(); }
+  /** Hay versión nueva si el servidor va por delante de esta página. Si tras recargar sigue igual, es que la web todavía no se ha publicado: se vuelve a avisar pasada una hora. */
+  const nueva = () => { const n = v => String(v || "").split(".").reduce((s, x) => s * 1000 + (Number(x) || 0), 0); let ya = ""; try { const g = (sessionStorage.getItem("tiendaVersion") || "").split("|"); if (Date.now() - g[1] < 3600000) ya = g[0]; } catch (e) {} return n(vServidor) > n((window.CONFIG || {}).VERSION) && ya !== vServidor; };
+  function actualizar() { try { sessionStorage.setItem("tiendaVersion", vServidor + "|" + Date.now()); } catch (e) {} location.reload(); }
   function vigilarMovil() {
     if (!movil || !sesion) return;
     if (Date.now() >= hasta) { fallo = "Tu horario ha terminado y el acceso a la tienda desde el móvil se ha cerrado."; sesion = ""; vaciarMovil(); guardar(); avisar(); }
