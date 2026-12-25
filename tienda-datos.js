@@ -104,11 +104,11 @@
   }
 
   /** Enlace para que el cliente confirme lo que deja. La ficha tiene que haber subido antes, o el enlace no llevaría a nada. */
-  async function enlace(ficha) {
-    if (DEMO) return new URL("recepcion.html?demo=1", location.href).href;
+  async function enlace(ficha, para) {
+    if (DEMO) return new URL("recepcion.html?demo=1" + (para === "EXTRA" ? "&ver=extra" : para && para !== "RECEPCION" ? "&ver=presu" : ""), location.href).href;
     for (let i = 0; i < 5 && cola.length; i++) { await sincronizar(); if (fallo && cola.length) throw new Error(fallo); }
     if (!base.fichas[ficha]) throw new Error("La ficha todavía no ha llegado al servidor.");
-    return (await P.api("tiendaEnlace", { sesion, ficha })).url;
+    return (await P.api("tiendaEnlace", { sesion, ficha, para })).url;
   }
 
   // ---------- En el móvil de cada uno ----------

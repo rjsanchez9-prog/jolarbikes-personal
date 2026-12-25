@@ -60,6 +60,11 @@ window.TiendaDemo = function (R) {
     R.aplicar(st, { op: "aviso", opId: "d" + n++, por: "Carmen", hecho: hace(1, 12), ficha: x[0], clave: "RECEPCION" });
     R.aplicar(st, { op: "recepcion", opId: "d" + n++, por: "Cliente", hecho: hace(1, 13), ficha: x[0], valor: x[1], texto: x[2], huella: R.recepHuella(st.fichas[x[0]]), delCliente: true });
   });
+  // Una reparación con piezas en la que ha salido algo más, sin contestar todavía.
+  const ap2 = o => { const r = R.aplicar(st, Object.assign({ opId: "d" + n++ }, o)); if (r.error) throw new Error("Demo: " + r.error); };
+  ap2({ op: "crear", id: "ficha-190", por: "Carmen", hecho: hace(1, 10), datos: { tipo: "TALLER", cliente: C[14], texto: "Cambiar la cadena", bici: "Cube Nuroad", tbici: "gravel", entrega: prox2, trabajos: [{ k: "e1", id: "", n: "Cambiar la cadena", p: 1200, m: 30, c: 1 }, { k: "e2", id: "", n: "Cadena de 12 velocidades", p: 3800, m: 0, c: 1, z: 1 }] } });
+  ap2({ op: "estado", ficha: "ficha-190", por: "Pablo", hecho: hace(0, 9), estado: "EN_MARCHA" });
+  ap2({ op: "extra", ficha: "ficha-190", por: "Pablo", hecho: hace(0, 10), nota: "El cassette está muy gastado y con la cadena nueva saltaría.", lista: [{ k: "e3", id: "", n: "Cambiar el cassette", p: 1500, m: 30, c: 1 }, { k: "e4", id: "", n: "Cassette de 12 velocidades", p: 6200, m: 0, c: 1, z: 1 }] });
   // Lo mismo que hace el servidor una vez al día.
   R.porArchivar(st, hoy).forEach(id => R.aplicar(st, { op: "seguir", opId: "d" + n++, por: "Automático", ficha: id, valor: "ARCHIVAR", solo: true }));
   return { estado: st, yo: "Andrés", equipo: ["Andrés", "Carmen", "Pablo", "Luis"], tienda: "Bicis El Molino", faltas: [["Pablo", abre(1, 3), abre(1, 4)], ["Carmen", abre(1, 1), abre(1, 1)]] };

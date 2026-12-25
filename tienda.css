@@ -190,6 +190,10 @@ button { cursor: pointer; }
 .tj-l ul, .tj-p, .tareas { list-style: none; margin: 0; padding: 0; }
 .tj-l li > button { width: 100%; min-height: 50px; display: flex; justify-content: space-between; align-items: center; gap: 14px; border: 0; border-top: 1px solid var(--gris-claro); background: none; text-align: left; padding: 7px 4px; } .tj-l li > button:hover { background: var(--fondo); }
 .tj-l li b { font-weight: 600; } .tj-l small, .tj-p small { display: block; color: var(--gris); font-size: .8rem; font-weight: 400; } .tj-l li > button .num { text-align: right; white-space: nowrap; font-weight: 700; } .tj-l li > button small b { color: #17713d; font-weight: 700; }
+.tj-pz { border: 0; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) 90px auto; gap: 8px; align-items: end; } .tj-pz legend { font-size: .95rem; font-weight: 700; padding: 0; margin-bottom: 4px; } #dlg .tj-pz label { margin: 0; } .tj-pz .b { min-height: 46px; }
+.sec .linea + .resp { margin-top: 10px; }
+.sec h2.pz { margin-top: 14px; } .tareas small.sub { display: inline; }
+#dlg .pie.varios { flex-wrap: wrap; } #dlg .pie.varios .b { flex: 1 1 45%; }
 .tj-m:not(:empty) { margin-top: 14px; background: var(--fondo); border-radius: 10px; padding: 4px 12px 12px; }
 .tj-p li { display: grid; grid-template-columns: minmax(0, 1fr) 62px 82px 40px; gap: 8px; align-items: end; padding: 9px 0; border-bottom: 1px solid #dcd7e6; } .tj-p li > div { align-self: center; } .tj-p b { font-weight: 600; overflow-wrap: anywhere; } .tienda .tj-p label { font-size: .76rem; margin: 0 !important; } .tj-p input { padding: 6px 8px !important; } .tj-p .x { width: 40px; margin: 0; }
 .tj-m .din.total { border-top: 0; } #dlg .tj-t { margin-top: 6px; } .tj-f { margin: 8px 0 0 !important; } #dlg .tj + label { margin-top: 16px; } #dlg .pie .b { padding: 0 12px; } .tj-s .para { margin-top: 16px; }
@@ -226,3 +230,4 @@ button { cursor: pointer; }
 .para-foto { list-style: none; margin: 14px 0 0; padding: 0; } .para-foto li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; border-top: 1px solid var(--gris-claro); padding: 12px 0; }
 .para-foto .cual { border: 0; background: none; padding: 0; text-align: left; font: inherit; color: inherit; min-width: 0; cursor: pointer; } .para-foto .cual b, .para-foto .cual span, .para-foto .cual small { display: block; } .para-foto .cual span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .para-foto .cual small { color: var(--gris); font-size: .85rem; margin-top: 2px; }
 .para-foto .b { min-height: 52px; min-width: 88px; } .acceso .caja a.b { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+@media (max-width: 480px) { .tj-pz { grid-template-columns: minmax(0, 1fr) 90px; } .tj-pz .b { grid-column: 1 / -1; } }

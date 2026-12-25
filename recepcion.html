@@ -21,6 +21,10 @@
     dd small { display: block; font-weight: 400; color: var(--gris); }
     .acciones { margin-top: 20px; display: grid; gap: 10px; }
     textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 12px; border: 1px solid #8f89a0; border-radius: 10px; }
+    dd .grupo { color: var(--gris); font-size: .87rem; font-weight: 600; padding-top: 8px; } dd .grupo:first-child { padding-top: 0; }
+    .nuevas { list-style: none; margin: 16px 0 0; padding: 0; } .nuevas li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-top: 1px solid var(--gris-claro); } .nuevas label { flex: 1; display: flex; justify-content: space-between; gap: 16px; margin: 0; padding: 10px 0; font-weight: 600; color: inherit; font-size: 1rem; } .nuevas label span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; } .nuevas small { display: block; color: var(--gris); font-weight: 400; } .nuevas input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: #5b3df0; }
+    .cuenta { margin-top: 0; } .cuenta > div { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 8px 0; } .cuenta dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; } .cuenta .total dt, .cuenta .total dd { color: inherit; font-size: 1.05rem; font-weight: 700; }
+    fieldset { border: 0; margin: 18px 0 0; padding: 0; } legend { font-weight: 700; padding: 0; margin-bottom: 6px; } .op { display: flex; align-items: center; gap: 12px; min-height: 46px; margin: 0; font-weight: 400; color: inherit; font-size: 1rem; } .op input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: #5b3df0; } details { margin-top: 18px; } summary { padding: 11px 0; font-weight: 600; cursor: pointer; }
     .pie-datos { color: var(--gris); font-size: .8rem; margin-top: 18px; }
     [hidden] { display: none !important; }
   </style>
@@ -31,6 +35,6 @@
   <script>window.SOLO_DIRECCION = true;</script>
   <script src="config.js?v=17"></script>
   <script src="common.js?v=13"></script>
-  <script src="recepcion.js?v=1"></script>
+  <script src="recepcion.js?v=2"></script>
 </body>
 </html>
