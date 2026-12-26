@@ -30,10 +30,16 @@
 .zumi-tope label { display: block; margin: 8px 0 5px; font-weight: 700; } .zumi-tope div { display: flex; gap: 8px; } .zumi-tope input { width: 110px; margin: 0; padding: 9px 11px; border: 1px solid #8D88A3; border-radius: 10px; font: inherit; font-size: 16px; }
 .zumi-solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #zumi :focus-visible, #zumi-burbuja:focus-visible { outline: 3px solid var(--naranja); outline-offset: 2px; }
+/* Tienda y alquiler: el botón va en la barra de arriba y no tapa nada. */
+.barra #zumi-burbuja { position: static; z-index: auto; flex: none; gap: 7px; min-height: 44px; padding: 0 12px 0 5px; border-radius: 22px; background: rgba(255, 255, 255, .13); box-shadow: none; } .barra #zumi-burbuja:hover, .barra #zumi-burbuja[aria-expanded=true] { background: rgba(255, 255, 255, .26); }
+.barra #zumi-burbuja .zumi-cara { width: 34px; height: 34px; } .barra #zumi-burbuja .zumi-cara img { width: 30px; height: 30px; } .barra #zumi-burbuja .zumi-n { display: none; }
 body:has(#zumi-burbuja:not(.oculto)) > .pie { padding-bottom: 88px; }
 @media (max-width: 700px) {
   html.zumi-abierto, html.zumi-abierto body { overflow: hidden; }
   html.zumi-panel #zumi-burbuja { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
   #zumi { inset: var(--zumi-arriba, 0px) 0 0 0; width: auto; max-width: none; height: auto; border-radius: 0; }
 }
+@media (max-width: 620px) { .barra #zumi-burbuja { padding: 0 5px; } .barra #zumi-burbuja > span:nth-child(2) { display: none; } }
+/* En un móvil estrecho no caben el nombre y «Ayuda»: queda el icono de ajustes, que ya dice de quién es. */
+@media (max-width: 430px) { .barra:has(#ayuda):has(#zumi-burbuja:not(.oculto)) #yo span { display: none; } }
 @media print { #zumi, #zumi-burbuja { display: none !important; } }

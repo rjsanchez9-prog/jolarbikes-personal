@@ -5,7 +5,7 @@
   const R = window.TiendaReglas, P = window.Portal, DEMO = (/[?&]demo=([a-z0-9]+)/.exec(location.search) || [])[1] || "";
   const BD = "tienda" + (window.CONFIG.ENTORNO ? "-pruebas" : "") + (window.CONFIG.EMPRESA ? "-" + window.CONFIG.EMPRESA : "");
   const CADUCA = 14 * 86400000, LOTE = 50;
-  let base = R.vacio(), vista = R.vacio(), cola = [], rechazados = [], rev = 0, yo = "", equipo = [], tienda = "", sesion = "", ultima = 0, admin = false, faltas = [], whats = false, vServidor = "";
+  let base = R.vacio(), vista = R.vacio(), cola = [], rechazados = [], rev = 0, yo = "", equipo = [], tienda = "", sesion = "", ultima = 0, admin = false, faltas = [], whats = false, zumi = false, vServidor = "";
   // En el móvil de cada uno (abierta desde «Mi portal») no se guarda copia de los datos, solo lo que falta por subir, y se cierra al acabar el turno.
   let alquiler = DEMO, movil = false, hasta = 0, visto = 0, tapada = false, epoca = 0; const SIN_NOTICIAS = 15 * 60000;
   let avisar = function () {}, subiendo = null, fallo = "", temporizador = null, ultimoId = 0, recientes = [], porSubir = {}, apartadas = {}, minis = {}, enteras = {};
@@ -82,7 +82,7 @@
       if (r.reinicio) base = R.vacio();
       ["clientes", "fichas", "movs"].forEach(t => (r.cambios[t] || []).forEach(x => { base[t][x.id] = x; }));
       if (r.ajustes) base.ajustes = r.ajustes; if (r.plantillas) base.plantillas = r.plantillas; if (r.equipo) equipo = r.equipo; if (r.faltas) faltas = r.faltas;
-      whats = !!r.whats; alquiler = !!r.alquiler; rev = r.rev; ultima = visto = Date.now(); fallo = ""; tapada = false; if (movil) hasta = Date.now() + (r.resta || 0);
+      whats = !!r.whats; alquiler = !!r.alquiler; zumi = !!r.zumi; rev = r.rev; ultima = visto = Date.now(); fallo = ""; tapada = false; if (movil) hasta = Date.now() + (r.resta || 0);
       const hechos = {}, fuera = []; (r.resultados || []).forEach(x => { hechos[x.opId] = x; });
       lote.forEach(o => { const x = hechos[o.opId]; if (x && x.error) { const m = { op: o, error: x.error, cuando: Date.now() }; rechazados.push(m); disco(() => escribir({ ["mal|" + o.opId]: m })); recientes = recientes.filter(h => h.opId !== o.opId); } });
       lote.forEach(o => { const x = hechos[o.opId]; if (x) fuera.push("op|" + o.opId); if (x && x.aviso && x.aviso !== o.aviso) avisar(x.aviso); });
@@ -177,7 +177,7 @@
   }
 
   // ---------- Entrar y salir ----------
-  function recibir(r) { sesion = r.sesion; yo = r.persona; equipo = r.equipo || []; tienda = r.tienda || ""; admin = !!r.admin; movil = !!r.movil; whats = !!r.whats; alquiler = !!r.alquiler; hasta = Date.now() + (r.resta || 0); visto = Date.now(); fallo = ""; tapada = false; epoca++; if (movil) disco(() => borrar(["base"])); }
+  function recibir(r) { sesion = r.sesion; yo = r.persona; equipo = r.equipo || []; tienda = r.tienda || ""; admin = !!r.admin; movil = !!r.movil; whats = !!r.whats; alquiler = !!r.alquiler; zumi = !!r.zumi; hasta = Date.now() + (r.resta || 0); visto = Date.now(); fallo = ""; tapada = false; epoca++; if (movil) disco(() => borrar(["base"])); }
   async function entrar(datos) { if (datos.sesionAdmin) datos = Object.assign({ dispositivo: P.almacen.get("tiendaDispositivo", "") }, datos); const r = await P.api("tiendaEntrar", datos); if (yo && yo !== r.persona && cola.length) cola.forEach(o => { o.por = o.por || yo; }); recibir(r); await guardar(); if (subiendo) await subiendo; await sincronizar(); }
   async function salir() { const s = sesion; sesion = ""; base = R.vacio(); vista = R.vacio(); cola = []; rechazados = []; porSubir = {}; apartadas = {}; minis = {}; enteras = {}; rev = 0; yo = ""; movil = false; if (!DEMO) { await guardado; await vaciar(); if (s) P.api("tiendaSalir", { sesion: s }).catch(() => {}); } }
   async function iniciar(alCambiar) {
@@ -201,6 +201,8 @@
     get st() { return vista; }, get rev() { return rev; }, get yo() { return yo; }, get equipo() { return equipo; }, get tienda() { return tienda; }, get dentro() { return !!sesion && !tapada; }, get admin() { return admin; }, get movil() { return movil; },
     // A los clientes solo se les escribe desde el terminal de la tienda, que tiene su WhatsApp. Lo dice el servidor.
     get alquiler() { return alquiler; },
+    // La sesión para el asistente, solo si está encendido en la tienda y esto se puede ver ahora.
+    get zumi() { return zumi && sesion && !tapada ? sesion : ""; },
     // El alquiler se abre con esta misma sesión, sin volver a pedir el PIN. Solo vale para esta pestaña.
     pase() { if (!DEMO && sesion) try { sessionStorage.setItem("zuuma_alquiler", JSON.stringify({ sesion, movil, info: { persona: yo, equipo, tienda, admin, whats } })); } catch (e) {} },
     get whats() { return whats && !movil; }, get faltas() { return faltas; },

@@ -281,8 +281,9 @@
 
   // ---------- Pintar ----------
   let pintado = "";
+  const avisaZumi = () => document.dispatchEvent(new CustomEvent("zuuma:sesion", { detail: { sesion: D.zumi, zumi: !!D.zumi } }));
   function pinta() {
-    if (!D.dentro) return; const q = S.tab === "bicis" && S.modelo && st().modelos[S.modelo] ? pintaModelo : { hoy: pintaHoy, calendario: pintaCalendario, bicis: pintaBicis, ajustes: pintaAjustes }[S.tab];
+    if (!D.dentro) return; avisaZumi(); const q = S.tab === "bicis" && S.modelo && st().modelos[S.modelo] ? pintaModelo : { hoy: pintaHoy, calendario: pintaCalendario, bicis: pintaBicis, ajustes: pintaAjustes }[S.tab];
     q(); pintaPanel(); document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.tab === S.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     const y = $("#yo"); y.innerHTML = `<span>${esc(D.info.persona)}</span>${ico("ajustes")}`; y.setAttribute("aria-label", "Ajustes de " + D.info.persona); $("#atienda").href = "tienda.html" + consulta();
     const n = $("#nube"), num = v => String(v || "").split(".").reduce((s, x) => s * 1000 + (Number(x) || 0), 0), act = !D.fallo && !D.pendientes && num(D.info.v) > num(window.CONFIG.VERSION); n.hidden = D.DEMO || !(D.fallo || act); n.dataset.act = act ? "1" : ""; n.classList.toggle("mal", !!D.fallo); n.textContent = act ? "Hay una versión nueva: actualizar" : D.fallo + (D.pendientes ? ", " + plural(D.pendientes, "cambio", "cambios") + " por subir" : "");
@@ -297,7 +298,7 @@
 
   // ---------- Entrar ----------
   function acceso(msg) {
-    $("#app").hidden = true; const z = $("#acceso"), s = P.almacen.get("adminSesion", null), adm = s && s.hasta > Date.now(), disp = P.almacen.get("tiendaDispositivo", ""); z.hidden = false; document.body.classList.remove("con-panel"); if ($("#dlg").open) $("#dlg").close();
+    avisaZumi(); $("#app").hidden = true; const z = $("#acceso"), s = P.almacen.get("adminSesion", null), adm = s && s.hasta > Date.now(), disp = P.almacen.get("tiendaDispositivo", ""); z.hidden = false; document.body.classList.remove("con-panel"); if ($("#dlg").open) $("#dlg").close();
     const bAdm = adm ? `<button type="button" class="b s" id="entraAdm">Entrar como administración</button>` : "";
     z.innerHTML = disp ? `<form id="entra"><img src="assets/logo-claro.svg?v=1" alt="Zuuma"><h1>Alquiler</h1><p class="sub">Entra con el correo y el PIN con los que fichas.</p><label>Correo<input name="email" type="email" required autocomplete="username" value="${esc(P.almacen.get("tiendaEmail", ""))}"></label><label>PIN<input name="pin" type="password" inputmode="numeric" required autocomplete="current-password"></label>${msg ? `<p class="err" role="alert">${esc(msg)}</p>` : ""}<button class="b">Entrar</button>${bAdm}</form>`
       : `<div class="caja"><img src="assets/logo-claro.svg?v=1" alt="Zuuma"><h1>Alquiler</h1>${msg ? `<p class="err" role="alert">${esc(msg)}</p>` : ""}<p class="sub">En tu móvil se abre desde tu portal, con la entrada fichada en la tienda. En un ordenador, entra en Administración o usa un dispositivo de la tienda.</p>${bAdm || `<a class="b" href="panel.html${consulta()}">Ir a Administración</a>`} <a class="b s" href="jornada.html${consulta()}">Ir a mi portal</a></div>`;

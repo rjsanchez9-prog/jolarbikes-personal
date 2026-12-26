@@ -857,8 +857,10 @@
     $("#lista").innerHTML = S.tab === "hoy" ? `${apuntar}${S.linea ? `<form class="escribe" id="alta"><input class="frase" id="frase" maxlength="300" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Lolo debe 45 cubiertas" aria-label="Escribe quién, qué y cuánto" value="${esc(S.q)}"><button class="b s">Guardar</button></form><div id="entendido" hidden></div>` : ""}<div id="resto"></div>` : S.tab === "agenda" ? `<h1 class="tit">Agenda del taller</h1><div id="resto"></div>` : S.tab === "fotos" ? `<h1 class="tit">Foto del taller</h1><div class="busca">${ico("buscar")}<input type="search" id="fq" autocomplete="off" placeholder="Bici, cliente o avería" aria-label="Buscar la reparación" value="${esc(S.fq)}"></div><div id="resto"></div>${D.movil ? `<p style="margin-top:22px"><a class="enl" href="jornada.html${consulta()}">Volver a mi portal</a></p>` : ""}` : `<div class="busca">${ico("buscar")}<input type="search" id="cq" autocomplete="off" placeholder="Cliente, teléfono, bici o resguardo" aria-label="Buscar un cliente o una reparación" value="${esc(S.cq)}"></div><button type="button" class="b s nuevo-c" data-a="nuevoCli">Cliente nuevo</button><div id="resto"></div>`;
     pintaEntendido();
   }
+  /** Le dice a Zumi con qué sesión pregunta, o que se cierre. */
+  const avisaZumi = () => document.dispatchEvent(new CustomEvent("zuuma:sesion", { detail: { sesion: D.zumi, zumi: !!D.zumi } }));
   function pintaTodo() {
-    marco(); pintaLista(); pintaPanel();
+    avisaZumi(); marco(); pintaLista(); pintaPanel();
     document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.tab === S.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("#yo").innerHTML = `<span>${esc(D.yo)}</span>${ico("ajustes")}`; $("#yo").setAttribute("aria-label", "Ajustes de " + D.yo); $("#yo").title = "Ajustes";
     const al = $("#alquiler"); al.hidden = !D.alquiler; al.href = "alquiler.html" + (D.DEMO ? "?demo=" + D.DEMO : P.consultaEnlace()); al.onclick = () => D.pase();
@@ -932,7 +934,7 @@
 
   // ---------- Arranque ----------
   function acceso(msg) {
-    $("#app").hidden = true; const z = $("#acceso"); z.hidden = false;
+    avisaZumi(); $("#app").hidden = true; const z = $("#acceso"); z.hidden = false;
     // Lo que había en pantalla se quita: puede ser el móvil de una persona que ya no está trabajando.
     if (D.movil) { if ($("#dlg").open) $("#dlg").close(); $("#dlg").innerHTML = $("#lista").innerHTML = $("#panel").innerHTML = ""; delete $("#lista").dataset.tab; $("#guia").hidden = true; document.body.classList.remove("con-panel"); }
     const adm = (P.almacen.get("adminSesion", null) || {}).hasta > Date.now() ? `<button type="button" class="b s" id="entraAdm">Entrar como administración</button>` : "", porAdm = () => { if ($("#entraAdm")) $("#entraAdm").onclick = async () => { try { await D.entrar({ sesionAdmin: P.almacen.get("adminSesion", {}).sesion }); P.almacen.del("tiendaSalio"); dentro(); } catch (x) { acceso(x.message); } }; };

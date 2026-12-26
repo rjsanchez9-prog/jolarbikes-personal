@@ -25,7 +25,7 @@
       try {
         const r = await P.api("alquilerSync", { sesion, desde: rev, ops: ops.map(o => { const c = copia(o); delete c.hecho; return c; }) }, { timeoutMs: 90000 });
         hoy = r.hoy || hoy; if (r.st) { base = r.st; ["modelos", "bicis", "reservas", "ajustes"].forEach(k => { base[k] = base[k] || {}; }); } rev = r.rev; fallo = ""; ultima = Date.now();
-        info = Object.assign(info, { equipo: r.equipo, whats: r.whats, admin: r.admin, persona: r.persona, ejemplos: r.ejemplos, importa: r.importa, v: r.v });
+        info = Object.assign(info, { equipo: r.equipo, whats: r.whats, admin: r.admin, persona: r.persona, ejemplos: r.ejemplos, importa: r.importa, v: r.v, zumi: r.zumi });
         const mal = (r.resultados || []).filter(x => x.error), bien = (r.resultados || []).filter(x => x.aviso);
         cola = cola.filter(o => ops.indexOf(o) < 0); rehacer(); guardar();
         ops.forEach((o, i) => { const y = (r.resultados || [])[i] || {}; if (o._fin) o._fin(y); });
@@ -67,7 +67,7 @@
   async function entrar(d) {
     if (d.sesionAdmin) d = Object.assign({ dispositivo: P.almacen.get("tiendaDispositivo", "") }, d);
     const r = await P.api("tiendaEntrar", d); if (!r.alquiler) throw new Error("El alquiler no está disponible.");
-    sesion = r.sesion; movil = !!r.movil; info = { persona: r.persona, equipo: r.equipo, tienda: r.tienda, admin: r.admin, whats: r.whats }; fallo = ""; await enviar(); if (!sesion) throw new Error(fallo);
+    sesion = r.sesion; movil = !!r.movil; info = { persona: r.persona, equipo: r.equipo, tienda: r.tienda, admin: r.admin, whats: r.whats, zumi: r.zumi }; fallo = ""; await enviar(); if (!sesion) throw new Error(fallo);
   }
   /** Sesión que deja la tienda en esta pestaña al pulsar «Alquiler». */
   async function conPase() {
@@ -93,7 +93,7 @@
 
   window.AlquilerDatos = {
     DEMO, id, iniciar, hacer, entrar, conPase, salir, foto, firma, verMinis, verFoto, refrescar: enviar, mini: k => minis[k],
-    get st() { return vista; }, get hoy() { return hoy; }, get dentro() { return !!sesion; }, get info() { return info; }, get fallo() { return fallo; }, get pendientes() { return cola.length; }, get movil() { return movil; }, get cargado() { return DEMO || !!rev || !!ultima; },
+    get st() { return vista; }, get hoy() { return hoy; }, get dentro() { return !!sesion; }, get info() { return info; }, get zumi() { return info.zumi && sesion ? sesion : ""; }, get fallo() { return fallo; }, get pendientes() { return cola.length; }, get movil() { return movil; }, get cargado() { return DEMO || !!rev || !!ultima; },
     enviandose: k => cola.some(o => o.reserva === k || o.id === k),
     enlace: (reserva, para) => DEMO ? Promise.resolve({ url: location.origin + location.pathname.replace("alquiler.html", "alquiler-cliente.html") + "?demo=" + DEMO + (BP ? "&res=" + encodeURIComponent(reserva) : "") }) : P.api("alquilerEnlace", { sesion, reserva, para }),
     correo: reserva => P.api("alquilerCorreo", { sesion, reserva }, { timeoutMs: 60000 }),
