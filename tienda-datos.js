@@ -51,10 +51,18 @@
     if ((o.op === "estado" || o.op === "convertir") && !o.antes && vista.fichas[o.ficha]) o.antes = vista.fichas[o.ficha].estado;
     const r = R.aplicar(vista, o);
     if (r.error) return r;
+    if (DEMO && window.BPDemo && o.op === "estado" && o.estado === "HECHA") { const b = Object.values(window.BPDemo.leer().st.bicis).find(x => x.rev && x.rev.ficha === o.ficha); if (b) window.BPDemo.hacer({ op: "lista", bici: b.id }); }
     const nuevos = vista.hist.filter(h => h.opId === o.opId); recientes = recientes.concat(nuevos);
     if (r.tocados.length || nuevos.length) { if (r.aviso) o.aviso = r.aviso; cola.push(o); disco(() => escribir({ ["op|" + o.opId]: o })); programar(400); }
     avisar();
     return Object.assign(r, { op: o });
+  }
+
+  /** Demostración de Bike Philosophy: lo mismo que hace el servidor. Cada bici de alquiler que vuelve a Málaga llega al taller como tarea, y no se alquila hasta que está lista. */
+  function conAlquiler() {
+    const A = window.AlquilerReglas, st = window.BPDemo.leer().st, l = A.enRevision(st).filter(b => b.sitio === "mlg");
+    l.forEach(b => { if (!vista.fichas[b.rev.ficha]) R.aplicar(vista, { op: "crear", opId: "aq-" + b.rev.ficha, id: b.rev.ficha, por: "Alquiler", hecho: b.rev.f, datos: { tipo: "TAREA", interno: true, minutos: 30, texto: "Revisar bici de alquiler: " + A.nombreBici(st, b) + (b.rev.danos ? ". Ha vuelto con: " + b.rev.danos : ""), origen: "alquiler" } }); });
+    Object.values(vista.fichas).forEach(f => { if (f.origen === "alquiler" && f.estado === "PENDIENTE" && !l.some(b => b.rev.ficha === f.id)) R.aplicar(vista, { op: "estado", opId: "ac-" + f.id, ficha: f.id, por: "Alquiler", hecho: new Date().toISOString(), estado: "HECHA" }); });
   }
 
   // ---------- Subir y bajar ----------
@@ -174,7 +182,7 @@
   async function salir() { const s = sesion; sesion = ""; base = R.vacio(); vista = R.vacio(); cola = []; rechazados = []; porSubir = {}; apartadas = {}; minis = {}; enteras = {}; rev = 0; yo = ""; movil = false; if (!DEMO) { await guardado; await vaciar(); if (s) P.api("tiendaSalir", { sesion: s }).catch(() => {}); } }
   async function iniciar(alCambiar) {
     avisar = alCambiar;
-    if (DEMO) { const d = window.TiendaDemo(R); base = d.estado; yo = d.yo; equipo = d.equipo; tienda = d.tienda; faltas = d.faltas || []; admin = true; whats = true; sesion = "demo"; vista = copia(base); return; }
+    if (DEMO) { const d = window.TiendaDemo(R); base = d.estado; yo = d.yo; equipo = d.equipo; tienda = d.tienda; faltas = d.faltas || []; admin = true; whats = true; sesion = "demo"; vista = copia(base); if (window.BPDemo) { conAlquiler(); window.BPDemo.alCambiar(() => { conAlquiler(); avisar(); }); } return; }
     try {
       const m = await leer("meta");
       cola = (await todo("op|")).sort((a, b) => a.sec - b.sec); rechazados = await todo("mal|"); (await todo("foto|")).forEach(x => { porSubir[x.id] = 1; minis[x.id] = x.mini; });
