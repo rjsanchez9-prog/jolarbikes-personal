@@ -7,16 +7,17 @@
   const it = (t, d, ir, n) => ({ t, d: d || "", ir: ir || "", n: n || 1 }), g = (id, titulo, items) => ({ id, titulo, items });
   let hecha = false, ajustes = { activo: true, avisos: true, tope: 0 }, recibir = true;
   async function hoyPanel() {
-    const A = window.PanelAdmin, D = A.datos, a = (x, d) => A.api(x, d || {}).catch(() => null), hoy = clave(0), at = [], ho = [], ve = [];
-    const [p, s, c, au, ta] = await Promise.all([a("adminPresencia"), a("adminSolicitudes", { estado: "PENDIENTE" }), a("adminCorrecciones", { estado: "PENDIENTE" }), a("adminAusencias", { mes: hoy.slice(0, 7) }), a("adminTareas")]), plural = (n, u, v) => n + " " + (n === 1 ? u : v);
+    const A = window.PanelAdmin, D = A.datos, a = (x, d) => A.api(x, d || {}).catch(() => null), hoy = A.fechas.hoyK(), at = [], ho = [], ve = [];
+    const [p, s, c, au, ta, ti] = await Promise.all([a("adminPresencia"), a("adminSolicitudes", { estado: "PENDIENTE" }), a("adminCorrecciones", { estado: "PENDIENTE" }), a("adminAusencias", { mes: hoy.slice(0, 7) }), a("adminTareas"), D.global() ? a("adminTiendaResumen") : null]), plural = (n, u, v) => n + " " + (n === 1 ? u : v);
     const co = ((s && s.solicitudes) || []).filter(x => !x.tienePropuesta).length + ((c && c.correcciones) || []).length, pe = (au && au.pendientes) || [], fi = ((A.S.resumen || {}).pendientesEmpresa || []).length, ab = (ta && ta.abiertas) || [], tarde = ab.filter(x => x.tarde);
     if (tarde.length) at.push(it(plural(tarde.length, "tarea fuera de plazo", "tareas fuera de plazo"), tarde.map(x => x.titulo).join("; ") + ".", "tareas", tarde.length));
+    if (ti && ti.urgentes && ti.urgentes.n) at.push(it("Tienda: " + plural(ti.urgentes.n, "asunto atrasado", "asuntos atrasados"), "", "tienda", ti.urgentes.n));
     if (pe.length) ho.push(it(plural(pe.length, "ausencia por aprobar", "ausencias por aprobar"), "", "hoy", pe.length));
     if (co) ho.push(it(plural(co, "corrección de fichajes por resolver", "correcciones de fichajes por resolver"), "", "hoy", co));
     if (fi) ho.push(it(plural(fi, "documento espera la firma de la empresa", "documentos esperan la firma de la empresa"), "", "documentos/firma", fi));
     ab.filter(x => !x.tarde && x.limite).forEach(x => ve.push(it(x.titulo, "Para el " + x.limite.split("-").reverse().join("/") + ".", "tareas")));
     const r = (p && p.grupos) || {}, grupos = [g("ATRASADO", "Atrasado", at), g("HOY", "Hoy y pendiente", ho), g("VENCE", "Por vencer", ve)].filter(x => x.items.length);
-    return { resumen: p ? (r.TRABAJANDO || 0) + " trabajando, " + (r.EN_PAUSA || 0) + " en pausa, " + (r.AUSENTE || 0) + " ausentes y " + (r.NO_HA_LLEGADO || 0) + " sin llegar." : "", calculado: new Date().toISOString(), grupos, pendientes: at.length + ho.length, fallos: [], chat: true, global: D.global() };
+    return { resumen: p ? (r.TRABAJANDO || 0) + " trabajando, " + (r.EN_PAUSA || 0) + " en pausa, " + plural(r.AUSENTE || 0, "ausente", "ausentes") + " y " + (r.NO_HA_LLEGADO || 0) + " sin llegar." : "", calculado: new Date().toISOString(), grupos, pendientes: at.length + ho.length, fallos: [], chat: true, global: D.global() };
   }
   const hoyMio = () => ({ resumen: "Ejemplo de un día normal en la tienda.", calculado: new Date().toISOString(), pendientes: hecha ? 1 : 2, fallos: [], chat: true, grupos: [
     g("HOY", "Hoy y pendiente", [hecha ? null : it("1 tarea para hoy", "Revisar los extintores.", "tar-caja"), it("Documentos por firmar", "Los ves arriba, en tu portal.", "firmar-caja")].filter(Boolean)),

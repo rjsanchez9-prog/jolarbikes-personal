@@ -16,17 +16,17 @@
   // ---------- Piezas ----------
   const burbuja = el("button", { type: "button", id: "zumi-burbuja", class: "oculto", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: () => abrir() }, [el("span", { class: "zumi-cara", "aria-hidden": "true", text: "Z" }), el("span", { text: "Zumi" }), el("span", { class: "zumi-n oculto" })]);
   const cuerpo = el("div", { class: "zumi-cuerpo" }), cajaHoy = el("section", { class: "zumi-hoy", "aria-label": "Lo de hoy" }), hilo = el("div", { class: "zumi-hilo", role: "log", "aria-live": "polite", "aria-label": "Conversación con Zumi" }), ideas = el("div", { class: "zumi-ideas" }), otra = el("div", { class: "zumi-otra oculto" });
-  const texto = el("textarea", { id: "zumi-texto", rows: "1", maxlength: String(MAX), placeholder: "Pregúntame lo que necesites", "aria-label": "Tu pregunta para Zumi", onkeydown: e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar(); } }, oninput: () => crecer() });
+  const texto = el("textarea", { id: "zumi-texto", rows: "1", maxlength: String(MAX), placeholder: "Escribe tu pregunta", "aria-label": "Tu pregunta para Zumi", onkeydown: e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar(); } }, oninput: () => crecer() });
   const mandar = el("button", { type: "submit", class: "btn", text: "Enviar" }), pie = el("form", { class: "zumi-pie", onsubmit: e => { e.preventDefault(); enviar(); } }, [texto, mandar]);
   const nota = el("p", { class: "zumi-nota", text: "Zumi es una inteligencia artificial y puede equivocarse. No escribas datos de salud ni bancarios. La conversación no se guarda." });
   const bAjustes = boton("Opciones", "zumi-enlace", () => vista === "chat" ? opciones() : volver());
   const ventana = el("div", { id: "zumi", class: "oculto", role: "dialog", "aria-labelledby": "zumi-titulo", tabindex: "-1" }, [
-    el("div", { class: "zumi-cab" }, [el("span", { class: "zumi-cara", "aria-hidden": "true", text: "Z" }), el("div", {}, [el("h2", { id: "zumi-titulo", text: "Zumi" }), el("p", { text: "Asistente con inteligencia artificial" })]), bAjustes, el("button", { type: "button", class: "zumi-cerrar", "aria-label": "Cerrar Zumi", onclick: () => cerrar(), text: "×" })]),
+    el("div", { class: "zumi-cab" }, [el("span", { class: "zumi-cara", "aria-hidden": "true", text: "Z" }), el("div", {}, [el("h2", { id: "zumi-titulo", text: "Zumi" }), el("p", { text: "Asistente con IA" })]), bAjustes, el("button", { type: "button", class: "zumi-cerrar", "aria-label": "Cerrar Zumi", onclick: () => cerrar(), text: "×" })]),
     cuerpo, pie, nota]);
-  [cajaHoy, hilo, ideas].forEach(x => cuerpo.appendChild(x)); ventana.insertBefore(otra, pie);
+  [cajaHoy, hilo].forEach(x => cuerpo.appendChild(x)); ventana.insertBefore(otra, pie); ventana.insertBefore(ideas, pie);
   document.body.appendChild(burbuja); document.body.appendChild(ventana);
   const movil = () => matchMedia("(max-width: 700px)").matches;
-  function crecer() { texto.style.height = "auto"; texto.style.height = Math.min(texto.scrollHeight + 2, 130) + "px"; }
+  function crecer() { texto.style.height = "auto"; const h = texto.scrollHeight + 2; texto.style.height = Math.min(h, 130) + "px"; texto.style.overflowY = h > 130 ? "auto" : "hidden"; }
 
   function abrir() {
     ventana.classList.remove("oculto"); burbuja.classList.add("oculto"); burbuja.setAttribute("aria-expanded", "true");
@@ -113,14 +113,14 @@
   function refrescar() { if (PANEL) window.PanelAdmin.acciones.trasCambioPendientes(); else document.dispatchEvent(new CustomEvent("zuuma:refrescar")); }
 
   // ---------- Opciones: aviso del móvil y, para gerencia, consumo y ajustes ----------
-  function volver() { vista = "chat"; otra.classList.add("oculto"); cuerpo.classList.remove("oculto"); nota.classList.remove("oculto"); bAjustes.textContent = "Opciones"; pintarIdeas(); }
+  function volver() { vista = "chat"; otra.classList.add("oculto"); cuerpo.classList.remove("oculto"); ideas.classList.remove("oculto"); nota.classList.remove("oculto"); bAjustes.textContent = "Opciones"; pintarIdeas(); }
   function interruptor(t, ayuda, si, fn) {
     const i = el("input", { type: "checkbox", onchange: async () => { const v = i.checked; i.disabled = true; try { await fn(v); P.toast("Guardado."); } catch (e) { i.checked = !v; P.toast(e.message, 6000); } i.disabled = false; } }); i.checked = si;
     return el("label", { class: "zumi-si" }, [i, el("span", {}, [el("strong", { text: t }), el("span", { text: ayuda })])]);
   }
   const usd = n => (Number(n) || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $";
   async function opciones() {
-    vista = "opciones"; cuerpo.classList.add("oculto"); pie.classList.add("oculto"); nota.classList.add("oculto"); otra.classList.remove("oculto"); bAjustes.textContent = "Volver"; otra.innerHTML = "";
+    vista = "opciones"; cuerpo.classList.add("oculto"); ideas.classList.add("oculto"); pie.classList.add("oculto"); nota.classList.add("oculto"); otra.classList.remove("oculto"); bAjustes.textContent = "Volver"; otra.innerHTML = "";
     const mia = el("section", {}, [el("h3", { text: "Mis avisos" }), el("p", { class: "zumi-espera" }, [el("span", { class: "cargando" })])]), gasto = general ? el("section") : null, con = ses; otra.appendChild(mia); if (gasto) otra.appendChild(gasto);
     otra.appendChild(el("section", {}, [el("h3", { text: "Privacidad" }), el("p", { text: "Zumi es una inteligencia artificial (Claude, de Anthropic). Solo consulta lo que tú ya puedes ver. Antes de enviar nada se tapan DNI, cuentas, teléfonos, correos, domicilios y datos de salud. Tus conversaciones no se guardan en Zuuma y nadie de la empresa puede leerlas." }), el("a", { href: "privacidad.html", target: "_blank", rel: "noopener", text: "Información sobre protección de datos" })]));
     const activo = !S0() || S0().zumi;
