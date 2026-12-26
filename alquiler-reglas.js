@@ -24,7 +24,7 @@ var AlquilerReglas = (function () {
     'La bici se alquila por días completos y es solo para la persona que firma. No se puede prestar ni volver a alquilar.',
     'Se recoge y se devuelve en la tienda, en su horario. Cada día de retraso se cobra al precio de un día.',
     'Quien alquila comprueba la bici al recogerla y la devuelve en el mismo estado, salvo el desgaste normal del uso.',
-    'La tienda entrega la bici revisada y en perfectas condiciones de uso.',
+    'La tienda entrega la bici revisada y en perfectas condiciones de uso. Los pedales van incluidos en el precio.',
     'Quien alquila es responsable del uso que hace de la bici. Se compromete a usar casco, a cumplir las normas de tráfico y de la vía pública y a no usarla en competiciones.',
     'El alquiler no incluye ningún seguro fuera de la tienda. Quien alquila responde de los daños que cause a otras personas o a sus cosas y de las multas que reciba.',
     'La fianza se deja al recoger la bici y se devuelve al entregarla. De ella se descuentan los daños, las piezas que falten y los días de retraso, siempre con su detalle.',
@@ -34,8 +34,7 @@ var AlquilerReglas = (function () {
   ].join('\n');
   var EXTRAS = [
     { id: 'casco', n: 'Casco', p: 300, por: 'dia', on: true },
-    { id: 'pedales', n: 'Pedales automáticos', p: 300, por: 'dia', on: true },
-    { id: 'portabicis', n: 'Portabicis para el coche', p: 800, por: 'dia', on: true },
+    { id: 'candado', n: 'Candado', p: 300, por: 'dia', on: true },
     { id: 'seguro', n: 'Seguro de daños', p: 500, por: 'dia', on: false }
   ];
   var AJUSTES = { responsables: [], extras: EXTRAS, condiciones: CONDICIONES, antelacion: 1, vista: 180, web: true };
