@@ -127,7 +127,28 @@
   function cachePut(clave, v) { S.cache[clave] = { t: Date.now(), v: v }; return v; }
   // Si se borra mientras se está leyendo, lo leído no se guarda (podría ser anterior al cambio).
   function cacheBorrar(prefijo) { S.borrados = (S.borrados || 0) + 1; Object.keys(S.cache).forEach(k => { if (!prefijo || k.indexOf(prefijo) === 0) delete S.cache[k]; }); }
-  async function conCache(clave, maxMs, fn) { const c = cacheGet(clave, maxMs); if (c) return c; const n = S.borrados, v = await fn(); return S.borrados === n ? cachePut(clave, v) : v; }
+  // Pasado ese tiempo se enseña al momento lo último que se leyó y se pide lo nuevo por detrás; si algo ha cambiado, la pantalla se repinta sola.
+  // Cualquier cambio hecho desde aquí borra lo guardado, así que nunca se ve lo anterior a un cambio propio. Con «exacto» se espera siempre al servidor.
+  const VALE_LO_ULTIMO = 45 * 60000, vuelos = {}; let repinta = null;
+  function leer(clave, fn) {
+    if (vuelos[clave] && vuelos[clave].n === S.borrados) return vuelos[clave].p;
+    const n = S.borrados, x = { n, p: fn().then(v => S.borrados === n ? cachePut(clave, v) : v).finally(() => { if (vuelos[clave] === x) delete vuelos[clave]; }) }; vuelos[clave] = x; return x.p;
+  }
+  async function conCache(clave, maxMs, fn, exacto) {
+    const c = S.cache[clave], edad = c ? Date.now() - c.t : 1 / 0; if (c && edad < (maxMs || 60000)) return c.v;
+    if (!c || exacto || edad > VALE_LO_ULTIMO) return leer(clave, fn);
+    const n = S.borrados, vista = S.vista, antes = JSON.stringify(c.v), b = $("#btn-recargar"); b.classList.add("girando");
+    leer(clave, fn).then(v => { if (S.borrados === n && JSON.stringify(v) !== antes) repintarLuego(vista, n); }).catch(e => { if (S.sesion && S.vista === vista && !/sesi/i.test(e.message)) P.toast("Ves los últimos datos leídos. No se han podido poner al día: " + e.message, 7000); }).finally(() => { if (!Object.keys(vuelos).length) b.classList.remove("girando"); });
+    return c.v;
+  }
+  /** Repinta la pantalla en cuanto no moleste: ni con una ficha, un menú o una pregunta abiertos, ni mientras se escribe. */
+  function repintarLuego(vista, n) {
+    clearTimeout(repinta); repinta = setTimeout(() => {
+      if (!S.sesion || S.vista !== vista || S.borrados !== n) return; const v = $("#v-" + vista), a = document.activeElement;
+      if (cajon.abierto() || menuAbierto || $("#dialogo").open || document.hidden || (v && v.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) return repintarLuego(vista, n);
+      const y = window.scrollY; pintarVista(vista, true); window.scrollTo(0, y);
+    }, 400);
+  }
   const claveF = () => "|" + S.filtros.centroId + "|" + S.filtros.departamentoId;
 
   // ---------- Diálogos ----------
@@ -936,7 +957,7 @@
       const veDia = el("p", { class: "peq", "aria-live": "polite" }); let elegido = !!d.tipo; sTipo.addEventListener("change", () => { elegido = true; });
       const mira = async () => {
         veDia.textContent = ""; const id = sT.value, k = fF.value; if (!id || !k) return;
-        const r = await conCache("dia" + id + k.slice(0, 7), 60000, () => api("adminJornada", { mes: k.slice(0, 7), trabajadorId: id })).catch(() => null); if (!r || sT.value !== id || fF.value !== k) return;
+        const r = await conCache("dia" + id + k.slice(0, 7), 60000, () => api("adminJornada", { mes: k.slice(0, 7), trabajadorId: id }), true).catch(() => null); if (!r || sT.value !== id || fF.value !== k) return;
         const x = ((r.resumen || [])[0] || {}).dias || [], y = x.find(z => z.fecha === k);
         const fin = y && !y.salidaAuto && y.salida; // la de las 23:59 la pone el servidor: a esa persona le falta su salida
         veDia.textContent = !y ? "Ese día no consta ningún fichaje." : "Ese día consta: " + [y.entrada ? "entrada " + P.horaCorta(y.entrada) : "sin entrada", y.pausaMin ? "pausa de " + P.minutosATexto(y.pausaMin) : "", fin ? "salida " + P.horaCorta(fin) : y.salidaAuto ? "sin salida (se cerró sola a las 23:59)" : "sin salida"].filter(Boolean).join(", ") + ".";
@@ -2117,7 +2138,7 @@
   /* === VISTAS ADICIONALES === */
   async function cerrarMes(mes, btn, despues) {
     if (btn) btn.disabled = true;
-    const sal = await conCache("saldos" + mes + claveF(), 120000, () => api("adminSaldos", Object.assign({ mes: mes }, filtros()), { timeoutMs: 120000 })).catch(() => null);
+    const sal = await conCache("saldos" + mes + claveF(), 120000, () => api("adminSaldos", Object.assign({ mes: mes }, filtros()), { timeoutMs: 120000 }), true).catch(() => null);
     const de = e => (sal && sal.filas || []).filter(f => f.estado !== "CERRADO" && f.conformidad && f.conformidad.estado === e).map(f => f.nombre).join(", "), no = de("NO_CONFORME"), sin = de("PENDIENTE"), otra = de("DESACTUALIZADA"); if (btn) btn.disabled = false;
     if (!await dialogo.confirmar("Cerrar " + mesTexto(mes), (no ? "No están conformes con su registro: " + no + ". " : "") + (sin ? "No han respondido todavía: " + sin + ". " : "") + (otra ? "Tienen que volver a confirmarlo porque cambió después: " + otra + ". " : "") + (sal ? "" : "No se ha podido comprobar quién está conforme. ") + "Se cerrará el mes para las personas de la selección actual. Después no se podrán corregir sus fichajes sin reabrirlo con un motivo.", { ok: "Cerrar el mes" })) return;
     await llamar(btn, "adminCerrarMes", Object.assign({ mes: mes }, filtros()), async r => { P.toast(r.cerrados === 1 ? "Mes cerrado para 1 persona." : "Mes cerrado para " + r.cerrados + " personas."); cacheBorrar("saldos"); if (despues) await despues(); else pintarVista(S.vista, true); }, { timeoutMs: 120000 });

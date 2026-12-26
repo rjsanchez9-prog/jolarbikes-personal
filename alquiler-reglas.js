@@ -90,7 +90,7 @@ var AlquilerReglas = (function () {
     l.sort(function (a, b) { return a.hueco - b.hueco || a.b.n - b.b.n; });
     return l.length ? l[0].b : null;
   }
-  function nombreBici(st, b) { var m = b && st.modelos[b.modelo]; return b ? (m ? m.nombre : 'Bici') + ' · ' + b.talla + ' · n.º ' + b.n : ''; }
+  function nombreBici(st, b) { var m = b && st.modelos[b.modelo]; return b ? (m ? m.nombre : 'Bici') + ', talla ' + b.talla + ', n.º ' + b.n : ''; }
   /** Bicis que han vuelto y esperan la revisión del taller. */
   function enRevision(st) { return Object.keys(st.bicis).map(function (k) { return st.bicis[k]; }).filter(function (b) { return b.rev && !b.baja; }); }
 

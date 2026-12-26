@@ -37,7 +37,7 @@
   async function pintar(cont, recargando, params) {
     const yo = ++turno, sub = params && params[0] === "accesos" ? "accesos" : "resumen";
     cont.innerHTML = "";
-    cont.appendChild(U.cabecera("Tienda", "Dinero, atrasos y taller, sacados del gestor de tareas.", [activa() ? el("a", { class: "btn medio", href: url(), target: "_blank", rel: "noopener", text: "Abrir el gestor de tareas" }) : null].filter(Boolean)));
+    cont.appendChild(U.cabecera("Tienda", "Dinero, atrasos y taller, sacados del gestor de tareas.", [activa() ? el("a", { class: "btn medio", href: url(), target: "_blank", rel: "noopener", text: "Abrir el gestor de tareas" }) : null, activa() && (S.login.alquiler || DEMO) ? el("a", { class: "btn medio secundario", href: url("hoy").replace("tienda.html", "alquiler.html"), target: "_blank", rel: "noopener", text: "Alquiler de bicis" }) : null].filter(Boolean)));
     if (!activa()) { cont.appendChild(el("div", { class: "tarjeta" }, [el("p", { text: "Esta sección es para los administradores generales de las empresas que usan el gestor de tareas. Si acabas de activarlo, sal y vuelve a entrar." })])); return; }
     cont.appendChild(U.subpestanas([["resumen", "Resumen"], ["accesos", "Quién entra"]], sub, x => A.ir("tienda", x === "resumen" ? "" : x)));
     const caja = el("div"); cont.appendChild(caja); U.cargandoEn(caja, "Leyendo la tienda");

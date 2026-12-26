@@ -75,7 +75,8 @@
     [["#btn-tienda", ""], ["#btn-tienda-foto", "#fotos"]].forEach(x => { const b = $(x[0]); b.href = url + x[1]; b.classList.toggle("oculto", !abre || (x[1] && !propio && !(movil && adm))); b.onclick = () => { if (propio) P.pasoFichar.guardar(estado.sesion, estado.email); }; });
     const t = $("#tienda-texto"), quedan = propio ? sinSubir() : 0, pie = !propio ? " Se abre en los equipos autorizados, con tu mismo correo y PIN." : (abre ? " Se cierra al fichar la pausa o la salida, y 45 minutos después de tu horario." : " " + movil.motivo) + (quedan ? " Tienes " + quedan + (quedan === 1 ? " foto o cambio" : " fotos o cambios") + " por subir: " + (abre ? "abre el gestor para que se suban." : "se suben cuando vuelvas a trabajar y abras el gestor.") : ""); t.textContent = "Reparaciones, pedidos y cobros." + pie;
     try {
-      const d = await P.api("miTienda", { sesion: estado.sesion }), n = (x, uno, varios) => x + " " + (x === 1 ? uno : varios);
+      const d = await P.api("miTienda", { sesion: estado.sesion }), al = $("#btn-alquiler"); al.href = url.replace("tienda.html", "alquiler.html"); al.classList.toggle("oculto", !d.alquiler || !abre); al.onclick = $("#btn-tienda").onclick;
+      const n = (x, uno, varios) => x + " " + (x === 1 ? uno : varios);
       t.textContent = (d.tocan ? "Tienes " + n(d.tocan, "cosa", "cosas") + " por hacer" + (d.urgentes ? ", " + n(d.urgentes, "atrasada", "atrasadas") : "") + "." : "No tienes nada pendiente.") + (d.citasHoy ? " Hoy " + (d.citasHoy === 1 ? "hay 1 cita" : "hay " + d.citasHoy + " citas") + " de taller." : "") + pie;
     } catch (e) {}
   }

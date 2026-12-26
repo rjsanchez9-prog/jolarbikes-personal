@@ -20,12 +20,14 @@
 
   // ---------- Avisos y ventanas ----------
   let tAviso, sucio = false;
-  function di(t, deshacer) {
-    if (!t) return; const v = $("#dlg"); if (v.open && !deshacer) return malo(t);
+  const mal = t => $("#dlg").open ? malo(t) : di(t);
+  // Se enseña cuando la ventana que lo ha guardado ya se ha cerrado.
+  function di(t, deshacer) { if (t) setTimeout(() => cartel(t, deshacer), 0); }
+  function cartel(t, deshacer) {
     $("#aviso").innerHTML = `<div><span>${esc(t)}</span>${deshacer ? "<button type=button>Deshacer</button>" : "<span></span>"}</div>`; if (deshacer) $("#aviso button").onclick = () => { $("#aviso").innerHTML = ""; deshacer(); };
     clearTimeout(tAviso); tAviso = setTimeout(() => { $("#aviso").innerHTML = ""; }, deshacer ? 8000 : 5500);
   }
-  function malo(t) { const v = $("#dlg"); let e = v.querySelector(".ojo.err"); if (!e) { e = document.createElement("p"); e.className = "ojo err"; e.setAttribute("role", "alert"); v.insertBefore(e, v.querySelector(".pie")); } e.textContent = t; e.scrollIntoView({ block: "nearest" }); }
+  function malo(t) { const v = $("#dlg"); let e = v.querySelector(".ojo.err"); if (!e) { e = document.createElement("p"); e.className = "ojo err"; e.setAttribute("role", "alert"); const q = v.querySelector(".pie"); q.parentNode.insertBefore(e, q); } e.textContent = t; e.scrollIntoView({ block: "nearest" }); }
   function dialogo(html, si, larga) {
     const d = $("#dlg"); d.innerHTML = `<form method="dialog" novalidate style="display:contents">${html}</form>`; d.classList.toggle("larga", !!larga); sucio = false; const h = d.querySelector("h2"); if (h) { h.id = "dlg-t"; d.setAttribute("aria-labelledby", "dlg-t"); }
     const dejar = () => !sucio || confirm("¿Descartar lo escrito?");
@@ -37,7 +39,7 @@
   }
   const pie = (si, no) => `<div class="pie"><button type="button" class="b s" data-r="no">${no || "Cancelar"}</button><button class="b">${si}</button></div>`;
   /** Hace un cambio. Si las reglas dicen que no, lo enseña y devuelve null. */
-  function haz(o, bien) { const r = D.hacer(o); if (r.error) { di(r.error); return null; } pinta(); if (bien) di(bien); return r; }
+  function haz(o, bien) { const r = D.hacer(o); if (r.error) { mal(r.error); return null; } pinta(); if (bien) di(bien); return r; }
   const medios = `<div class="extras" role="radiogroup" aria-label="Cómo se paga">${Object.keys(R.MEDIOS).map((k, i) => `<label><input type="radio" name="medio" value="${k}"${i ? "" : " checked"}>${R.MEDIOS[k]}</label>`).join("")}</div>`;
 
   // ---------- Hoy ----------
@@ -73,7 +75,7 @@
     };
     const izq = $(".cuadro") ? $(".cuadro").scrollLeft : 0, l = modelos(S.fam).flatMap(m => R.bicisDe(st(), m.id));
     $("#lista").innerHTML = `<div class="cabeza"><h1>Calendario</h1><div class="nav-mes"><button type="button" data-mueve="-7" aria-label="Una semana antes">${ico("izq")}</button><button type="button" class="txt" data-mueve="0">Hoy</button><button type="button" data-mueve="7" aria-label="Una semana después">${ico("der")}</button></div><button type="button" class="b" data-a="nueva">Reservar</button></div>${filtros()}
-      <div class="cuadro"><div class="cuadro-d" style="--n:${n}"><div class="cf dias"><span class="nom">${MESES[+d0.slice(5, 7) - 1]}${d0.slice(5, 7) !== dn.slice(5, 7) ? " y " + MESES[+dn.slice(5, 7) - 1] : ""}</span>${dias.map((k, i) => `<span class="${k === hoy() ? "hoy" : ""}" style="grid-column:${i + 2}">${DIAS[sem(k)]}<b>${+k.slice(8)}</b></span>`).join("")}</div>${l.map(fila).join("")}</div></div>${l.length ? LEY : `<p class="sub">No hay bicis de este tipo.</p>`}`;
+      <div class="cuadro"><div class="cuadro-d" style="--n:${n}"><div class="cf cf-dias"><span class="nom">${MESES[+d0.slice(5, 7) - 1]}${d0.slice(5, 7) !== dn.slice(5, 7) ? " y " + MESES[+dn.slice(5, 7) - 1] : ""}</span>${dias.map((k, i) => `<span class="${k === hoy() ? "hoy" : ""}" style="grid-column:${i + 2}">${DIAS[sem(k)]}<b>${+k.slice(8)}</b></span>`).join("")}</div>${l.map(fila).join("")}</div></div>${l.length ? LEY : `<p class="sub">No hay bicis de este tipo.</p>`}`;
     if ($(".cuadro")) $(".cuadro").scrollLeft = izq;
   }
 
@@ -282,14 +284,14 @@
   function dentro() { $("#acceso").hidden = true; $("#app").hidden = false; ruta(); }
   // Lo que llega por detrás no borra lo que se está escribiendo en Ajustes.
   const escribe = () => { const a = document.activeElement; return S.tab === "ajustes" && a && $("#lista").contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.type !== "checkbox"; };
-  function cambio(t) { if (!D.dentro) return acceso(D.fallo || "Vuelve a entrar para seguir."); if (!$("#app").hidden) { if (location.hash.startsWith("#r/") && !S.reserva && st().reservas[location.hash.slice(3)] || S.reserva && !st().reservas[S.reserva]) ruta(); else if (!escribe()) pinta(); } di(t); }
+  function cambio(t, error) { if (!D.dentro) return acceso(D.fallo || "Vuelve a entrar para seguir."); if (!$("#app").hidden) { if (location.hash.startsWith("#r/") && !S.reserva && st().reservas[location.hash.slice(3)] || S.reserva && !st().reservas[S.reserva]) ruta(); else if (!escribe()) pinta(); } if (error) mal(t); else di(t); }
   window.addEventListener("hashchange", () => { if (!$("#app").hidden) ruta(); });
   let ancho = innerWidth; window.addEventListener("resize", () => { if ((ancho < 760) !== (innerWidth < 760) && S.tab === "calendario") pinta(); ancho = innerWidth; });
   (async function () {
     await D.iniciar(cambio); if (D.dentro) dentro();
     if (D.DEMO) { const f = document.createElement("div"); f.className = "demo-f"; f.textContent = "Demostración con datos inventados. Aquí no se guarda nada."; document.body.prepend(f); const m = () => document.documentElement.style.setProperty("--franja", f.offsetHeight + "px"); m(); addEventListener("resize", m); return; }
     const q = new URLSearchParams(location.search), panel = q.get("panel"), turno = q.get("turno"); if (panel || turno) { q.delete("panel"); q.delete("turno"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
-    if (D.dentro) return; $("#acceso").hidden = false; $("#acceso").innerHTML = `<p class="sub" role="status">Abriendo el alquiler…</p>`;
+    if (await D.conPase() || D.dentro) return dentro(); $("#acceso").hidden = false; $("#acceso").innerHTML = `<p class="sub" role="status">Abriendo el alquiler…</p>`;
     const s = P.almacen.get("adminSesion", null), paso = turno && P.pasoFichar ? P.pasoFichar.hay() : null; let msg = "";
     if (s && s.hasta > Date.now() && (panel || !P.almacen.get("tiendaSalio", 0))) { try { await D.entrar({ sesionAdmin: s.sesion }); P.almacen.del("tiendaSalio"); return dentro(); } catch (e) { msg = e.message; } }
     if (paso && !P.almacen.get("tiendaDispositivo", "")) { try { await D.entrar({ sesionJornada: paso.sesion }); return dentro(); } catch (e) { msg = e.message; } }

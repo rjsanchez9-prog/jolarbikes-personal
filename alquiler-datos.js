@@ -66,6 +66,12 @@
     const r = await P.api("tiendaEntrar", d); if (!r.alquiler) throw new Error("El alquiler no está disponible.");
     sesion = r.sesion; movil = !!r.movil; info = { persona: r.persona, equipo: r.equipo, tienda: r.tienda, admin: r.admin, whats: r.whats }; fallo = ""; await enviar(); if (!sesion) throw new Error(fallo);
   }
+  /** Sesión que deja la tienda en esta pestaña al pulsar «Alquiler». */
+  async function conPase() {
+    let p = null; try { p = JSON.parse(sessionStorage.getItem("zuuma_alquiler")); sessionStorage.removeItem("zuuma_alquiler"); } catch (e) {}
+    if (!p || !p.sesion || DEMO) return false; if (sesion && info.persona === p.info.persona) return true;
+    sesion = p.sesion; movil = !!p.movil; info = p.info; if (movil) { base = R.vacio(); vista = R.vacio(); rev = 0; } fallo = ""; await enviar(); return !!sesion;
+  }
   async function salir() { const s = sesion; sesion = ""; base = R.vacio(); vista = R.vacio(); rev = 0; info = {}; minis = {}; await vaciar(); if (s) P.api("tiendaSalir", { sesion: s }).catch(() => {}); }
   async function iniciar(cb) {
     avisar = cb;
@@ -79,7 +85,7 @@
   }
 
   window.AlquilerDatos = {
-    DEMO, id, iniciar, hacer, entrar, salir, foto, verMinis, verFoto, refrescar: enviar, mini: k => minis[k],
+    DEMO, id, iniciar, hacer, entrar, conPase, salir, foto, verMinis, verFoto, refrescar: enviar, mini: k => minis[k],
     get st() { return vista; }, get hoy() { return hoy; }, get dentro() { return !!sesion; }, get info() { return info; }, get fallo() { return fallo; }, get pendientes() { return cola.length; }, get movil() { return movil; }, get cargado() { return DEMO || !!rev || !!ultima; },
     enviandose: k => cola.some(o => o.reserva === k || o.id === k),
     enlace: (reserva, para) => DEMO ? Promise.resolve({ url: location.origin + location.pathname.replace("alquiler.html", "alquiler-cliente.html") + "?demo=1" }) : P.api("alquilerEnlace", { sesion, reserva, para }),
