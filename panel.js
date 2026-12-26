@@ -341,7 +341,7 @@
   }
   function salir() {
     if (S.sesion && !DEMO) P.api("adminSalir", { sesion: S.sesion }).catch(() => {});
-    S.sesion = null; S.login = null; borrarFoto(); if (!DEMO) P.almacen.del("adminSesion");
+    S.sesion = null; S.login = null; document.dispatchEvent(new CustomEvent("zuuma:sesion", { detail: {} })); borrarFoto(); if (!DEMO) P.almacen.del("adminSesion");
     clearInterval(S.timerHoy); cajon.cerrar();
     $("#p-app").classList.add("oculto"); $("#p-login").classList.remove("oculto");
     if (DEMO) location.reload();

@@ -153,8 +153,15 @@
 
   const sinSubir = () => Number(P.almacen.get("tiendaSinSubir", 0)) || 0;
 
+  /** Para el asistente (zumi.js): quién está dentro y si la empresa lo tiene encendido. */
+  function avisarSesion() { document.dispatchEvent(new CustomEvent("zuuma:sesion", { detail: { sesion: estado.sesion, zumi: !!estado.zumi } })); }
+  document.addEventListener("zuuma:refrescar", async () => {
+    if (!estado.sesion) return;
+    try { const r = await P.api("miJornada", { sesion: estado.sesion, mes: $("#f-mes").value || mesActual() }); if (estado.sesion) { pintar(r); cargarResto(r); } } catch (e) {}
+  });
+
   function cerrarSesion(aviso) {
-    estado.sesion = ""; clearInterval(estado.reloj);
+    estado.sesion = ""; clearInterval(estado.reloj); avisarSesion();
     P.$$("#p-fichar .btn").forEach(b => P.ocupado(b, false));
     const err = $("#id-error");
     if (aviso) { err.textContent = aviso; err.classList.remove("oculto"); } else err.classList.add("oculto");
@@ -194,6 +201,8 @@
   }
   function pintar(r) {
     if (Array.isArray(r.modulos)) estado.modulos = r.modulos;
+    if (r.zumi !== undefined) estado.zumi = !!r.zumi;
+    avisarSesion();
     aplicarModulos();
     estado.hoy = r.hoy || [];
     estado.mes = r.mes || null;
