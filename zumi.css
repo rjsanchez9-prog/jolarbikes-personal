@@ -1,7 +1,11 @@
 /* Zumi, el asistente. Usa los colores de la marca de cada empresa. */
 #zumi-burbuja { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 18px 6px 7px; border: 0; border-radius: 26px; background: var(--rojo); color: #fff; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 8px 26px rgba(27, 21, 48, .28); }
 #zumi-burbuja:hover { background: var(--rojo-oscuro); }
-.zumi-cara { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: var(--rojo); font-weight: 900; font-size: 1.15rem; }
+.zumi-cara { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; overflow: hidden; }
+.zumi-cara img { width: 34px; height: 34px; object-fit: contain; }
+.zumi-pose { flex: none; width: 58px; height: 58px; object-fit: contain; }
+.zumi-saludo, .zumi-libre, .zumi-pensando { display: flex; align-items: center; gap: 12px; } .zumi-saludo { margin-bottom: 10px; } .zumi-saludo img { width: 74px; height: 74px; } .zumi-saludo p { flex: 1; min-width: 0; } .zumi-tarjeta > .zumi-pose { float: right; margin: 0 0 6px 10px; }
+@media (prefers-reduced-motion: no-preference) { .zumi-pensando .zumi-pose { animation: zumi-vuela 1.2s ease-in-out infinite alternate; } .zumi-saludo .zumi-pose { animation: zumi-vuela .45s ease-in-out 4 alternate; } @keyframes zumi-vuela { from { transform: translateY(2px) rotate(-3deg); } to { transform: translateY(-4px) rotate(3deg); } } }
 .zumi-n { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: #fff; color: var(--tinta); font-size: .82rem; line-height: 24px; text-align: center; }
 #zumi { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 52; display: flex; flex-direction: column; width: 410px; max-width: calc(100vw - 36px); height: min(680px, calc(100dvh - 36px - var(--zumi-arriba, 0px))); background: #fff; color: var(--tinta); border-radius: 20px; box-shadow: 0 18px 60px rgba(27, 21, 48, .32); overflow: hidden; font-size: .94rem; outline: 0; }
 #zumi p, #zumi ul, #zumi ol { margin: 0 0 .55em; } #zumi ul, #zumi ol { padding-left: 1.25em; } #zumi p:last-child { margin-bottom: 0; }

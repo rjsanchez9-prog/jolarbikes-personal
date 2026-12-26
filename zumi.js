@@ -13,15 +13,18 @@
   const api = (que, datos, ms) => DEMO && window.ZumiDemo ? window.ZumiDemo(que, datos || {}) : P.api(pre + que, Object.assign({ sesion: ses }, datos || {}), { timeoutMs: ms || 60000 });
   const boton = (texto, clase, fn) => el("button", { type: "button", class: clase, onclick: fn }, [texto]);
 
+  /** La mascota: una abeja con los colores de Zuuma. Es un adorno: lo que cuenta va siempre escrito al lado. */
+  const mascota = (pose, clase) => el("img", { src: "assets/zumi/zumi-" + pose + ".svg?v=1", alt: "", "aria-hidden": "true", class: clase || "zumi-pose" });
+
   // ---------- Piezas ----------
-  const burbuja = el("button", { type: "button", id: "zumi-burbuja", class: "oculto", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: () => abrir() }, [el("span", { class: "zumi-cara", "aria-hidden": "true", text: "Z" }), el("span", { text: "Zumi" }), el("span", { class: "zumi-n oculto" })]);
+  const burbuja = el("button", { type: "button", id: "zumi-burbuja", class: "oculto", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: () => abrir() }, [el("span", { class: "zumi-cara", "aria-hidden": "true" }, [mascota("cara", "")]), el("span", { text: "Zumi" }), el("span", { class: "zumi-n oculto" })]);
   const cuerpo = el("div", { class: "zumi-cuerpo" }), cajaHoy = el("section", { class: "zumi-hoy", "aria-label": "Lo de hoy" }), hilo = el("div", { class: "zumi-hilo", role: "log", "aria-live": "polite", "aria-label": "Conversación con Zumi" }), ideas = el("div", { class: "zumi-ideas" }), otra = el("div", { class: "zumi-otra oculto" });
   const texto = el("textarea", { id: "zumi-texto", rows: "1", maxlength: String(MAX), placeholder: "Escribe tu pregunta", "aria-label": "Tu pregunta para Zumi", onkeydown: e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar(); } }, oninput: () => crecer() });
   const mandar = el("button", { type: "submit", class: "btn", text: "Enviar" }), pie = el("form", { class: "zumi-pie", onsubmit: e => { e.preventDefault(); enviar(); } }, [texto, mandar]);
   const nota = el("p", { class: "zumi-nota", text: "Zumi es una inteligencia artificial y puede equivocarse. No escribas datos de salud ni bancarios. La conversación no se guarda." });
   const bAjustes = boton("Opciones", "zumi-enlace", () => vista === "chat" ? opciones() : volver());
   const ventana = el("div", { id: "zumi", class: "oculto", role: "dialog", "aria-labelledby": "zumi-titulo", tabindex: "-1" }, [
-    el("div", { class: "zumi-cab" }, [el("span", { class: "zumi-cara", "aria-hidden": "true", text: "Z" }), el("div", {}, [el("h2", { id: "zumi-titulo", text: "Zumi" }), el("p", { text: "Asistente con IA" })]), bAjustes, el("button", { type: "button", class: "zumi-cerrar", "aria-label": "Cerrar Zumi", onclick: () => cerrar(), text: "×" })]),
+    el("div", { class: "zumi-cab" }, [el("span", { class: "zumi-cara", "aria-hidden": "true" }, [mascota("cara", "")]), el("div", {}, [el("h2", { id: "zumi-titulo", text: "Zumi" }), el("p", { text: "Asistente con IA" })]), bAjustes, el("button", { type: "button", class: "zumi-cerrar", "aria-label": "Cerrar Zumi", onclick: () => cerrar(), text: "×" })]),
     cuerpo, pie, nota]);
   [cajaHoy, hilo].forEach(x => cuerpo.appendChild(x)); ventana.insertBefore(otra, pie); ventana.insertBefore(ideas, pie);
   document.body.appendChild(burbuja); document.body.appendChild(ventana);
@@ -54,13 +57,13 @@
   function pintarHoy() {
     const h = hoy, abiertos = [...cajaHoy.querySelectorAll("details")].reduce((o, d) => { o[d.dataset.g] = d.open; return o; }, {}); cajaHoy.innerHTML = "";
     cajaHoy.appendChild(el("div", { class: "zumi-fila" }, [el("h3", { text: "Lo de hoy" }), el("span", { class: "zumi-gris", text: "A las " + P.horaCorta(h.calculado) }), boton("Actualizar", "zumi-enlace", () => cargarHoy(true))]));
-    if (h.resumen) cajaHoy.appendChild(el("p", { text: h.resumen }));
+    cajaHoy.appendChild(el("div", { class: "zumi-saludo" }, [mascota("saluda"), el("p", { text: "Hola" + (h.nombre ? ", " + h.nombre : "") + ". " + (h.resumen || "Esto es lo que tienes.") })]));
     h.grupos.forEach(g => {
       const n = g.items.reduce((s, x) => s + x.n, 0), d = el("details", { "data-g": g.id, class: "zumi-g " + g.id.toLowerCase() }, [el("summary", {}, [el("span", { text: g.titulo }), el("span", { class: "zumi-chip", text: String(n) })]),
         el("ul", {}, g.items.map(x => el("li", {}, [x.ir && existe(x.ir) ? boton(x.t, "zumi-ir", () => ir(x.ir)) : el("strong", { text: x.t }), x.d ? el("span", { text: x.d }) : null])))]);
       d.open = g.id in abiertos ? abiertos[g.id] : g.id === "ATRASADO" || g.id === "HOY"; cajaHoy.appendChild(d);
     });
-    if (!h.pendientes) cajaHoy.appendChild(el("p", { class: "zumi-bien", text: "No tienes nada atrasado ni pendiente para hoy." }));
+    if (!h.pendientes) cajaHoy.appendChild(el("div", { class: "zumi-libre" }, [mascota("duerme"), el("p", { class: "zumi-bien", text: "No tienes nada atrasado ni pendiente para hoy." })]));
     if (h.fallos && h.fallos.length) cajaHoy.appendChild(el("p", { class: "zumi-gris", text: "No he podido leer: " + h.fallos.join(", ") + "." }));
     const s = burbuja.querySelector(".zumi-n"); s.textContent = h.pendientes; s.classList.toggle("oculto", !h.pendientes);
   }
@@ -91,7 +94,7 @@
   async function enviar() {
     const t = texto.value.trim(); if (!t || ocupada || !ses) return;
     const con = ses; ocupada = true; mandar.disabled = true; texto.value = ""; crecer(); ideas.innerHTML = ""; poner("yo", t);
-    const historial = charla.slice(-8).map(x => ({ de: x.de, texto: x.texto.slice(0, 1500) })), espera = el("div", { class: "zumi-m zumi zumi-pensando" }, [el("span", { class: "cargando" }), " Pensando"]); hilo.appendChild(espera); espera.scrollIntoView({ block: "nearest" });
+    const historial = charla.slice(-8).map(x => ({ de: x.de, texto: x.texto.slice(0, 1500) })), espera = el("div", { class: "zumi-m zumi zumi-pensando" }, [mascota("piensa"), " Pensando"]); hilo.appendChild(espera); espera.scrollIntoView({ block: "nearest" });
     const lento = setTimeout(() => { espera.lastChild.textContent = " Estoy consultando los datos, un momento"; }, 9000);
     try {
       const r = await api("Preguntar", { texto: t, historial: historial, pantalla: PANEL ? (location.hash.replace("#", "").split("/")[0] || "hoy") : "fichar" }, 150000);
@@ -105,7 +108,7 @@
     const caja = el("div", { class: "zumi-tarjeta", role: "group", "aria-label": p.titulo }), fin = (t, mal) => { caja.classList.add("hecha"); botones.remove(); caja.appendChild(el("p", { class: mal ? "zumi-mal" : "zumi-bien", role: "status", text: t })); };
     const llama = async (b, datos) => {
       const con = ses; [...botones.children].forEach(x => { x.disabled = true; }); P.ocupado(b, true, "");
-      try { const r = await api("Confirmar", Object.assign({ codigo: p.codigo }, datos), 90000); if (con !== ses) return; fin(r.texto, r.hecho === false); charla.push({ de: "yo", texto: datos.cancelar ? "He cancelado: " + p.titulo : "He pulsado el botón de: " + p.titulo }, { de: "zumi", texto: r.texto }); if (r.hecho) { refrescar(); cargarHoy(true); } }
+      try { const r = await api("Confirmar", Object.assign({ codigo: p.codigo }, datos), 90000); if (con !== ses) return; fin(r.texto, r.hecho === false); if (r.hecho) caja.insertBefore(mascota("celebra"), caja.firstChild); charla.push({ de: "yo", texto: datos.cancelar ? "He cancelado: " + p.titulo : "He pulsado el botón de: " + p.titulo }, { de: "zumi", texto: r.texto }); if (r.hecho) { refrescar(); cargarHoy(true); } }
       catch (e) { if (con === ses) fin(e.message, true); }
     };
     const botones = el("div", { class: "zumi-botones" }, [boton(p.boton, "btn peq", e => llama(e.currentTarget, {})), boton("Cancelar", "btn peq secundario", e => llama(e.currentTarget, { cancelar: true }))]);
