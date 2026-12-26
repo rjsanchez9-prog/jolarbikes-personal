@@ -67,15 +67,38 @@
     } })));
   }
 
+  /** Cómo se abren la tienda y el alquiler desde aquí: en un equipo autorizado, siempre; en el móvil de cada uno, mientras trabaja. */
+  function puertaTienda(movil, pagina) {
+    const demo = /[?&]demo=1(&|$)/.test(location.search), adm = (P.almacen.get("adminSesion", null) || {}).hasta > Date.now(), propio = !!movil && !adm && !P.almacen.get("tiendaDispositivo", ""), q = demo ? "?demo=1" : P.consultaEnlace();
+    return { demo, adm, propio, abre: !propio || movil.abierta, url: pagina + q + (propio && !demo ? (q ? "&" : "?") + "turno=1" : "") };
+  }
+  // Las tareas de alquiler de esta persona. Sin nombres de clientes: esta pantalla puede quedarse abierta en su móvil.
+  async function pintarAlquiler(entra, movil) {
+    $("#alq-caja").classList.toggle("oculto", !entra); if (!entra) return;
+    const p = puertaTienda(movil, "alquiler.html"), url = p.url + (p.demo ? "&como=equipo" : ""), t = $("#alq-texto"), ul = $("#alq-lista"), b = $("#btn-alquiler"), pasa = () => { if (p.propio) P.pasoFichar.guardar(estado.sesion, estado.email); };
+    b.href = url; b.onclick = pasa; b.classList.toggle("oculto", !p.abre); const pie = p.abre ? "" : " " + movil.motivo.replace(/a la tienda/g, "al alquiler"); if (!ul.children.length) t.textContent = "Mirando tus tareas." + pie;
+    try {
+      const d = await P.api("miAlquiler", { sesion: estado.sesion }), man = d.tareas.filter(x => x.t === "MANANA").length, ya = d.total - man, corto = k => P.fechaDeClave(k).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+      const QUE = { SALE: "Entregar", VUELVE: "Recoger", CERRAR: "Cerrar", MANANA: "Preparar para mañana" }, PASO = { firma: "contrato", fianza: "fianza", cobro: "cobro", fotos: "fotos de salida", fotosVuelta: "fotos de vuelta", devolverFianza: "devolver la fianza" };
+      t.textContent = (ya ? "Tienes " + ya + (ya === 1 ? " tarea" : " tareas") + " de alquiler." : "No tienes nada pendiente hoy.") + pie; ul.innerHTML = "";
+      d.tareas.forEach(x => {
+        const cu = x.t === "MANANA" || x.t === "CERRAR" ? "" : x.tarde ? (x.t === "SALE" ? "Era el " + corto(x.d) : "Tenía que volver el " + corto(x.h)) : "Hoy", dentro = [P.el("strong", { text: (QUE[x.t] || "") + ": " + x.bici })];
+        const mas = [cu, x.falta.length ? "Falta: " + x.falta.map(k => PASO[k] || k).join(", ") : x.t === "VUELVE" ? "" : "Todo listo"].filter(Boolean).join(". "); if (mas) dentro.push(P.el("small", { class: x.tarde ? "tarde" : "", text: mas }));
+        ul.appendChild(P.el("li", {}, [p.abre ? P.el("a", { href: url + "#r/" + x.id, onclick: pasa }, dentro) : P.el("div", {}, dentro)]));
+      });
+      if (d.total > d.tareas.length) ul.appendChild(P.el("li", { text: "Y " + (d.total - d.tareas.length) + " más." }));
+    } catch (e) { ul.innerHTML = ""; t.textContent = "No se han podido leer tus tareas." + pie; }
+  }
+
   // Quien trabaja en la tienda ve cuánto tiene pendiente allí. Solo números: este móvil puede ser suyo.
   async function pintarTienda(entra, movil) {
     $("#tienda-caja").classList.toggle("oculto", !entra); if (!entra) return;
     // En un equipo de la tienda se entra como siempre. En el móvil de cada uno, solo mientras trabaja: lo decide el servidor.
-    const demo = /[?&]demo=1(&|$)/.test(location.search), adm = (P.almacen.get("adminSesion", null) || {}).hasta > Date.now(), propio = !!movil && !adm && !P.almacen.get("tiendaDispositivo", ""), abre = !propio || movil.abierta, q = demo ? "?demo=1" : P.consultaEnlace(), url = "tienda.html" + q + (propio && !demo ? (q ? "&" : "?") + "turno=1" : "");
+    const { propio, abre, adm, demo, url } = puertaTienda(movil, "tienda.html");
     [["#btn-tienda", ""], ["#btn-tienda-foto", "#fotos"]].forEach(x => { const b = $(x[0]); b.href = url + x[1]; b.classList.toggle("oculto", !abre || (x[1] && !propio && !(movil && adm))); b.onclick = () => { if (propio) P.pasoFichar.guardar(estado.sesion, estado.email); }; });
     const t = $("#tienda-texto"), quedan = propio ? sinSubir() : 0, pie = !propio ? " Se abre en los equipos autorizados, con tu mismo correo y PIN." : (abre ? " Se cierra al fichar la pausa o la salida, y 45 minutos después de tu horario." : " " + movil.motivo) + (quedan ? " Tienes " + quedan + (quedan === 1 ? " foto o cambio" : " fotos o cambios") + " por subir: " + (abre ? "abre el gestor para que se suban." : "se suben cuando vuelvas a trabajar y abras el gestor.") : ""); t.textContent = "Reparaciones, pedidos y cobros." + pie;
     try {
-      const d = await P.api("miTienda", { sesion: estado.sesion }), al = $("#btn-alquiler"); al.href = url.replace("tienda.html", "alquiler.html"); al.classList.toggle("oculto", !d.alquiler || !abre); al.onclick = $("#btn-tienda").onclick;
+      const d = await P.api("miTienda", { sesion: estado.sesion });
       const n = (x, uno, varios) => x + " " + (x === 1 ? uno : varios);
       t.textContent = (d.tocan ? "Tienes " + n(d.tocan, "cosa", "cosas") + " por hacer" + (d.urgentes ? ", " + n(d.urgentes, "atrasada", "atrasadas") : "") + "." : "No tienes nada pendiente.") + (d.citasHoy ? " Hoy " + (d.citasHoy === 1 ? "hay 1 cita" : "hay " + d.citasHoy + " citas") + " de taller." : "") + pie;
     } catch (e) {}
@@ -160,7 +183,7 @@
     if (Array.isArray(r.porFirmar)) pintarFirmas(r.porFirmar);
     if (r.olvido !== undefined) estado.olvido = r.olvido;
     pintarOlvido();
-    if (r.tienda !== undefined) pintarTienda(!!r.tienda, r.tiendaMovil);
+    if (r.tienda !== undefined) { pintarTienda(!!r.tienda, r.tiendaMovil); pintarAlquiler(!!r.alquiler, r.tiendaMovil); }
     pintarExtras();
     document.querySelectorAll("[data-ir]").forEach(b => { const c = document.getElementById(b.dataset.ir); b.classList.toggle("oculto", c.classList.contains("oculto") || c.classList.contains("sin-modulo")); });
     $("#f-nombre").textContent = r.nombre;

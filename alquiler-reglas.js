@@ -250,8 +250,9 @@ var AlquilerReglas = (function () {
         if (limpio(o.nombre, 120).length < 5) return fallo('Escribe tu nombre y apellidos.');
         if (limpio(o.dni, 20).replace(/[^A-Za-z0-9]/g, '').length < 6) return fallo('Escribe tu DNI, NIE o pasaporte.');
         if (!o.acepto) return fallo('Marca la casilla para aceptar las condiciones.');
-        r.contrato = { f: ahora, k: o.huella, nombre: limpio(o.nombre, 120), dni: limpio(o.dni, 20).toUpperCase(), dir: limpio(o.dir, 160), texto: condicionesDe(st), total: total(r), fianza: r.pide };
-        apunta('El cliente acepta las condiciones'); toca('reservas', r); extra.contrato = 1; break;
+        if (!idBueno(o.firma)) return fallo('Falta tu firma.');
+        r.contrato = { f: ahora, k: o.huella, nombre: limpio(o.nombre, 120), dni: limpio(o.dni, 20).toUpperCase(), dir: limpio(o.dir, 160), texto: condicionesDe(st), total: total(r), fianza: r.pide, firma: o.firma };
+        apunta('El cliente acepta las condiciones y firma'); toca('reservas', r); extra.contrato = 1; break;
       }
       case 'fianza': {
         if (o.devolver) {
@@ -291,8 +292,10 @@ var AlquilerReglas = (function () {
         if (r.estado !== 'ENTREGADA') return fallo('La bici no ha salido.');
         v = o.cargo === undefined ? 0 : cent(o.cargo, 1000000); if (v === null) return fallo('Ese importe no es válido.');
         if (v && !limpio(o.motivo, 200)) return fallo('Escribe a qué se debe el cargo.');
+        if (o.firma && !idBueno(o.firma)) return fallo('Firma no válida.');
+        r.firmaVuelta = o.firma ? { id: o.firma, f: ahora } : null;
         r.estado = 'DEVUELTA'; r.vuelta = hoy; r.regreso = ahora; r.cerrada = ahora; r.cargo = v; r.cargoPor = limpio(o.motivo, 200); r.danos = parrafo(o.danos, 600);
-        apunta('Devuelta' + (hoy > r.h ? ' con ' + (cuantos(r.h, hoy) - 1) + ' días de retraso' : '') + (r.danos ? '. Daños: ' + r.danos : '') + (v ? '. Cargo de ' + euros(v) + ': ' + r.cargoPor : '')); toca('reservas', r);
+        apunta('Devuelta' + (hoy > r.h ? ' con ' + (cuantos(r.h, hoy) - 1) + ' días de retraso' : '') + (r.danos ? '. Daños: ' + r.danos : '') + (v ? '. Cargo de ' + euros(v) + ': ' + r.cargoPor : '') + (o.firma ? '. Firmado por el cliente' : '')); toca('reservas', r);
         b = st.bicis[r.bici]; b.rev = { f: ahora, reserva: r.id, ficha: 'alq-rev-' + r.id.slice(0, 40), danos: r.danos }; toca('bicis', b); extra.revision = { bici: b.id, reserva: r.id }; break;
       }
       case 'foto': {
@@ -332,6 +335,25 @@ var AlquilerReglas = (function () {
     Object.keys(r).forEach(function (k) { if (k !== 'revision') r[k].sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.creado < b.creado ? -1 : 1; }); });
     return r;
   }
+  /** Lo que hay que hacer con una reserva, en orden. En la que ya está fuera o devuelta solo sale lo que quedó sin hacer. */
+  function pasos(st, r) {
+    var l = [], fuera = r.estado === 'ENTREGADA', pon = function (k, ok) { l.push({ k: k, ok: !!ok }); }, hay = function (c) { return (r.fotos || []).some(function (f) { return f.c === c; }); };
+    if (r.estado === 'RESERVADA' || fuera) {
+      if (!fuera || !aceptado(st, r)) pon('firma', aceptado(st, r));
+      if (r.pide && (!fuera || !r.fianza)) pon('fianza', r.fianza);
+      if (!fuera || debe(r)) pon('cobro', !debe(r));
+      if (fuera) pon('fotosVuelta', hay('VUELTA')); else pon('fotos', hay('SALIDA'));
+    } else if (r.estado === 'DEVUELTA') { if (debe(r)) pon('cobro', false); if (fianzaDentro(r)) pon('devolverFianza', false); }
+    return l;
+  }
+  /** Una reserva es de quien la lleva. Si quien la llevaba ya no está en el alquiler, o no la lleva nadie, es de todos. */
+  function esDe(st, r, quien) { var dep = ajustesDe(st).responsables, l = (r.resp || []).filter(function (n) { return dep.indexOf(n) >= 0; }); return !l.length || l.indexOf(quien) >= 0; }
+  /** Las tareas de una persona: lo atrasado, lo de hoy, lo que falta por cerrar y las entregas de mañana. Sin datos del cliente. */
+  function tareas(st, quien, hoy) {
+    var a = agenda(st, hoy), l = [], ya = {}, man = sumar(hoy, 1), pon = function (rs, t, tarde) { rs.forEach(function (r) { if (ya[r.id] || !esDe(st, r, quien)) return; ya[r.id] = 1; l.push({ id: r.id, t: t, bici: nombreBici(st, st.bicis[r.bici]), d: r.d, h: r.h, tarde: !!tarde, falta: pasos(st, r).filter(function (p) { return !p.ok; }).map(function (p) { return p.k; }) }); }); };
+    pon(a.tarde, 'VUELVE', true); pon(a.sinRecoger, 'SALE', true); pon(a.salen, 'SALE'); pon(a.vuelven, 'VUELVE'); pon(a.fianzas, 'CERRAR'); pon(a.cobros, 'CERRAR'); pon(a.proximas.filter(function (r) { return r.d === man; }), 'MANANA');
+    return l;
+  }
   /** Lo que ve la web: catálogo, precios y días ocupados de cada bici. Sin nombres ni nada de nadie. */
   function paraWeb(st, hoy) {
     var a = ajustesDe(st), hasta = sumar(hoy, a.vista + MAX_DIAS), res = {};
@@ -344,5 +366,5 @@ var AlquilerReglas = (function () {
     return { hoy: hoy, modelos: l, extras: a.extras.filter(function (e) { return e.on; }).map(function (e) { return { id: e.id, n: e.n, p: e.p, por: e.por }; }), condiciones: condicionesDe(st), antelacion: a.antelacion, vista: a.vista, maxDias: MAX_DIAS, reservas: res };
   }
 
-  return { FAMILIAS: FAMILIAS, GRUPOS: GRUPOS, TALLAS: TALLAS, ESTADOS: ESTADOS, MEDIOS: MEDIOS, MAX_DIAS: MAX_DIAS, familia: familia, vacio: vacio, ajustesDe: ajustesDe, aplicar: aplicar, precio: precio, ahorro: ahorro, precioExtra: precioExtra, total: total, pagado: pagado, debe: debe, fianzaDentro: fianzaDentro, ocupados: ocupados, choca: choca, bicisDe: bicisDe, libre: libre, nombreBici: nombreBici, enRevision: enRevision, huella: huella, aceptado: aceptado, condicionesDe: condicionesDe, agenda: agenda, paraWeb: paraWeb, dia: dia, sumar: sumar, cuantos: cuantos, corto: corto, euros: euros, limpio: limpio, bueno: bueno };
+  return { FAMILIAS: FAMILIAS, GRUPOS: GRUPOS, TALLAS: TALLAS, ESTADOS: ESTADOS, MEDIOS: MEDIOS, MAX_DIAS: MAX_DIAS, familia: familia, vacio: vacio, ajustesDe: ajustesDe, aplicar: aplicar, precio: precio, ahorro: ahorro, precioExtra: precioExtra, total: total, pagado: pagado, debe: debe, fianzaDentro: fianzaDentro, ocupados: ocupados, choca: choca, bicisDe: bicisDe, libre: libre, nombreBici: nombreBici, enRevision: enRevision, huella: huella, aceptado: aceptado, condicionesDe: condicionesDe, agenda: agenda, pasos: pasos, esDe: esDe, tareas: tareas, paraWeb: paraWeb, dia: dia, sumar: sumar, cuantos: cuantos, corto: corto, euros: euros, limpio: limpio, bueno: bueno };
 })();

@@ -90,7 +90,7 @@
   function jornada(d) {
     const prox = []; for (let i = 0; i < 7; i++) { const x = dia(sumar(HOY, i)); prox.push({ dia: x.fecha, texto: x.tramosTeoricos, festivo: x.festivo, ausencia: x.ausencia }); }
     const a = aprobadaEn(HOY), ant = mes(mesAnterior);
-    return { sesion: "demo", nombre: "Laura Martín Ruiz", tienda: true, tiendaMovil: turno(), olvido: olvido && !indicado ? { fecha: olvido, enPausa: false, marcas: marcasDe(olvido), propuesta: { pausaDesde: "", pausaHasta: "", salida: "20:00" }, rechazo: "" } : null, porFirmar: firmado ? [] : [{ token: "demo", titulos: DOCS.map(x => x.titulo) }], hoy: hoyReg.slice(), mes: mes(d.mes || HOY.slice(0, 7)),
+    return { sesion: "demo", nombre: "Laura Martín Ruiz", tienda: true, alquiler: true, tiendaMovil: turno(), olvido: olvido && !indicado ? { fecha: olvido, enPausa: false, marcas: marcasDe(olvido), propuesta: { pausaDesde: "", pausaHasta: "", salida: "20:00" }, rechazo: "" } : null, porFirmar: firmado ? [] : [{ token: "demo", titulos: DOCS.map(x => x.titulo) }], hoy: hoyReg.slice(), mes: mes(d.mes || HOY.slice(0, 7)),
       extras: { horarioHoy: a ? { ausencia: tipoDe(a).nombre } : { texto: HORARIO }, proximos: prox, verSaldo: true, saldoAcumuladoMin: saldoAnual(), saldoPeriodo: "ANUAL", geolocalizacion: "OPCIONAL", intercambios: true, cerrado: false, avisosMovil: false,
         conformidad: { mes: mesAnterior, estado: conforme, trabajadoMin: ant.totalMin, teoricoMin: ant.calendario.reduce((s, x) => s + x.teoricoMin, 0), cubiertoMin: ant.calendario.reduce((s, x) => s + x.cubiertoMin, 0), saldoMin: ant.saldoMin } } };
   }
@@ -118,6 +118,12 @@
   // ---------- Servidor simulado ----------
   const A = {
     miJornada: d => jornada(d),
+    miAlquiler: () => ({ hoy: HOY, total: 5, tareas: [
+      { id: "dr-14", t: "VUELVE", bici: "Strike 40, talla L, n.º 4", d: sumar(HOY, -4), h: sumar(HOY, -1), tarde: true, falta: ["fotosVuelta"] },
+      { id: "dr-11", t: "SALE", bici: "Addict 50, talla M, n.º 2", d: HOY, h: sumar(HOY, 6), falta: ["firma", "fianza", "cobro", "fotos"] },
+      { id: "dr-15", t: "SALE", bici: "Scale 60, talla M, n.º 2", d: HOY, h: sumar(HOY, 1), falta: ["firma", "fianza", "cobro", "fotos"] },
+      { id: "dr-12", t: "VUELVE", bici: "Addict 50, talla L, n.º 4", d: sumar(HOY, -2), h: HOY, falta: ["fotosVuelta"] },
+      { id: "dr-19", t: "CERRAR", bici: "Overland 30, talla M, n.º 1", d: sumar(HOY, -6), h: sumar(HOY, -1), falta: ["devolverFianza"] }] }),
     miTienda: () => ({ tocan: 3, urgentes: 1, abiertas: 5, citasHoy: 1 }),
     fichar: d => { if (d.tipo === "ENTRADA" && olvido && !indicado) throw new Error("Indica antes a qué hora saliste el último día."); const hora = new Date().toISOString(); hoyReg.push({ tipo: d.tipo, hora: hora, origen: "WEB" }); return Object.assign(jornada(d), { hora: hora }); },
     indicarHorario: d => {

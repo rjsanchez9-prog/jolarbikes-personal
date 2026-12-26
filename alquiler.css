@@ -75,6 +75,13 @@
 .ajuste { max-width: 760px; padding: 20px 0; border-bottom: 1px solid var(--gris-claro); } .ajuste h2 { font-size: 1.06rem; margin: 0 0 4px; } .ajuste textarea { width: 100%; min-height: 260px; font-size: .95rem; line-height: 1.5; } .ajuste .extras label { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 500; margin: 0; }
 .ex-f { display: grid; grid-template-columns: minmax(0, 1fr) 96px 130px auto; gap: 8px; align-items: center; margin-top: 8px; } .ex-f input:not([type=checkbox]), .ex-f select { width: 100%; min-height: 44px; border: 1px solid #cfcad9; border-radius: 8px; padding: 8px 10px; background: #fff; } .ex-f label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; } .alq .ex-f input[type=checkbox] { width: 20px; height: 20px; min-height: 20px; margin: 0; accent-color: var(--rojo); }
 
+/* Pasos de una reserva y firmas */
+.pasos-a { border: 1px solid var(--gris-claro); border-radius: 12px; padding: 14px 16px 16px; margin: 14px 0 18px; background: var(--fondo); } .pasos-a h2 { font-size: 1.02rem; margin: 0 0 4px; } .pasos-a ol { list-style: none; margin: 0; padding: 0; }
+.pasos-a li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--gris-claro); font-weight: 700; } .pasos-a li.ok { color: var(--ok); min-height: 44px; } .pasos-a li.ok::after { content: "Hecho"; font-size: .87rem; } .pasos-a li .b { flex: none; min-width: 118px; min-height: 44px; } .pasos-a > .b { width: 100%; min-height: 52px; margin-top: 14px; font-size: 1.02rem; }
+.falta-l { color: var(--aviso) !important; font-weight: 600; } .linea-r .abre .sub { display: block; }
+.firma-r { margin: 10px 0 0; } .firma-r button { border: 1px solid var(--gris-claro); border-radius: 8px; background: #fff; padding: 4px; width: 100%; max-width: 280px; min-height: 60px; } .firma-r img { width: 100%; display: block; } .firma-r figcaption { font-size: .87rem; color: var(--gris); margin-top: 4px; }
+.firma-t { font-weight: 700; margin: 16px 0 6px; font-size: .95rem; } #dlg .firma-caja + .sub { margin: 4px 0 0; }
+
 @media (max-width: 1080px) {
   .alq.con-panel .cuerpo { grid-template-columns: minmax(0, 1fr); }
   .alq #panel { background: #fff; }

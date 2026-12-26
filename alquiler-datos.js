@@ -31,7 +31,7 @@
         ops.forEach((o, i) => { const y = (r.resultados || [])[i] || {}; if (o._fin) o._fin(y); });
         avisar(mal.length ? "No se ha guardado: " + mal[0].error : bien.length ? bien[0].aviso : "", !!mal.length);
       } catch (e) {
-        if (/sesi[oó]n|acceso|trabajando|fichad|horario/i.test(e.message)) { sesion = ""; if (movil) { base = R.vacio(); vista = R.vacio(); } fallo = e.message; cola.forEach(o => o._fin && o._fin({ error: e.message })); cola = []; guardar(); }
+        if (/sesi[oó]n|acceso|trabajando|fichad|horario/i.test(e.message)) { sesion = ""; if (movil) { base = R.vacio(); vista = R.vacio(); } fallo = e.message; cola.forEach(o => o._fin && o._fin({ error: e.message })); cola = []; if (/acceso al alquiler/.test(e.message)) { base = R.vacio(); vista = R.vacio(); rev = 0; minis = {}; vaciar(); } else guardar(); }
         else if (ops.length && !e.sinConexion && !/conexi|tarda|ocupado|internet/i.test(e.message)) { cola = cola.filter(o => ops.indexOf(o) < 0); rehacer(); ops.forEach(o => o._fin && o._fin({ error: e.message })); fallo = ""; enviando = null; avisar("No se ha guardado: " + e.message, true); return; }
         else fallo = "Sin conexión con Zuuma";
         avisar("");
@@ -57,6 +57,8 @@
     const g = encoger(i, 1600, .82); if (!DEMO) await P.api("alquilerFoto", { sesion, de, id: k, base64: g.split(",")[1], mini }, { timeoutMs: 120000 });
     minis[k] = mini; return k;
   }
+  /** La firma de quien devuelve la bici, dibujada en esta pantalla. */
+  async function firma(de, jpeg) { const k = id("f"); if (!DEMO) await P.api("alquilerFoto", { sesion, de, id: k, base64: jpeg.split(",")[1], mini: jpeg }, { timeoutMs: 120000 }); minis[k] = jpeg; return k; }
   async function verMinis(de) { if (DEMO || !de.length) return; const r = await P.api("alquilerFotos", { sesion, de }); Object.assign(minis, r.minis); avisar(""); }
   const verFoto = async k => DEMO ? minis[k] : "data:image/jpeg;base64," + (await P.api("alquilerFotoVer", { sesion, id: k })).base64;
 
@@ -75,17 +77,17 @@
   async function salir() { const s = sesion; sesion = ""; base = R.vacio(); vista = R.vacio(); rev = 0; info = {}; minis = {}; await vaciar(); if (s) P.api("tiendaSalir", { sesion: s }).catch(() => {}); }
   async function iniciar(cb) {
     avisar = cb;
-    if (DEMO) { base = window.AlquilerDemo(R); vista = base; info = { persona: "Marta", equipo: ["Marta", "Curro", "Inés"], tienda: "Bicis El Molino", admin: true, whats: true, importa: false }; sesion = "demo"; return; }
+    if (DEMO) { base = window.AlquilerDemo(R); vista = base; info = { persona: "Marta", equipo: ["Marta", "Curro", "Inés"], tienda: "Bicis El Molino", admin: true, whats: true, importa: false }; if (/[?&]como=equipo/.test(location.search)) Object.assign(info, { persona: "Inés", admin: false, whats: false }); sesion = "demo"; return; }
     const m = await disco("readonly", s => s.get("todo"));
     if (m && Date.now() - m.uso < CADUCA) { base = m.base; rev = m.rev; sesion = m.sesion; info = m.info || {}; rehacer(); } else if (m) vaciar();
-    document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - ultima > 20000) enviar(); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - ultima > 4000) enviar(); });
     window.addEventListener("online", enviar); setInterval(() => { if (!document.hidden) enviar(); }, 60000);
     window.addEventListener("beforeunload", e => { if (cola.length) { e.preventDefault(); e.returnValue = ""; } });
     if (sesion) enviar();
   }
 
   window.AlquilerDatos = {
-    DEMO, id, iniciar, hacer, entrar, conPase, salir, foto, verMinis, verFoto, refrescar: enviar, mini: k => minis[k],
+    DEMO, id, iniciar, hacer, entrar, conPase, salir, foto, firma, verMinis, verFoto, refrescar: enviar, mini: k => minis[k],
     get st() { return vista; }, get hoy() { return hoy; }, get dentro() { return !!sesion; }, get info() { return info; }, get fallo() { return fallo; }, get pendientes() { return cola.length; }, get movil() { return movil; }, get cargado() { return DEMO || !!rev || !!ultima; },
     enviandose: k => cola.some(o => o.reserva === k || o.id === k),
     enlace: (reserva, para) => DEMO ? Promise.resolve({ url: location.origin + location.pathname.replace("alquiler.html", "alquiler-cliente.html") + "?demo=1" }) : P.api("alquilerEnlace", { sesion, reserva, para }),

@@ -182,6 +182,8 @@
 
     return {
       limpiar() { trazos = []; repintar(); },
+      // En JPEG pequeño y con fondo blanco, para guardarla como miniatura.
+      jpeg() { const e = Math.min(1, 900 / canvas.width), c = document.createElement("canvas"); c.width = Math.round(canvas.width * e); c.height = Math.round(canvas.height * e); const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", .7); },
       vacia() { return trazos.length === 0 || trazos.every(t => t.length < 3); },
       imagen() {
         // Exporta solo el recuadro con tinta, sobre fondo transparente, en PNG.
