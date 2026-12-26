@@ -24,7 +24,9 @@ var AlquilerReglas = (function () {
     'La bici se alquila por días completos y es solo para la persona que firma. No se puede prestar ni volver a alquilar.',
     'Se recoge y se devuelve en la tienda, en su horario. Cada día de retraso se cobra al precio de un día.',
     'Quien alquila comprueba la bici al recogerla y la devuelve en el mismo estado, salvo el desgaste normal del uso.',
-    'Quien alquila se compromete a usar casco, a respetar las normas de tráfico y a no usar la bici en competiciones.',
+    'La tienda entrega la bici revisada y en perfectas condiciones de uso.',
+    'Quien alquila es responsable del uso que hace de la bici. Se compromete a usar casco, a cumplir las normas de tráfico y de la vía pública y a no usarla en competiciones.',
+    'El alquiler no incluye ningún seguro fuera de la tienda. Quien alquila responde de los daños que cause a otras personas o a sus cosas y de las multas que reciba.',
     'La fianza se deja al recoger la bici y se devuelve al entregarla. De ella se descuentan los daños, las piezas que falten y los días de retraso, siempre con su detalle.',
     'Los pinchazos y los daños por un mal uso, una caída o un golpe los paga quien alquila, según el precio de la tienda.',
     'Si roban la bici, hay que denunciarlo y avisar a la tienda el mismo día. Quien alquila responde de su valor. La bici se deja siempre atada o en un lugar cerrado.',
@@ -83,7 +85,7 @@ var AlquilerReglas = (function () {
   function bicisDe(st, modelo, talla) { return Object.keys(st.bicis).map(function (k) { return st.bicis[k]; }).filter(function (b) { return b.modelo === modelo && !b.baja && (!talla || b.talla === talla); }).sort(function (a, b) { return TALLAS.indexOf(a.talla) - TALLAS.indexOf(b.talla) || a.n - b.n; }); }
   /** La bici libre que deja menos hueco suelto antes de la reserva: así quedan enteras las demás. */
   function libre(st, modelo, talla, d, h, hoy) {
-    var l = bicisDe(st, modelo, talla).filter(function (b) { return !choca(st, b.id, d, h, hoy); }).map(function (b) {
+    var l = bicisDe(st, modelo, talla).filter(function (b) { return !b.vend && !choca(st, b.id, d, h, hoy); }).map(function (b) {
       var antes = ocupados(st, b.id, hoy).filter(function (o) { return o[1] < d; }).reduce(function (m, o) { return o[1] > m ? o[1] : m; }, '');
       return { b: b, hueco: antes ? num(d) - num(antes) : 9999 };
     });
@@ -157,6 +159,8 @@ var AlquilerReglas = (function () {
         if (v.baja && !b.baja && Object.keys(st.reservas).some(function (k) { var y = st.reservas[k]; return y.bici === o.id && (y.estado === 'RESERVADA' || y.estado === 'ENTREGADA'); })) return fallo('Esta bici tiene reservas. Pásalas a otra o anúlalas antes de retirarla.');
         if (v.talla !== undefined) b.talla = v.talla; if (!b.talla) return fallo('Elige la talla.');
         if (v.serie !== undefined) b.serie = limpio(v.serie, 60); if (v.nota !== undefined) b.nota = limpio(v.nota, 300); if (v.baja !== undefined) b.baja = !!v.baja;
+        // vend: la pone y la quita solo la web de la tienda, cuando esa unidad deja de estar allí.
+        if (v.baja !== undefined || v.vend !== undefined) b.vend = !!(v.vend && o.flota);
         st.bicis[o.id] = b; toca('bicis', b); break;
       }
       case 'bloquear': {
@@ -180,7 +184,7 @@ var AlquilerReglas = (function () {
         var d = o.datos || {}; v = rango(d.d, d.h); if (v) return fallo(v);
         if (d.d < hoy) return fallo('Ese día ya ha pasado.');
         if (d.d > sumar(hoy, MAX_VISTA)) return fallo('Como mucho, con un año de antelación.');
-        if (d.bici) { b = st.bicis[d.bici]; if (!b || b.baja) return fallo('No se encuentra la bici.'); if (choca(st, b.id, d.d, d.h, hoy)) return fallo('Esa bici ya está ocupada esos días.', { lleno: true }); }
+        if (d.bici) { b = st.bicis[d.bici]; if (!b || b.baja) return fallo('No se encuentra la bici.'); if (b.vend) return fallo('Esa bici se ha vendido en la web.', { lleno: true }); if (choca(st, b.id, d.d, d.h, hoy)) return fallo('Esa bici ya está ocupada esos días.', { lleno: true }); }
         else { b = libre(st, d.modelo, d.talla, d.d, d.h, hoy); if (!b) return fallo('No queda ninguna libre esos días.', { lleno: true }); }
         m = st.modelos[b.modelo]; if (!m || m.baja) return fallo('Ese modelo ya no se alquila.');
         if (o.web && (!m.web || !ajustesDe(st).web)) return fallo('Ese modelo no se alquila por la web.');
@@ -359,7 +363,7 @@ var AlquilerReglas = (function () {
     var a = ajustesDe(st), hasta = sumar(hoy, a.vista + MAX_DIAS), res = {};
     var l = Object.keys(st.modelos).map(function (k) { return st.modelos[k]; }).filter(function (m) { return a.web && m.web && !m.baja; }).map(function (m) {
       return { id: m.id, fam: m.fam, marca: m.marca, nombre: m.nombre, texto: m.texto, datos: m.datos, fotos: m.fotos, dia: m.dia, semana: m.semana, fianza: m.fianza,
-        bicis: bicisDe(st, m.id).map(function (b) { return { talla: b.talla, oc: ocupados(st, b.id, hoy).filter(function (o) { return o[2] !== 'HECHA' && o[1] >= hoy && o[0] <= hasta; }).map(function (o) { return [o[0] < hoy ? hoy : o[0], o[1]]; }) }; }) };
+        bicis: bicisDe(st, m.id).filter(function (b) { return !b.vend; }).map(function (b) { return { talla: b.talla, oc: ocupados(st, b.id, hoy).filter(function (o) { return o[2] !== 'HECHA' && o[1] >= hoy && o[0] <= hasta; }).map(function (o) { return [o[0] < hoy ? hoy : o[0], o[1]]; }) }; }) };
     }).filter(function (m) { return m.bicis.length; });
     var limite = sumar(hoy, -90);
     Object.keys(st.reservas).forEach(function (k) { var r = st.reservas[k]; if (k.indexOf('web-') === 0 && r.h >= limite) res[k.slice(4)] = [r.estado, r.d, r.h, total(r)]; });
