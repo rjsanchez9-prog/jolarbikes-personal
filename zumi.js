@@ -25,11 +25,14 @@
     cuerpo, pie, nota]);
   [cajaHoy, hilo].forEach(x => cuerpo.appendChild(x)); ventana.insertBefore(otra, pie); ventana.insertBefore(ideas, pie);
   document.body.appendChild(burbuja); document.body.appendChild(ventana);
+  // Lo que haya pegado arriba (la franja de pruebas, la barra de la demostración) no puede tapar la cabecera.
+  function hueco() { const y = [...document.body.children].filter(x => x !== ventana && x !== burbuja && getComputedStyle(x).position === "sticky" && Number(getComputedStyle(x).zIndex) > 50).reduce((m, x) => Math.max(m, x.getBoundingClientRect().bottom), 0); ventana.style.setProperty("--zumi-arriba", Math.max(0, Math.round(y)) + "px"); }
+  addEventListener("resize", hueco); addEventListener("scroll", () => { if (!ventana.classList.contains("oculto")) hueco(); }, { passive: true });
   const movil = () => matchMedia("(max-width: 700px)").matches;
   function crecer() { texto.style.height = "auto"; const h = texto.scrollHeight + 2; texto.style.height = Math.min(h, 130) + "px"; texto.style.overflowY = h > 130 ? "auto" : "hidden"; }
 
   function abrir() {
-    ventana.classList.remove("oculto"); burbuja.classList.add("oculto"); burbuja.setAttribute("aria-expanded", "true");
+    hueco(); ventana.classList.remove("oculto"); burbuja.classList.add("oculto"); burbuja.setAttribute("aria-expanded", "true");
     ventana.setAttribute("aria-modal", movil() ? "true" : "false"); document.documentElement.classList.toggle("zumi-abierto", movil());
     (movil() ? ventana : texto).focus(); if (!hoy) cargarHoy(); else pintarHoy(); pintarIdeas();
   }
@@ -122,7 +125,7 @@
   async function opciones() {
     vista = "opciones"; cuerpo.classList.add("oculto"); ideas.classList.add("oculto"); pie.classList.add("oculto"); nota.classList.add("oculto"); otra.classList.remove("oculto"); bAjustes.textContent = "Volver"; otra.innerHTML = "";
     const mia = el("section", {}, [el("h3", { text: "Mis avisos" }), el("p", { class: "zumi-espera" }, [el("span", { class: "cargando" })])]), gasto = general ? el("section") : null, con = ses; otra.appendChild(mia); if (gasto) otra.appendChild(gasto);
-    otra.appendChild(el("section", {}, [el("h3", { text: "Privacidad" }), el("p", { text: "Zumi es una inteligencia artificial (Claude, de Anthropic). Solo consulta lo que tú ya puedes ver. Antes de enviar nada se tapan DNI, cuentas, teléfonos, correos, domicilios y datos de salud. Tus conversaciones no se guardan en Zuuma y nadie de la empresa puede leerlas." }), el("a", { href: "privacidad.html", target: "_blank", rel: "noopener", text: "Información sobre protección de datos" })]));
+    otra.appendChild(el("section", {}, [el("h3", { text: "Privacidad" }), el("p", { text: "Zumi es una inteligencia artificial (Claude, de Anthropic). Solo consulta lo que tú ya puedes ver. Antes de enviar nada se tapan DNI, cuentas, teléfonos, correos, domicilios y datos de salud, pero el filtro puede no detectarlo todo: no los escribas. Tus conversaciones no se guardan en Zuuma y nadie de la empresa puede leerlas." }), el("a", { href: "privacidad.html", target: "_blank", rel: "noopener", text: "Información sobre protección de datos" })]));
     const activo = !S0() || S0().zumi;
     if (activo || DEMO) api("Avisos").then(r => { if (con !== ses) return; mia.lastChild.remove(); mia.appendChild(interruptor("Un aviso al día en el móvil", PANEL ? "Con lo atrasado y lo de hoy. Necesita tener los avisos del móvil activados." : "Con lo atrasado y lo de hoy, solo dentro de tu jornada. Necesita tener los avisos del móvil activados.", r.recibir, v => api("Avisos", { recibir: v }))); if (!r.empresa) mia.appendChild(el("p", { class: "zumi-gris", text: "Ahora mismo la empresa tiene apagados estos avisos para todos." })); }).catch(e => { mia.lastChild.textContent = e.message; }); else mia.remove();
     if (gasto) api("Consumo").then(r => { if (con === ses) pintarConsumo(gasto, r); }).catch(e => { gasto.appendChild(el("p", { text: e.message })); });
@@ -154,6 +157,6 @@
     // Gerencia puede encenderlo aunque esté apagado: la entrada está en el menú de su inicial.
     A.ganchos.menuSesion.push(() => A.datos.global() && (DEMO || (S0() && S0().zumi !== undefined)) ? { icono: "chispa", texto: "Zumi: consumo y ajustes", fn: () => { general = true; ses = A.S.sesion; abrirAjustes(); } } : null);
   }
-  function abrirAjustes() { ventana.classList.remove("oculto"); burbuja.classList.add("oculto"); ventana.setAttribute("aria-modal", movil() ? "true" : "false"); opciones(); ventana.focus(); }
+  function abrirAjustes() { hueco(); ventana.classList.remove("oculto"); burbuja.classList.add("oculto"); ventana.setAttribute("aria-modal", movil() ? "true" : "false"); opciones(); ventana.focus(); }
   document.addEventListener("zuuma:sesion", e => { const d = e.detail || {}; entra(d.sesion || "", !!d.sesion && (DEMO || !!d.zumi)); });
 })();
