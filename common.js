@@ -36,6 +36,9 @@
     return json;
   }
 
+  /** Google apaga el servidor cuando nadie lo usa y el primer arranque puede tardar 10 s: se le despierta mientras la persona escribe. No envía ningún dato. */
+  function despertar() { if (C.API_URL) try { fetch(C.API_URL, { cache: "no-store" }).catch(() => {}); } catch (e) {} }
+
   // ---------- Pequeños ayudantes de interfaz ----------
   function $(sel, raiz) { return (raiz || document).querySelector(sel); }
   function $$(sel, raiz) { return Array.from((raiz || document).querySelectorAll(sel)); }
@@ -615,5 +618,5 @@
     return { nodo, valor, texto: () => textoPlan(valor()) };
   }
 
-  window.Portal = { api, excel, avisosSoportados, activarAvisos, desactivarAvisos, avisosActivos, consultaEnlace, esIOS, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, comprobarFormato, almacen, pasoFichar, modoDemo, loginAdmin, alCaducar: null, leerArchivoBase64, descargarBase64, saldoATexto, claveDia, fechaDeClave, diaCorto, SelectorPack, textoPlan, MODULOS_PACK: MODULOS };
+  window.Portal = { api, despertar, excel, avisosSoportados, activarAvisos, desactivarAvisos, avisosActivos, consultaEnlace, esIOS, $, $$, el, esc, toast, ocupado, fechaLarga, fechaCorta, horaCorta, minutosATexto, evidencias, PanelFirma, Formulario, comprobarFormato, almacen, pasoFichar, modoDemo, loginAdmin, alCaducar: null, leerArchivoBase64, descargarBase64, saldoATexto, claveDia, fechaDeClave, diaCorto, SelectorPack, textoPlan, MODULOS_PACK: MODULOS };
 })();

@@ -672,6 +672,6 @@
     $("#btn-olvido").addEventListener("click", e => enviarOlvido(e.currentTarget));
     $("#btn-avisos").addEventListener("click", e => cambiarAvisos(e.currentTarget));
     if (P.modoDemo()) { $("#id-error").textContent = "La web no está conectada al servidor todavía."; $("#id-error").classList.remove("oculto"); return; }
-    const paso = P.pasoFichar.tomar(); if (paso) volver(paso);
+    const paso = P.pasoFichar.tomar(); if (paso) volver(paso); else P.despertar();
   });
 })();

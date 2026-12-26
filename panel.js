@@ -2216,6 +2216,7 @@
     document.addEventListener("visibilitychange", () => { if (document.hidden) guardarFoto(); });
     P.alCaducar = () => { salir(); acceso.error("La sesión ha caducado. Vuelve a entrar."); };
     if (P.modoDemo()) { acceso.error("La web no está conectada al servidor todavía (falta API_URL en config.js)."); return; }
+    if (!P.almacen.get("adminSesion", null)) P.despertar();
     await reanudar();
   });
 
