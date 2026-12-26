@@ -21,7 +21,7 @@ window.CONFIG = {
 
   // Zumi, el asistente, solo se enseña en el entorno de pruebas y en la demostración. Con true, también en el real
   // (además, cada empresa lo enciende o lo apaga en su servidor).
-  ZUMI_REAL: false
+  ZUMI_REAL: true
 };
 
 // Empresa: una misma instalación puede servir a varias empresas. Se indica con ?empresa=codigo
