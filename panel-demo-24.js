@@ -25,14 +25,14 @@
     D.ausencias.push({ id: "A24b", trabajadorId: pB.id, tipoId: "VAC", desde: a1, hasta: a2, dias: 2, estado: "SOLICITADA", nota: "Boda de un familiar", solicitadoPor: pB.email, creado: new RD().toISOString() });
   }
   var letra = function (t, k) { var x = D.diaPersona(t.id, k); if (x.fueraContrato) return "X"; if (x.festivo) return "F"; return x.teoricoMin > 0 ? "L" : "-"; };
-  var claveGrupo = function (t, modo) { return modo === "DEPARTAMENTO" ? (t.departamentoId || "-") : modo === "CENTRO_DEPARTAMENTO" ? (t.centroId || "-") + "|" + (t.departamentoId || "-") : modo === "NINGUNO" ? "todos" : (t.centroId || "-"); };
+  // Quien está en varios departamentos sale en el grupo de cada uno.
+  var clavesGrupo = function (t, modo) { var ds = (t.departamentoIds || [t.departamentoId]).filter(Boolean); if (!ds.length) ds = ["-"]; return modo === "DEPARTAMENTO" ? ds : modo === "CENTRO_DEPARTAMENTO" ? ds.map(function (x) { return (t.centroId || "-") + "|" + x; }) : [modo === "NINGUNO" ? "todos" : (t.centroId || "-")]; };
   var nombreGrupo = function (c, modo) { if (modo === "NINGUNO") return "Toda la plantilla"; if (modo === "DEPARTAMENTO") return D.nombreDep(c) || "Sin departamento"; if (modo === "CENTRO_DEPARTAMENTO") { var p = c.split("|"); return (D.nombreCentro(p[0]) || "Sin centro") + " · " + (D.nombreDep(p[1]) || "Sin departamento"); } return D.nombreCentro(c) || "Sin centro"; };
   A.adminCalendarioEquipo = function (d) {
     var mes = d.mes || HOY.slice(0, 7), desde = mes + "-01", hasta = D.finMes(mes), modo = String(d.agrupar || "CENTRO").toUpperCase(), umbral = 2;
     var dias = []; for (var k = desde; k <= hasta; k = D.sumarK(k, 1)) dias.push(k);
     var lista = D.visibles(d), grupos = {}, orden = [], solapes = [];
-    lista.slice().sort(function (a, b) { return D.nombreDe(a).localeCompare(D.nombreDe(b)); }).forEach(function (t) {
-      var c = claveGrupo(t, modo);
+    lista.slice().sort(function (a, b) { return D.nombreDe(a).localeCompare(D.nombreDe(b)); }).forEach(function (t) { clavesGrupo(t, modo).forEach(function (c) {
       if (!grupos[c]) { grupos[c] = { id: c, nombre: nombreGrupo(c, modo), personas: [], festivos: {} }; orden.push(c); }
       var g = grupos[c];
       var aus = D.ausencias.filter(function (a) { return a.trabajadorId === t.id && (a.estado === "APROBADA" || a.estado === "SOLICITADA") && a.desde <= hasta && a.hasta >= desde; }).map(function (a) {
@@ -40,7 +40,7 @@
         return { id: a.id, trabajadorId: t.id, nombre: D.nombreDe(t), tipoId: a.tipoId, tipo: tp.nombre, color: tp.color || "#6B6466", desde: a.desde < desde ? desde : a.desde, hasta: a.hasta > hasta ? hasta : a.hasta, desdeReal: a.desde, hastaReal: a.hasta, horaDesde: a.horaDesde || "", horaHasta: a.horaHasta || "", dias: a.dias, estado: a.estado, nota: a.nota || "" };
       });
       g.personas.push({ trabajadorId: t.id, nombre: D.nombreDe(t), centroId: t.centroId, departamentoId: t.departamentoId, dias: dias.map(function (k) { var x = D.diaPersona(t.id, k); if (x.festivo) g.festivos[k] = x.festivo; return letra(t, k); }).join(""), ausencias: aus });
-    });
+    }); });
     var salida = orden.sort(function (a, b) { return grupos[a].nombre.localeCompare(grupos[b].nombre); }).map(function (c) {
       var g = grupos[c]; g.plantilla = g.personas.length;
       g.cobertura = dias.map(function (k, i) {
@@ -130,7 +130,7 @@
       });
       var cerrado = !!D.cierres[mes + "|" + t.id], avisos = [];
       if (!cerrado) avisos.push("Mes abierto"); if (!NOM.codigos[t.id]) avisos.push("Sin código de nómina"); if (detalle.some(function (a) { return a.claseDeducida; })) avisos.push("Tipo de ausencia sin clase (se ha deducido)");
-      return { trabajadorId: t.id, codigo: t.codigo || "", codigoNomina: NOM.codigos[t.id] || "", nombre: D.nombreDe(t), dni: t.dni, centroId: t.centroId, centro: D.nombreCentro(t.centroId), departamento: D.nombreDep(t.departamentoId), porcentaje: t.porcentaje, alta: t.fechaAlta >= desde && t.fechaAlta <= hasta ? t.fechaAlta : "", baja: "",
+      return { trabajadorId: t.id, codigo: t.codigo || "", codigoNomina: NOM.codigos[t.id] || "", nombre: D.nombreDe(t), dni: t.dni, centroId: t.centroId, centro: D.nombreCentro(t.centroId), departamento: (t.departamentoIds || [t.departamentoId]).map(D.nombreDep).filter(Boolean).join(", "), porcentaje: t.porcentaje, alta: t.fechaAlta >= desde && t.fechaAlta <= hasta ? t.fechaAlta : "", baja: "",
         dias: { naturales: nat, laborables: lab, trabajados: dt, festivosTrabajados: 0 },
         minutos: {}, horas: { teoricas: h2(x.teo), trabajadas: h2(x.trab), ordinarias: h2(x.ord), exceso: h2(x.exc), festivo: h2(x.fest), libre: h2(x.libre), nocturnas: 0, ausRetribuidas: h2(x.ausR), ausNoRetribuidas: h2(x.ausN), saldo: h2(x.trab + x.ausR - x.teo) },
         ausencias: porClase, detalle: detalle, control: { estadoMes: cerrado ? "CERRADO" : "ABIERTO", conformidad: "Pendiente", correcciones: 0 }, avisos: avisos };

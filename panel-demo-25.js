@@ -26,7 +26,7 @@
     if (!a) return true;
     if (a.excluidas.indexOf(t.id) >= 0) return false;
     if (a.todos || a.personas.indexOf(t.id) >= 0) return true;
-    return a.centros.indexOf(t.centroId) >= 0 || a.departamentos.indexOf(t.departamentoId) >= 0;
+    return a.centros.indexOf(t.centroId) >= 0 || (t.departamentoIds || [t.departamentoId]).some(function (x) { return a.departamentos.indexOf(x) >= 0; });
   };
   var estados = function (t) {
     if (!t.docs) return t.docs;

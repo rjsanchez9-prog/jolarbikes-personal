@@ -20,7 +20,7 @@
     return { hoy: D.HOY, abiertas: l.filter(function (x) { return !x.hecha; }).sort(function (a, b) { return b.tarde - a.tarde; }), hechas: l.filter(function (x) { return x.hecha; }) };
   };
   A.adminCrearTarea = function (d) {
-    var p = d.para, l = mios().filter(function (t) { return p.tipo === "TODOS" || (p.tipo === "CENTRO" ? t.centroId === p.id : p.tipo === "DEPARTAMENTO" ? t.departamentoId === p.id : p.ids.indexOf(t.id) >= 0); }); if (!l.length) throw new Error("No hay ninguna persona activa ahí.");
+    var p = d.para, l = mios().filter(function (t) { return p.tipo === "TODOS" || (p.tipo === "CENTRO" ? t.centroId === p.id : p.tipo === "DEPARTAMENTO" ? (t.departamentoIds || [t.departamentoId]).indexOf(p.id) >= 0 : p.ids.indexOf(t.id) >= 0); }); if (!l.length) throw new Error("No hay ninguna persona activa ahí.");
     T.unshift({ id: d.id, titulo: d.titulo, texto: d.texto, para: p.tipo === "TODOS" ? (corto ? "Todo mi equipo" : "Toda la empresa") : p.tipo === "CENTRO" ? D.nombreCentro(p.id) : p.tipo === "DEPARTAMENTO" ? D.nombreDep(p.id) : l.length > 3 ? l.length + " personas" : l.map(D.nombreDe).join(", "), limite: d.limite, urgente: d.urgente, bastaUna: d.bastaUna && l.length > 1, por: corto ? "Responsable de tienda" : "Administración", creado: new Date().toISOString(), personas: pon(l, 0, 0) });
     return { personas: l.length, moviles: l.length };
   };
