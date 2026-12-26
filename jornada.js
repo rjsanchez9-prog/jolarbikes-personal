@@ -63,19 +63,19 @@
     l.forEach((x, i) => bs.appendChild(P.el("button", { class: "btn grande", type: "button", text: l.length === 1 ? "Leer y firmar" : "Leer y firmar (envío " + (i + 1) + ")", onclick: () => {
       P.pasoFichar.guardar(estado.sesion, estado.email);
       const q = P.consultaEnlace();
-      location.href = "firmar.html" + (q ? q + "&" : "?") + "t=" + encodeURIComponent(x.token) + (/[?&]demo=1(&|$)/.test(location.search) ? "&demo=1" : "");
+      location.href = "firmar.html" + (q ? q + "&" : "?") + "t=" + encodeURIComponent(x.token) + (window.DEMO_Q ? "&" + window.DEMO_Q : "");
     } })));
   }
 
   /** Cómo se abren la tienda y el alquiler desde aquí: en un equipo autorizado, siempre; en el móvil de cada uno, mientras trabaja. */
   function puertaTienda(movil, pagina) {
-    const demo = /[?&]demo=1(&|$)/.test(location.search), adm = (P.almacen.get("adminSesion", null) || {}).hasta > Date.now(), propio = !!movil && !adm && !P.almacen.get("tiendaDispositivo", ""), q = demo ? "?demo=1" : P.consultaEnlace();
+    const demo = !!window.DEMO_Q, adm = (P.almacen.get("adminSesion", null) || {}).hasta > Date.now(), propio = !!movil && !adm && !P.almacen.get("tiendaDispositivo", ""), q = demo ? "?" + window.DEMO_Q : P.consultaEnlace();
     return { demo, adm, propio, abre: !propio || movil.abierta, url: pagina + q + (propio && !demo ? (q ? "&" : "?") + "turno=1" : "") };
   }
   // Las tareas de alquiler de esta persona. Sin nombres de clientes: esta pantalla puede quedarse abierta en su móvil.
   async function pintarAlquiler(entra, movil) {
     $("#alq-caja").classList.toggle("oculto", !entra); if (!entra) return;
-    const p = puertaTienda(movil, "alquiler.html"), url = p.url + (p.demo ? "&como=equipo" : ""), t = $("#alq-texto"), ul = $("#alq-lista"), b = $("#btn-alquiler"), pasa = () => { if (p.propio) P.pasoFichar.guardar(estado.sesion, estado.email); };
+    const p = puertaTienda(movil, "alquiler.html"), url = p.url + (p.demo && !window.BPDemo ? "&como=equipo" : ""), t = $("#alq-texto"), ul = $("#alq-lista"), b = $("#btn-alquiler"), pasa = () => { if (p.propio) P.pasoFichar.guardar(estado.sesion, estado.email); };
     b.href = url; b.onclick = pasa; b.classList.toggle("oculto", !p.abre); const pie = p.abre ? "" : " " + movil.motivo.replace(/a la tienda/g, "al alquiler"); if (!ul.children.length) t.textContent = "Mirando tus tareas." + pie;
     try {
       const d = await P.api("miAlquiler", { sesion: estado.sesion }), man = d.tareas.filter(x => x.t === "MANANA").length, ya = d.total - man, corto = k => P.fechaDeClave(k).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
@@ -83,7 +83,7 @@
       t.textContent = (ya ? "Tienes " + ya + (ya === 1 ? " tarea" : " tareas") + " de alquiler." : "No tienes nada pendiente hoy.") + pie; ul.innerHTML = "";
       d.tareas.forEach(x => {
         const cu = x.t === "MANANA" || x.t === "CERRAR" ? "" : x.tarde ? (x.t === "SALE" ? "Era el " + corto(x.d) : "Tenía que volver el " + corto(x.h)) : "Hoy", dentro = [P.el("strong", { text: (QUE[x.t] || "") + ": " + x.bici })];
-        const mas = [cu, x.falta.length ? "Falta: " + x.falta.map(k => PASO[k] || k).join(", ") : x.t === "VUELVE" ? "" : "Todo listo"].filter(Boolean).join(". "); if (mas) dentro.push(P.el("small", { class: x.tarde ? "tarde" : "", text: mas }));
+        const mas = [cu, x.sitio ? "En " + x.sitio : "", x.falta.length ? "Falta: " + x.falta.map(k => PASO[k] || k).join(", ") : x.t === "VUELVE" ? "" : "Todo listo"].filter(Boolean).join(". "); if (mas) dentro.push(P.el("small", { class: x.tarde ? "tarde" : "", text: mas }));
         ul.appendChild(P.el("li", {}, [p.abre ? P.el("a", { href: url + "#r/" + x.id, onclick: pasa }, dentro) : P.el("div", {}, dentro)]));
       });
       if (d.total > d.tareas.length) ul.appendChild(P.el("li", { text: "Y " + (d.total - d.tareas.length) + " más." }));
@@ -202,7 +202,8 @@
     if (r.olvido !== undefined) estado.olvido = r.olvido;
     pintarOlvido();
     if (r.conTareas !== undefined) pintarTareas(!!r.conTareas && tiene("FICHAJE"));
-    if (r.tienda !== undefined) { pintarTienda(!!r.tienda, r.tiendaMovil); pintarAlquiler(!!r.alquiler, r.tiendaMovil); }
+    if (r.tienda !== undefined) { pintarTienda(!!r.tienda, r.tiendaMovil); pintarAlquiler(!!r.alquiler, r.tiendaMovil); estado.verAlquiler = () => pintarAlquiler(!!r.alquiler, r.tiendaMovil); }
+    if (!estado.oyeAlquiler) { estado.oyeAlquiler = 1; document.addEventListener("zuuma:alquiler", () => { if (estado.sesion && estado.verAlquiler) estado.verAlquiler(); }); }
     pintarExtras();
     document.querySelectorAll("[data-ir]").forEach(b => { const c = document.getElementById(b.dataset.ir); b.classList.toggle("oculto", c.classList.contains("oculto") || c.classList.contains("sin-modulo")); });
     $("#f-nombre").textContent = r.nombre;

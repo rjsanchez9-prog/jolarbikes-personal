@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const P = window.Portal, A = window.PanelAdmin; if (!P || !A) return;
-  const el = P.el, U = A.ui, D = A.datos, F = A.fechas, S = A.S, DEMO = /[?&]demo=/.test(location.search);
+  const el = P.el, U = A.ui, D = A.datos, F = A.fechas, S = A.S, DEMO = (/[?&]demo=([a-z0-9]+)/.exec(location.search) || [])[1] || "";
   const MEDIOS = { EFECTIVO: "Efectivo", TARJETA: "Tarjeta", BIZUM: "Bizum", TRANSFERENCIA: "Transferencia", FINANCIADO: "Financiado", OTRO: "Sin indicar" };
   const eur = c => (Number(c || 0) / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR", useGrouping: "always" });
   const plural = (n, uno, varios) => n + " " + (n === 1 ? uno : varios);
@@ -14,7 +14,7 @@
 
   /** Abre el gestor en otra pestaña, ya identificado con esta sesión. */
   function url(ruta) {
-    const q = DEMO ? "?demo=1" : (P.consultaEnlace() ? P.consultaEnlace() + "&" : "?") + "panel=1";
+    const q = DEMO ? "?demo=" + DEMO : (P.consultaEnlace() ? P.consultaEnlace() + "&" : "?") + "panel=1";
     return "tienda.html" + q + "#" + (ruta || "hoy");
   }
   const abrir = ruta => window.open(url(ruta), "_blank");

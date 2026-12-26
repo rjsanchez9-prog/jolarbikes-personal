@@ -2,8 +2,8 @@
    Sirve para que la misma web se presente con la marca de cada empresa cliente.
    - "zuuma" (el producto) es la marca por defecto: no cambia nada de styles.css ni de panel.css.
    - La marca se elige con ?marca=codigo (se recuerda en este navegador, como ?empresa=) y se quita
-     con ?marca=principal. En la demostración, ?demo=bikephy aplica la marca solo para esa carga,
-     sin recordarla, para que el panel real no cambie de aspecto después de ver una demo.
+     con ?marca=principal. Las demostraciones van siempre con la marca Zuuma, que es lo que se vende;
+     en ?demo=bikephy el logotipo de Bike Philosophy sale al lado, pequeño, como cliente.
    Se carga en <head>, antes de pintar la página, para que no se vea ni un instante el color de otra marca. */
 (function () {
   "use strict";
@@ -61,7 +61,10 @@
         ".quien .avatar, .avatar-peq.c0 { background: #4F8A18; }",
         ".linea-tiempo .lt-teo { background: #DDEFCF; }",
         ".check input { accent-color: #4F8A18; }",
-        ".progreso span.actual { background: #67AF23; }"
+        ".progreso span.actual { background: #67AF23; }",
+        // Gestor de la tienda y alquiler: el logotipo es cuadrado y negro, así que va sobre blanco.
+        ".barra .logo img.marca-logo { width: 42px; height: 42px; padding: 3px; background: #fff; border-radius: 8px; object-fit: contain; }",
+        ".tabs a[aria-current] { border-color: #67AF23 !important; } .barra-r.RESERVADA, .mes .RESERVADA, .tienda .b:not(.s):not(.t), .filtros-f button[aria-pressed=true] { font-weight: 800; } .barra-r.RESERVADA, .mes .RESERVADA { color: #070201 !important; }"
       ].join("\n")
     }
   };
@@ -75,7 +78,7 @@
     else if (pedida && MARCAS[pedida]) localStorage.setItem("marca", pedida);
     guardada = localStorage.getItem("marca") || "";
   } catch (e) {}
-  var id = pedida && MARCAS[pedida] ? pedida : demo && MARCAS[demo] ? demo : demo === "1" ? "zuuma" : MARCAS[guardada] ? guardada : "zuuma";
+  var id = pedida && MARCAS[pedida] ? pedida : demo ? "zuuma" : MARCAS[guardada] ? guardada : "zuuma";
   var M = MARCAS[id];
   window.MARCA = M;
 
@@ -164,6 +167,10 @@
   function aplicarDom() {
     if (window.CONFIG && id !== "zuuma") window.CONFIG.NOMBRE_COMERCIAL = M.nombre;
     if (M.logo) document.querySelectorAll("img[src*='assets/logo-']").forEach(function (img) { img.src = M.logoOscuro && img.src.indexOf("logo-oscuro") > 0 ? M.logoOscuro : M.logo; img.alt = M.nombre; img.classList.add("marca-logo"); });
+    if (demo === "bikephy") {
+      var sc = document.createElement("style"); sc.textContent = ".logo-cliente { width: 34px !important; height: 34px !important; padding: 3px; background: #fff; border-radius: 8px; object-fit: contain; margin-left: 12px; vertical-align: middle; flex: none; display: inline-block !important; } a:has(> .logo-cliente) { display: inline-flex; align-items: center; } .lateral .logo { display: flex !important; align-items: center; } .lateral .logo .logo-cliente { flex: 0 0 34px; } @media (max-width: 980px) { .lateral .logo .logo-cliente { display: none !important; } } .acceso-caja .logo-cliente { border: 1px solid #E6E3F0; }"; document.head.appendChild(sc);
+      document.querySelectorAll("header a > img[src*='assets/logo-'], .lateral a > img[src*='assets/logo-'], .acceso-caja > img[src*='assets/logo-']").forEach(function (img) { var c = document.createElement("img"); c.className = "logo-cliente"; c.src = "assets/marcas/bikephy/logo.png"; c.alt = "Bike Philosophy"; img.insertAdjacentElement("afterend", c); });
+    }
     document.querySelectorAll(".marca-nombre").forEach(function (e) { e.textContent = M.nombre; });
     if (window.PANEL_DEMO) {
       var h1 = document.querySelector(".acceso-caja h1");

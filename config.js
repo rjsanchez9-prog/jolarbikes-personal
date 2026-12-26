@@ -17,7 +17,7 @@ window.CONFIG = {
   API_URL_PRUEBAS: "https://script.google.com/macros/s/AKfycbyF2rN-DXuZdQTYi_0ITGe57nQmAWoyCKo66YPlmtkP_F3rKQsR8aNNrn42UyWLG892hg/exec",
 
   // Versión de la web (se muestra en el pie y en las evidencias).
-  VERSION: "2.19.1"
+  VERSION: "2.21.0"
 };
 
 // Empresa: una misma instalación puede servir a varias empresas. Se indica con ?empresa=codigo
@@ -42,7 +42,7 @@ window.CONFIG = {
     else if (pedido === "real") localStorage.removeItem("entorno");
     pruebas = localStorage.getItem("entorno") === "pruebas";
   } catch (e) { pruebas = pedido === "pruebas"; }
-  if (!pruebas || !C.API_URL_PRUEBAS) return;
+  if (!pruebas || !C.API_URL_PRUEBAS || /[?&]demo=bikephy/.test(location.search)) return;
   C.API_URL = C.API_URL_PRUEBAS;
   C.ENTORNO = "PRUEBAS";
   function aviso() {

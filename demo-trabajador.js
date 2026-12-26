@@ -1,11 +1,14 @@
 /* Demostración de la parte del trabajador (fichar y firmar) con datos inventados.
-   Solo actúa con ?demo=1: sin eso, este archivo no hace nada. Se carga después de config.js y antes de common.js.
+   Solo actúa con ?demo=1 o ?demo=bikephy: sin eso, este archivo no hace nada. Se carga después de config.js y antes de common.js.
    Sustituye al servidor (nada sale del navegador), no guarda nada en el dispositivo y no pide la ubicación.
    Al recargar la página, todo vuelve a empezar. */
 (function () {
   "use strict";
   const Q = new URLSearchParams(location.search);
-  if (Q.get("demo") !== "1") return;
+  const DM = Q.get("demo"), BP = DM === "bikephy" ? window.BPDemo : null;
+  if (DM !== "1" && !BP) return;
+  const YO = BP ? BP.persona() || BP.PERSONAS.laura : { nombre: "Laura", completo: "Laura Martín Ruiz", mail: "laura@ejemplo.es" }, EMPRESA = BP ? "BIKE PHILOSOPHY (DEMOSTRACIÓN)" : "EMPRESA DE EJEMPLO S.L.";
+  window.DEMO_Q = BP ? "demo=bikephy&como=" + YO.id : "demo=1";
   // Tras firmar en la demostración, la página de fichar ya no enseña documentos pendientes.
   let firmado = false; try { firmado = sessionStorage.getItem("zuuma_demo_firmado") === "1"; sessionStorage.removeItem("zuuma_demo_firmado"); } catch (e) {}
   const ES_FIRMAR = /firmar(\.html)?$/.test(location.pathname);
@@ -28,7 +31,7 @@
   const naturales = (a, b) => Math.round((deClave(b) - deClave(a)) / 86400000) + 1;
   const corta = k => k.slice(8, 10) + "/" + k.slice(5, 7) + "/" + k.slice(0, 4);
 
-  const HORARIO = "09:30-13:30, 17:00-20:00", TEORICO = 420;
+  const HORARIO = BP ? "09:30-14:00, 16:30-19:30" : "09:30-13:30, 17:00-20:00", TEORICO = BP ? 450 : 420;
   const FESTIVOS = { "01-01": "Año Nuevo", "01-06": "Epifanía del Señor", "02-28": "Día de Andalucía", "05-01": "Fiesta del Trabajo", "08-15": "Asunción de la Virgen", "10-12": "Fiesta Nacional", "11-01": "Todos los Santos", "12-06": "Día de la Constitución", "12-08": "Inmaculada Concepción", "12-25": "Navidad" };
   // Hoy siempre es día de trabajo en la demostración, para que se pueda enseñar cualquier día.
   const festivo = k => k === HOY ? "" : FESTIVOS[k.slice(5)] || "";
@@ -54,7 +57,7 @@
   const solicitudes = [{ id: "S1", dia: diaResuelto, texto: "Cambiar la entrada de las 09:52 a las 09:31. «El móvil no tenía cobertura.»", estado: "RESUELTA", respuesta: "Corregido. Gracias." }];
   const proximoLab = k => { while (!laborable(k)) k = sumar(k, 1); return k; };
   const turnoA = proximoLab(sumar(HOY, 8)), turnoB = proximoLab(sumar(turnoA, 1));
-  const intercambios = [{ id: "I1", companeroId: "T1", solicitante: "Marta Sánchez", companero: "Laura Martín", diaSolicitante: turnoA, diaCompanero: turnoB, estado: "PROPUESTO" }];
+  const intercambios = [{ id: "I1", companeroId: "T1", solicitante: "Marta Sánchez", companero: YO.nombre, diaSolicitante: turnoA, diaCompanero: turnoB, estado: "PROPUESTO" }];
 
   const tipoDe = a => TIPOS_AUS.find(t => t.id === a.tipoId);
   const vista = a => Object.assign({}, a, { tipo: tipoDe(a).nombre, color: tipoDe(a).color, dias: a.horaDesde ? 0 : naturales(a.desde, a.hasta) });
@@ -64,7 +67,7 @@
     if (k === HOY) return hoyReg.map((r, i) => ({ id: "H" + i, tipo: r.tipo, hora: hhmm(r.hora) }));
     if (k > HOY || !laborable(k) || aprobadaEn(k)) return [];
     const i = Number(k.slice(8)) % 5;
-    const m = [["ENTRADA", ["09:28", "09:31", "09:25", "09:33", "09:29"][i]], ["PAUSA", "13:30"], ["REANUDAR", "17:00"], ["SALIDA", ["20:02", "20:00", "20:05", "19:58", "20:01"][i]]];
+    const m = [["ENTRADA", ["09:28", "09:31", "09:25", "09:33", "09:29"][i]], ["PAUSA", BP ? "14:00" : "13:30"], ["REANUDAR", BP ? "16:30" : "17:00"], ["SALIDA", (BP ? ["19:32", "19:30", "19:35", "19:28", "19:31"] : ["20:02", "20:00", "20:05", "19:58", "20:01"])[i]]];
     return (k === olvido ? m.slice(0, 3) : m).map((x, j) => ({ id: k + "-" + j, tipo: x[0], hora: x[1] }));
   }
   function trabajado(marcas) {
@@ -90,7 +93,7 @@
   function jornada(d) {
     const prox = []; for (let i = 0; i < 7; i++) { const x = dia(sumar(HOY, i)); prox.push({ dia: x.fecha, texto: x.tramosTeoricos, festivo: x.festivo, ausencia: x.ausencia }); }
     const a = aprobadaEn(HOY), ant = mes(mesAnterior);
-    return { sesion: "demo", nombre: "Laura Martín Ruiz", tienda: true, alquiler: true, conTareas: true, tiendaMovil: turno(), olvido: olvido && !indicado ? { fecha: olvido, enPausa: false, marcas: marcasDe(olvido), propuesta: { pausaDesde: "", pausaHasta: "", salida: "20:00" }, rechazo: "" } : null, porFirmar: firmado ? [] : [{ token: "demo", titulos: DOCS.map(x => x.titulo) }], hoy: hoyReg.slice(), mes: mes(d.mes || HOY.slice(0, 7)),
+    return { sesion: "demo", nombre: YO.completo, tienda: true, alquiler: true, conTareas: true, tiendaMovil: turno(), olvido: olvido && !indicado ? { fecha: olvido, enPausa: false, marcas: marcasDe(olvido), propuesta: { pausaDesde: "", pausaHasta: "", salida: BP ? "19:30" : "20:00" }, rechazo: "" } : null, porFirmar: firmado ? [] : [{ token: "demo", titulos: DOCS.map(x => x.titulo) }], hoy: hoyReg.slice(), mes: mes(d.mes || HOY.slice(0, 7)),
       extras: { horarioHoy: a ? { ausencia: tipoDe(a).nombre } : { texto: HORARIO }, proximos: prox, verSaldo: true, saldoAcumuladoMin: saldoAnual(), saldoPeriodo: "ANUAL", geolocalizacion: "OPCIONAL", intercambios: true, cerrado: false, avisosMovil: false,
         conformidad: { mes: mesAnterior, estado: conforme, trabajadoMin: ant.totalMin, teoricoMin: ant.calendario.reduce((s, x) => s + x.teoricoMin, 0), cubiertoMin: ant.calendario.reduce((s, x) => s + x.cubiertoMin, 0), saldoMin: ant.saldoMin } } };
   }
@@ -106,7 +109,7 @@
   function validarDia(k) { if (!k || k > HOY) throw new Error("Elige un día que ya haya pasado."); }
 
   // ---------- Documentos para firmar ----------
-  const QUIEN = "<p><strong>Empresa:</strong> EMPRESA DE EJEMPLO S.L. &nbsp; <strong>Persona trabajadora:</strong> Laura Martín Ruiz</p>";
+  const QUIEN = "<p><strong>Empresa:</strong> " + EMPRESA + " &nbsp; <strong>Persona trabajadora:</strong> " + YO.completo + "</p>";
   const DOCS = [
     { id: "REGISTRO_JORNADA", titulo: "Registro de la jornada de trabajo: información y normas de uso", version: "1.0", intro: "Cómo se registra tu jornada y para qué se usa.", campos: [], textoAceptacion: "He recibido la información y firmo este documento.",
       html: QUIEN + "<p>La empresa registra cada día la hora de inicio y de fin de la jornada, y las pausas.</p><p>Cada persona ficha desde su móvil con su email y su PIN, que es personal. Si olvidas un fichaje, puedes pedir la corrección desde la misma página.</p><p>Puedes consultar tu registro siempre que quieras.</p>" },
@@ -123,7 +126,7 @@
     miJornada: d => jornada(d),
     misTareas: () => ({ hoy: HOY, tareas: TAREAS.slice().sort((a, b) => !!a.hecho - !!b.hecho).map(x => Object.assign({}, x)) }),
     marcarTarea: d => { const x = TAREAS.find(y => y.id === d.id); x.hecho = d.hecho ? new Date().toISOString() : ""; x.nota = d.nota || ""; return A.misTareas(); },
-    miAlquiler: () => ({ hoy: HOY, total: 5, tareas: [
+    miAlquiler: () => BP ? (l => ({ hoy: HOY, total: l.length, tareas: l.slice(0, 8) }))(window.AlquilerReglas.tareas(BP.leer().st, YO.nombre, HOY)) : ({ hoy: HOY, total: 5, tareas: [
       { id: "dr-14", t: "VUELVE", bici: "Strike 40, talla L, n.º 4", d: sumar(HOY, -4), h: sumar(HOY, -1), tarde: true, falta: ["fotosVuelta"] },
       { id: "dr-11", t: "SALE", bici: "Addict 50, talla M, n.º 2", d: HOY, h: sumar(HOY, 6), falta: ["firma", "fianza", "cobro", "fotos"] },
       { id: "dr-15", t: "SALE", bici: "Scale 60, talla M, n.º 2", d: HOY, h: sumar(HOY, 1), falta: ["firma", "fianza", "cobro", "fotos"] },
@@ -149,7 +152,7 @@
     anularMiAusencia: d => { ausencias = ausencias.map(a => a.id === d.id ? Object.assign({}, a, { estado: "ANULADA" }) : a); return {}; },
     miCalendario: () => ({ companeros: { [proximoLab(sumar(HOY, 5))]: ["Marta"] }, solicitadas: ausencias.filter(a => a.estado === "SOLICITADA").map(vista) }),
     misIntercambios: () => ({ activos: true, yo: "T1", companeros: [{ id: "T3", nombre: "Marta Sánchez" }, { id: "T2", nombre: "Carlos Gómez" }], lista: intercambios.slice() }),
-    proponerIntercambio: d => { intercambios.unshift({ id: "I" + (++n), companeroId: d.companeroId, companero: d.companeroId === "T3" ? "Marta Sánchez" : "Carlos Gómez", solicitante: "Laura Martín", diaSolicitante: d.diaSolicitante, diaCompanero: d.diaCompanero, estado: "PROPUESTO" }); return {}; },
+    proponerIntercambio: d => { intercambios.unshift({ id: "I" + (++n), companeroId: d.companeroId, companero: d.companeroId === "T3" ? "Marta Sánchez" : "Carlos Gómez", solicitante: YO.nombre, diaSolicitante: d.diaSolicitante, diaCompanero: d.diaCompanero, estado: "PROPUESTO" }); return {}; },
     responderIntercambio: d => { const x = intercambios.find(i => i.id === d.id); if (x) x.estado = d.acepta ? "ACEPTADO" : "RECHAZADO_COMPANERO"; return {}; },
     misCorrecciones: () => ({ solicitudes: solicitudes.slice() }),
     solicitarCorreccion: d => { validarDia(d.fecha); solicitudes.unshift({ id: "S" + (++n), dia: d.fecha, texto: d.texto, estado: "PENDIENTE" }); return {}; },
@@ -170,16 +173,16 @@
       return { resumen: resumen, antes: { trabajadoMin: trabajado(antes) }, despues: { trabajadoMin: trabajado(des), marcas: des } };
     },
     firmarConformidad: d => { conforme = d.conforme ? "CONFORME" : "NO_CONFORME"; return { conformidad: { estado: conforme } }; },
-    tokenInfo: () => ({ nombre: "Laura", pendientes: DOCS.map(x => ({ titulo: x.titulo })), emailOculto: "la***@ejemplo.es", caduca: iso(sumar(HOY, 7), "23:59"), pinPendiente: true }),
+    tokenInfo: () => ({ nombre: YO.nombre, pendientes: DOCS.map(x => ({ titulo: x.titulo })), emailOculto: YO.mail.slice(0, 2) + "***@ejemplo.es", caduca: iso(sumar(HOY, 7), "23:59"), pinPendiente: true }),
     pedirCodigo: () => { setTimeout(() => { const c = document.getElementById("codigo"); if (c) c.value = "246810"; }, 50); return {}; },
-    verificarCodigo: () => ({ sesion: "demo", trabajador: { nombre: "Laura", apellidos: "Martín Ruiz", dni: "12345678Z", email: "laura@ejemplo.es" }, pinPendiente: true, documentos: DOCS }),
+    verificarCodigo: () => ({ sesion: "demo", trabajador: { nombre: YO.nombre, apellidos: YO.completo.slice(YO.nombre.length + 1), dni: "12345678Z", email: YO.mail }, pinPendiente: true, documentos: DOCS }),
     firmar: () => ({ sesionFichar: "demo", hash: Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join("") }),
     fijarPin: () => { try { sessionStorage.setItem("zuuma_demo_firmado", "1"); } catch (e) {} return { sesionFichar: "demo" }; }
   };
 
   // Se registra antes que jornada.js y firmar.js: cuando ellos arrancan, el portal ya usa la simulación.
   document.addEventListener("DOMContentLoaded", () => {
-    const P = window.Portal, memoria = { email: "laura@ejemplo.es" };
+    const P = window.Portal, memoria = { email: YO.mail };
     P.api = async (accion, d) => {
       await new Promise(r => setTimeout(r, 250));
       if (!A[accion]) throw new Error("Esto no está disponible en la demostración.");
@@ -189,9 +192,10 @@
     P.almacen.set = (k, v) => { memoria[k] = v; };
     P.almacen.del = k => { delete memoria[k]; };
 
+    if (BP) BP.alCambiar(n => { document.dispatchEvent(new Event("zuuma:alquiler")); const st = BP.leer().st, r = n && st.reservas[n]; if (r && window.AlquilerReglas.esDe(st, r, YO.nombre)) P.toast("Reserva nueva: " + window.AlquilerReglas.nombreBici(st, st.bicis[r.bici]), 7000); });
     // Franja superior: qué es esto y paso de una parte a otra.
     const enlace = (href, texto, actual) => P.el("a", { href: href, text: texto, style: "color:#fff;padding:6px 10px;border-radius:8px;" + (actual ? "background:#5B3DF5;text-decoration:none;font-weight:700" : "text-decoration:underline"), "aria-current": actual ? "page" : null });
-    document.body.insertBefore(P.el("nav", { "aria-label": "Demostración", style: "background:#1B1530;color:#fff;font-size:14px;line-height:1.5;padding:8px 12px;text-align:center" }, [
+    if (!BP) document.body.insertBefore(P.el("nav", { "aria-label": "Demostración", style: "background:#1B1530;color:#fff;font-size:14px;line-height:1.5;padding:8px 12px;text-align:center" }, [
       P.el("div", { text: "Demostración con datos inventados" }),
       P.el("div", { style: "display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin-top:4px" }, [enlace("firmar.html?demo=1", "Firmar", ES_FIRMAR), enlace("jornada.html?demo=1", "Fichar", !ES_FIRMAR), enlace("tienda.html?demo=1", "Tienda", false), enlace("panel.html?demo=1", "Administración", false)])
     ]), document.body.firstChild);
@@ -207,7 +211,7 @@
       document.getElementById("btn-salir").addEventListener("click", () => setTimeout(() => { pin.value = "2580"; }, 0));
     }
     // Los enlaces no salen de la demostración.
-    document.querySelectorAll('a[href^="index.html"], a[href^="jornada.html"]').forEach(a => { a.href = "jornada.html?demo=1"; });
+    document.querySelectorAll('a[href^="index.html"], a[href^="jornada.html"]').forEach(a => { a.href = "jornada.html?" + window.DEMO_Q; });
     document.querySelectorAll("footer.pie").forEach(f => f.remove());
   });
 })();

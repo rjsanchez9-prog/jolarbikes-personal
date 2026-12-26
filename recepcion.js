@@ -2,7 +2,7 @@
    la bici, si acepta el presupuesto o si quiere que se haga lo que ha salido al repararla. Cuando no hay nada que contestar, cómo va. */
 (function () {
   "use strict";
-  const P = window.Portal, esc = P.esc, $ = s => document.querySelector(s), DEMO = /[?&]demo=1/.test(location.search);
+  const P = window.Portal, esc = P.esc, $ = s => document.querySelector(s), DEMO = /[?&]demo=(1|bikephy)/.test(location.search), CASA = window.BPDemo ? "Bike Philosophy" : "Bicis El Molino";
   const r = ((location.hash.match(/r=([A-Za-z0-9_-]+\.\d+\.[a-f0-9]{32})/) || [])[1]) || "";
   const eur = c => { const [e, d] = (Math.abs(c) / 100).toFixed(2).split("."); return e.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (d === "00" ? "" : "," + d) + " €"; };
   const dia = k => new Date(k + "T12:00:00").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
@@ -16,7 +16,7 @@
     : c === "presu" ? null : { e: "ENTRADA", t: "Tu bici está en la tienda", en: 0, desde: hace(1), dia: "", hora: "", hechos: [], act: [{ f: hace(1), t: "La bici llega a la tienda" }] };
   const ejemplo = () => {
     const e = new Date(Date.now() + 2 * 864e5), z = n => String(n).padStart(2, "0"), k = x => x.getFullYear() + "-" + z(x.getMonth() + 1) + "-" + z(x.getDate()); while (e.getDay() % 6 === 0) e.setDate(e.getDate() + 1);
-    return { tienda: "Bicis El Molino", telefono: "600 000 000", responsable: "Bicis El Molino", emailDatos: "", huella: "demo", confirmado: "", avisado: "", pide: caso === "extra" ? "EXTRA" : caso === "presu" ? "PRESU" : "RECEP", estado: comoVa(caso), taller: true, dentro: true, aceptado: caso === "estado" || caso === "lista" ? hace(50) : "", aceptadoCent: 9700, duda: "", caducado: false, vale: k(new Date(Date.now() + 30 * 864e5)),
+    return { tienda: CASA, telefono: "600 000 000", responsable: CASA, emailDatos: "", huella: "demo", confirmado: "", avisado: "", pide: caso === "extra" ? "EXTRA" : caso === "presu" ? "PRESU" : "RECEP", estado: comoVa(caso), taller: true, dentro: true, aceptado: caso === "estado" || caso === "lista" ? hace(50) : "", aceptadoCent: 9700, duda: "", caducado: false, vale: k(new Date(Date.now() + 30 * 864e5)),
       nota: caso === "extra" ? "Al desmontar la rueda hemos visto el cassette muy gastado. Con la cadena nueva saltaría." : "", extras: caso === "extra" ? [{ k: "a", n: "Cambiar el cassette", p: 1500, c: 1, falta: 1 }, { k: "b", n: "Cassette Shimano 11-34", p: 4200, c: 1, z: 1, falta: 1 }, { k: "c", n: "Cubierta trasera", p: 3200, c: 1, z: 1, falta: 1 }] : [],
       datos: { texto: "Revisión general y cambio de cadena", bici: "Scott Aspect 950 negra", serie: "", trabajos: [{ n: "Revisión general", p: 6000, c: 1 }, { n: "Cambiar la cadena", p: 1200, c: 1 }, { n: "Cadena KMC 10 velocidades", p: 2500, c: 1, z: 1 }], importe: 9700, maximo: 12000, entrega: k(e), entregaHora: "18:00", deja: "Luces, Candado", llega: "Arañazo en la vaina derecha" } };
   };

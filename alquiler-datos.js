@@ -2,7 +2,7 @@
    si el servidor los rechaza (por ejemplo, alguien ha reservado esa bici en la web un segundo antes), se deshacen y se dice. */
 (function () {
   "use strict";
-  const R = window.AlquilerReglas, P = window.Portal, DEMO = /[?&]demo=/.test(location.search);
+  const R = window.AlquilerReglas, P = window.Portal, DEMO = (/[?&]demo=([a-z0-9]+)/.exec(location.search) || [])[1] || "", BP = DEMO && window.BPDemo;
   const CADUCA = 14 * 864e5, BD = "alquiler" + (window.CONFIG.ENTORNO === "PRUEBAS" ? "-pruebas" : "") + (window.CONFIG.EMPRESA ? "-" + window.CONFIG.EMPRESA : "");
   let base = R.vacio(), vista = R.vacio(), rev = 0, sesion = "", info = {}, movil = false, hoy = R.dia(new Date()), avisar = () => {}, cola = [], enviando = null, fallo = "", ultima = 0, minis = {}, n = 0;
   const copia = x => JSON.parse(JSON.stringify(x));
@@ -42,9 +42,10 @@
   }
   /** Prueba el cambio aquí con las mismas reglas y lo manda. Devuelve el error, si lo hay, sin esperar al servidor. */
   function hacer(o) {
+    if (BP) { vista = base = BP.leer().st; }
     o = Object.assign({ opId: id("o") }, o); const p = info.persona || "", prueba = copia(vista), c = Object.assign(copia(o), { por: p, hoy }), r = R.aplicar(prueba, c);
     if (r.error) return r;
-    if (DEMO) { vista = base = prueba; if (r.fichaLista) r.fichaLista = ""; avisar(r.aviso || ""); return Object.assign(r, { fin: Promise.resolve({ ok: true }) }); }
+    if (DEMO) { vista = base = prueba; if (BP) BP.guardar(prueba, minis, r.nueva); if (r.fichaLista) r.fichaLista = ""; avisar(r.aviso || ""); return Object.assign(r, { fin: Promise.resolve({ ok: true }) }); }
     o.por = p; const fin = new Promise(ok => { Object.defineProperty(o, "_fin", { value: ok, enumerable: false }); });
     cola.push(o); vista = prueba; enviar(); return Object.assign(r, { fin });
   }
@@ -77,6 +78,10 @@
   async function salir() { const s = sesion; sesion = ""; base = R.vacio(); vista = R.vacio(); rev = 0; info = {}; minis = {}; await vaciar(); if (s) P.api("tiendaSalir", { sesion: s }).catch(() => {}); }
   async function iniciar(cb) {
     avisar = cb;
+    if (BP) {
+      const q = BP.persona(), lee = () => { const x = BP.leer(); base = vista = x.st; Object.assign(minis, x.minis); }; lee(); info = Object.assign({ equipo: BP.equipo, tienda: "Bike Philosophy", whats: true, importa: false }, q ? { persona: q.nombre, admin: false } : { persona: "Gerencia", admin: true }); sesion = "demo";
+      BP.alCambiar(n => { lee(); const r = n && vista.reservas[n]; avisar(r && r.por !== info.persona && (!q || R.esDe(vista, r, q.nombre)) ? "Reserva nueva: " + R.nombreBici(vista, vista.bicis[r.bici]) + ", " + R.nombreSitio(vista, r.sitio) : ""); }); return;
+    }
     if (DEMO) { base = window.AlquilerDemo(R); vista = base; info = { persona: "Marta", equipo: ["Marta", "Curro", "Inés"], tienda: "Bicis El Molino", admin: true, whats: true, importa: false }; if (/[?&]como=equipo/.test(location.search)) Object.assign(info, { persona: "Inés", admin: false, whats: false }); sesion = "demo"; return; }
     const m = await disco("readonly", s => s.get("todo"));
     if (m && Date.now() - m.uso < CADUCA) { base = m.base; rev = m.rev; sesion = m.sesion; info = m.info || {}; rehacer(); } else if (m) vaciar();
@@ -90,7 +95,7 @@
     DEMO, id, iniciar, hacer, entrar, conPase, salir, foto, firma, verMinis, verFoto, refrescar: enviar, mini: k => minis[k],
     get st() { return vista; }, get hoy() { return hoy; }, get dentro() { return !!sesion; }, get info() { return info; }, get fallo() { return fallo; }, get pendientes() { return cola.length; }, get movil() { return movil; }, get cargado() { return DEMO || !!rev || !!ultima; },
     enviandose: k => cola.some(o => o.reserva === k || o.id === k),
-    enlace: (reserva, para) => DEMO ? Promise.resolve({ url: location.origin + location.pathname.replace("alquiler.html", "alquiler-cliente.html") + "?demo=1" }) : P.api("alquilerEnlace", { sesion, reserva, para }),
+    enlace: (reserva, para) => DEMO ? Promise.resolve({ url: location.origin + location.pathname.replace("alquiler.html", "alquiler-cliente.html") + "?demo=" + DEMO + (BP ? "&res=" + encodeURIComponent(reserva) : "") }) : P.api("alquilerEnlace", { sesion, reserva, para }),
     importar: url => P.api("alquilerImportar", { sesion, url })
   };
 })();

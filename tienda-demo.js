@@ -1,6 +1,10 @@
 /* Datos inventados para ?demo=1. Ninguna persona, teléfono ni importe es real; nada sale del navegador. */
 window.TiendaDemo = function (R) {
   "use strict";
+  // En la demostración de Bike Philosophy, el mismo día de trabajo con su equipo inventado, su ciudad y marcas que venden.
+  const BP = /[?&]demo=bikephy/.test(location.search), CB = [[/Andrés/g, "Paula"], [/Carmen/g, "Lucía"], [/Pablo/g, "Marcos"], [/Luis/g, "Hugo"], [/Morón de la Frontera/g, "Málaga"], [/Sevilla/g, "Málaga"], [/41530/g, "29006"], [/Cube Attain/g, "Orbea Avant"], [/Cube Aim/g, "Megamo Natural"], [/Cube Nuroad/g, "Orbea Terra"], [/Cube Reaction/g, "Specialized Turbo Levo"], [/El Molino/g, "Costa del Sol"]];
+  const pon = x => BP ? JSON.parse(CB.reduce((s, c) => s.replace(c[0], c[1]), JSON.stringify(x))) : x;
+  if (BP) { const ap0 = R.aplicar; R = Object.assign({}, R, { aplicar: (st, o) => ap0(st, pon(o)) }); }
   const st = R.vacio(), hoy = R.dia(new Date()), hace = (d, h) => { const x = new Date(R.sumar(hoy, -d) + "T00:00:00"); x.setHours(h || 11, (d * 17) % 60); return (x > new Date() ? new Date(Date.now() - 60000) : x).toISOString(); };
   let n = 0;
   const G = [["Marta Olmedo Ruiz", "", 3], ["Francisco Lara Peña", "El Rubio", 1], ["Ignacio Vela Torres", "Nacho el de la panadería", 0], ["Rocío Campos Díaz", "", 0], ["Manuel Heredia Soto", "Lolo", 0], ["Manuel Bravo Gil", "", 0], ["Tomás Rivero Cano", "Tomi", 1], ["Elena Prieto Marín", "", 0], ["Julián Osorio Vega", "El Largo", 0], ["Carmen Lozano Reina", "", 0], ["Adrián Cuesta Mora", "", 0], ["Club Ciclista El Molino", "", 0], ["", "Pantera", 0], ["Beatriz Salas Nieto", "", 0], ["Óscar Medina Polo", "Osqui", 0], ["Lucía Fajardo Rey", "", 0], ["Pablo Arcos León", "", 0], ["Sergio Ibáñez Roca", "El Suizo", 0]];
@@ -51,6 +55,8 @@ window.TiendaDemo = function (R) {
     [1, "Web", { tipo: "TALLER", estado: "CITA", cliente: C[0], texto: "Revisión y puesta a punto", fecha: prox2, hora: "17:00", origen: "web:demo2:cita" }]
   ];
   F.forEach((x, i) => {
+    // Bike Philosophy no tiene citas por internet: sus citas las apunta la tienda y los pedidos web no salen.
+    if (BP) { if (x[2].tipo === "ENVIO") return; if (x[2].origen) { x[1] = "Carmen"; delete x[2].origen; } }
     const id = "ficha-" + (100 + i), ap = o => { const r = R.aplicar(st, Object.assign({ opId: "d" + n++ }, o)); if (r.error) throw new Error("Demo: " + r.error + " " + x[2].texto); };
     ap({ op: "crear", id, por: x[1], hecho: hace(x[0], 10), datos: x[2] });
     (x[3] || []).forEach((h, j) => ap(Object.assign({ ficha: id, por: h[1], hecho: hace(h[0], 11 + j), id: "mov-" + i + "-" + j }, h[2])));
@@ -67,5 +73,5 @@ window.TiendaDemo = function (R) {
   ap2({ op: "extra", ficha: "ficha-190", por: "Pablo", hecho: hace(0, 10), nota: "El cassette está muy gastado y con la cadena nueva saltaría.", lista: [{ k: "e3", id: "", n: "Cambiar el cassette", p: 1500, m: 30, c: 1 }, { k: "e4", id: "", n: "Cassette de 12 velocidades", p: 6200, m: 0, c: 1, z: 1 }] });
   // Lo mismo que hace el servidor una vez al día.
   R.porArchivar(st, hoy).forEach(id => R.aplicar(st, { op: "seguir", opId: "d" + n++, por: "Automático", ficha: id, valor: "ARCHIVAR", solo: true }));
-  return { estado: st, yo: "Andrés", equipo: ["Andrés", "Carmen", "Pablo", "Luis"], tienda: "Bicis El Molino", faltas: [["Pablo", abre(1, 3), abre(1, 4)], ["Carmen", abre(1, 1), abre(1, 1)]] };
+  return pon({ estado: st, yo: "Andrés", equipo: ["Andrés", "Carmen", "Pablo", "Luis"], tienda: BP ? "Bike Philosophy Málaga" : "Bicis El Molino", faltas: [["Pablo", abre(1, 3), abre(1, 4)], ["Carmen", abre(1, 1), abre(1, 1)]] });
 };

@@ -5,6 +5,8 @@
   const esc = s => String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const ico = n => `<svg class="ico" aria-hidden="true"><use href="#t-${n}"/></svg>`;
   const hoy = () => R.dia(new Date()), plural = (n, a, b) => n + " " + (n === 1 ? a : b);
+  // La demostración de Bike Philosophy no habla de citas ni pedidos por la web.
+  const WEB = !window.BPDemo; if (!WEB) R.AREAS.atencion = "Atención al cliente, garantías y pedidos";
   const S = { tab: "hoy", filtro: "todo", ficha: "", cliente: "", q: "", cq: "", fq: "", cambios: {}, viejas: {}, dia: "", nota: {} };
   const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
   const mia = f => { const q = R.quienes(f, D.st); return !!q.length && q.includes(D.yo); };
@@ -24,7 +26,7 @@
   const deCli = id => { if (!porCli) { porCli = {}; todas().forEach(f => { (porCli[f.cliente] = porCli[f.cliente] || []).push(f); }); Object.values(porCli).forEach(l => l.sort((a, b) => b.movido.localeCompare(a.movido))); queueMicrotask(() => { porCli = null; }); } return porCli[id] || []; };
   const saldo = id => deCli(id).reduce((s, f) => { s.debe += R.debe(f); s.favor += R.favor(f); return s; }, { debe: 0, favor: 0 });
 
-  const consulta = () => D.DEMO ? "?demo=1" : P.consultaEnlace();
+  const consulta = () => D.DEMO ? "?demo=" + D.DEMO : P.consultaEnlace();
 
   // ---------- Avisos y diálogos ----------
   let tAviso;
@@ -85,7 +87,7 @@
   /** Un cliente pide que se borren sus datos, o llevan cinco años sin moverse. Solo administración, y no se puede deshacer. */
   function olvida(c) {
     const no = R.impideOlvidar(D.st, c.id); if (no) return dialogo(`<h2>Todavía no se pueden borrar</h2><p>${esc(no)}</p><div class="pie"><button type="button" class="b" data-r="no">Entendido</button></div>`, () => {});
-    const viejo = R.clientesVencidos(D.st, hoy()).some(x => x.id === c.id), n = deCli(c.id).length, quedan = R.vistaOlvidar(D.st, c.id), d = dialogo(`<h2>Borrar los datos de ${esc(nom(c))}</h2><p>${viejo ? "Lleva más de cinco años sin nada nuevo" : "Úsalo cuando el cliente lo pida"}. Se borran su nombre, teléfonos, correo, DNI, dirección, notas y firmas${n ? `, y se quitan de ${n === 1 ? "su ficha" : `sus ${n} fichas`}` : ""}.</p><p>Se quedan las reparaciones: la bici, lo que se le hizo, las fechas y los importes, sin saber de quién eran.</p>${quedan.length ? `<details class="mas"><summary>Mira cómo quedan escritas</summary><ul class="quedan">${quedan.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p class="sub">De las notas se quitan solos los nombres, teléfonos, correos y DNI. Si aquí todavía se reconoce a alguien, cancela y cambia ese texto en la ficha.</p></details>` : ""}<p>Si pidió cita o compró en la web, bórralo también allí: es otro sitio.</p><p class="ojo">No se puede deshacer.</p><label class="cas"><input type="checkbox"> ${viejo ? "He mirado sus fichas y no hace falta guardar sus datos" : `He comprobado que lo ha pedido ${esc(nom(c))}`}</label><div class="pie"><button type="button" class="b t" data-r="no">Cancelar</button><button type="button" class="b" data-r="si">Borrar sus datos</button></div>`, () => {
+    const viejo = R.clientesVencidos(D.st, hoy()).some(x => x.id === c.id), n = deCli(c.id).length, quedan = R.vistaOlvidar(D.st, c.id), d = dialogo(`<h2>Borrar los datos de ${esc(nom(c))}</h2><p>${viejo ? "Lleva más de cinco años sin nada nuevo" : "Úsalo cuando el cliente lo pida"}. Se borran su nombre, teléfonos, correo, DNI, dirección, notas y firmas${n ? `, y se quitan de ${n === 1 ? "su ficha" : `sus ${n} fichas`}` : ""}.</p><p>Se quedan las reparaciones: la bici, lo que se le hizo, las fechas y los importes, sin saber de quién eran.</p>${quedan.length ? `<details class="mas"><summary>Mira cómo quedan escritas</summary><ul class="quedan">${quedan.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p class="sub">De las notas se quitan solos los nombres, teléfonos, correos y DNI. Si aquí todavía se reconoce a alguien, cancela y cambia ese texto en la ficha.</p></details>` : ""}${WEB ? "<p>Si pidió cita o compró en la web, bórralo también allí: es otro sitio.</p>" : ""}<p class="ojo">No se puede deshacer.</p><label class="cas"><input type="checkbox"> ${viejo ? "He mirado sus fichas y no hace falta guardar sus datos" : `He comprobado que lo ha pedido ${esc(nom(c))}`}</label><div class="pie"><button type="button" class="b t" data-r="no">Cancelar</button><button type="button" class="b" data-r="si">Borrar sus datos</button></div>`, () => {
       if (!d.querySelector("input").checked) { di("Marca la casilla para seguir."); return false; }
       if (haz({ op: "olvidar", id: c.id })) { location.hash = "#clientes"; di("Datos borrados. Las reparaciones se conservan."); }
     });
@@ -208,7 +210,7 @@
       if (!V.tocado) { const s = R.primerSitio(D.st, hoy(), desde(), m, menos); V.dia = s ? s[0] : ""; V.hora = s ? s[1] : ""; }
       const horas = k => R.horasDia(R.agendaDe(D.st), k).filter(h => !pasada(k, h) && R.cabe(D.st, k, h, m, menos, oc)), ds = proximos(20).filter(k => k === V.dia || horas(k).length), hs = V.dia ? horas(V.dia) : [];
       const suelta = V.dia && V.hora && !R.cabe(D.st, V.dia, V.hora, m, menos, oc); if (V.dia && V.hora && !hs.includes(V.hora)) hs.push(V.hora); const t = V.dia && V.hora ? R.tramos(D.st, V.dia, V.hora, m) : [];
-      z.innerHTML = `<fieldset class="para"><legend>¿Cuándo se hace? Reserva ${tiempo(m)} de taller</legend><div class="dl"><label>Día<select data-sd><option value="">Sin reservar</option>${(V.dia && !ds.includes(V.dia) ? [V.dia] : []).concat(ds).map(k => `<option value="${k}" ${k === V.dia ? "selected" : ""}>${diaLargo(k)}</option>`).join("")}</select></label>${V.dia ? `<label>Empieza a las<select data-sh>${hs.sort().map(h => `<option ${h === V.hora ? "selected" : ""}>${h}</option>`).join("")}</select></label>` : ""}</div>${t.length ? `<p class="${suelta ? "ojo" : "sub"} tj-f">${suelta ? "Se pisa con otra reparación. " : ""}Ocupa ${esc(franjaTxt(t))}.</p>` : `<p class="sub tj-f">Sin reservar, la web seguirá ofreciendo esas horas.</p>`}</fieldset>`;
+      z.innerHTML = `<fieldset class="para"><legend>¿Cuándo se hace? Reserva ${tiempo(m)} de taller</legend><div class="dl"><label>Día<select data-sd><option value="">Sin reservar</option>${(V.dia && !ds.includes(V.dia) ? [V.dia] : []).concat(ds).map(k => `<option value="${k}" ${k === V.dia ? "selected" : ""}>${diaLargo(k)}</option>`).join("")}</select></label>${V.dia ? `<label>Empieza a las<select data-sh>${hs.sort().map(h => `<option ${h === V.hora ? "selected" : ""}>${h}</option>`).join("")}</select></label>` : ""}</div>${t.length ? `<p class="${suelta ? "ojo" : "sub"} tj-f">${suelta ? "Se pisa con otra reparación. " : ""}Ocupa ${esc(franjaTxt(t))}.</p>` : `<p class="sub tj-f">${WEB ? "Sin reservar, la web seguirá ofreciendo esas horas." : "Sin reservar, esas horas siguen libres."}</p>`}</fieldset>`;
       if (alCambiar) alCambiar(t);
     }
     z.addEventListener("change", e => {
@@ -344,7 +346,7 @@
 
   /** Trabajo interno: ocupa horas del taller, sin cliente ni precio, y en ellas la web no da citas. */
   function montaje(dia) {
-    const oc = R.ocupacion(D.st), ds = proximos(20), d = dialogo(`<h2>Montar bicis para la exposición</h2><p class="sub">Es trabajo interno: sin cliente ni precio. Esas horas dejan de ofrecerse en la web.</p>
+    const oc = R.ocupacion(D.st), ds = proximos(20), d = dialogo(`<h2>Montar bicis para la exposición</h2><p class="sub">Es trabajo interno: sin cliente ni precio. ${WEB ? "Esas horas dejan de ofrecerse en la web." : "Esas horas quedan ocupadas en la agenda."}</p>
       <div class="dl"><label>Cuántas bicis<input data-n="bicis" type="number" min="1" max="50" value="1" class="num"></label><label>Minutos por bici<input data-n="min" type="number" min="15" max="600" step="15" value="${+P.almacen.get("tiendaMontaje", 60) || 60}" class="num"></label></div>
       <div class="dl"><label>Día<select data-n="dia"></select></label><label>Desde las<select data-n="hora"></select></label></div><p class="sub m-t" role="status"></p>
       <label>Qué bicis (si quieres)<input data-n="texto" autocomplete="off" placeholder="Modelos o tallas"></label>
@@ -369,7 +371,7 @@
   function faltaHtml(k) {
     const f = R.faltan(D.faltas, k); if (!f.length) return "";
     const solo = R.sinTaller(D.st, D.faltas, k), abre = R.horasDia(R.agendaDe(D.st), k).length && !((D.st.ajustes.bloqueos || {})[k] || {})["*"];
-    return `<p class="falta-p${solo && abre ? " grave" : ""}"><b>${esc(nombresY(f))} no ${f.length > 1 ? "están" : "está"} ese día.</b>${solo && abre ? " No queda nadie para el taller y la web sigue dando citas. Si no vais a coger bicis, cierra el día entero." : ""}</p>`;
+    return `<p class="falta-p${solo && abre ? " grave" : ""}"><b>${esc(nombresY(f))} no ${f.length > 1 ? "están" : "está"} ese día.</b>${solo && abre ? " No queda nadie para el taller y la agenda sigue abierta. Si no vais a coger bicis, cierra el día entero." : ""}</p>`;
   }
   function pintaAgenda() {
     const ds = proximos(12); if (!S.dia || S.dia < hoy()) S.dia = ds[0] || hoy(); if (!ds.includes(S.dia)) ds.push(S.dia);
@@ -377,7 +379,7 @@
     const mec = R.mecanicos(D.st), choca = f => R.tramosDe(D.st, f).some(t => R.llena((oc[t] || []).filter(g => g.id !== f.id), mec)) ? `<span class="n2">Se pisa con otro trabajo</span>` : "";
     const tramo = (l, n) => l.length && !b["*"] ? `<button type="button" class="b s" data-${cerr(l) ? "abrir" : "cierra"}="${l.join(" ")}">${cerr(l) ? "Abrir" : "Cerrar"} la ${n}</button>` : "";
     $("#resto").innerHTML = `<div class="dias" role="group" aria-label="Día">${ds.map(x => { const n = libresDe(x, oc).reduce((a, h) => a + h.libres, 0); return `<button type="button" data-dia="${x}" aria-pressed="${x === k}"><b>${diaLargo(x)}</b><span>${n ? plural(n, "hueco", "huecos") : R.horasDia(R.agendaDe(D.st), x).length ? "Completo" : "Cerrado"}</span>${R.faltan(D.faltas, x).length ? `<span class="falta-d">${esc(R.faltan(D.faltas, x).join(", "))} no está${R.faltan(D.faltas, x).length > 1 ? "n" : ""}</span>` : ""}</button>`; }).join("")}<label class="otro-d">Otro día<input type="date" data-otrodia min="${hoy()}" value="${ds.indexOf(k) > 11 ? k : ""}"></label></div>
-      <p class="sub" style="margin:14px 0 0">${con ? "Lo que se llena o se cierra aquí deja de ofrecerse en la web." : "La web de citas todavía no está conectada."}</p>${faltaHtml(k)}
+      <p class="sub" style="margin:14px 0 0">${!WEB ? "Lo que se llena o se cierra aquí deja de ofrecerse para dar cita." : con ? "Lo que se llena o se cierra aquí deja de ofrecerse en la web." : "La web de citas todavía no está conectada."}</p>${faltaHtml(k)}
       <div class="linea">${tramo(man, "mañana")}${tramo(tar, "tarde")}<button type="button" class="b s" data-${b["*"] ? "abrir" : "cierra"}="*">${b["*"] ? "Abrir el día" : "Cerrar el día entero"}</button><button type="button" class="b s" data-montaje>Montar bicis nuevas</button></div>
       <ul class="huecos">${H.filter(x => x.citas.length || x.trabajos.length || !pasada(k, x.hora)).map(x => `<li class="${x.cerrado ? "cerrado" : x.trabajos.length ? "ocupado" : ""}"><span class="hora num">${x.hora || "Sin hora"}</span><div class="qs">${x.citas.map(f => `<button type="button" data-f="${esc(f.id)}"><b>${nomA(cli(f.cliente)) || esc(f.clienteTexto || "Sin cliente")}</b><span>${esc(f.texto)}${R.deWeb(f) ? " · pedida en la web" : ""}${esc(hasta(f))}</span>${choca(f)}</button>`).join("")}${x.trabajos.filter(f => !x.citas.includes(f)).map(f => { const i = R.inicioDe(f), t = R.tramosDe(D.st, f), pri = t[0] === k + " " + x.hora; return `<button type="button" data-f="${esc(f.id)}" class="${pri ? "" : "sigue"}"><b>${pri ? "" : "Sigue: "}${nomA(cli(f.cliente)) || esc(f.clienteTexto || f.texto)}</b>${pri ? `<span>${R.interno(f) ? "Trabajo interno" : esc(f.texto)}${esc(hasta(f))}</span>${choca(f)}` : ""}</button>`; }).join("")}${x.cerrado ? `<span class="sub">${x.cerrado === "Cerrado" ? "Cerrado" : "Cerrado: " + esc(x.cerrado)}</span>` : x.fuera ? `<span class="sub">Fuera del horario</span>` : pasada(k, x.hora) ? "" : x.libres ? `<span class="sub">${x.citas.length ? "Cabe " + plural(x.libres, "bici más", "bicis más") : "Libre"}</span>` : x.trabajos.length ? "" : `<span class="sub">Completo</span>`}</div>
         <span class="bs">${x.libres && !pasada(k, x.hora) ? `<button type="button" class="b s" data-citar="${x.hora}">Dar cita</button>` : ""}${x.fuera || b["*"] || pasada(k, x.hora) ? "" : `<button type="button" class="b t" data-${x.cerrado ? "abrir" : "cierra"}="${x.hora}">${x.cerrado ? "Abrir" : "Cerrar"}</button>`}</span></li>`).join("") || `<li class="nada">${H.length ? "Hoy ya no quedan horas." : "Ese día está cerrado."}</li>`}</ul>`;
@@ -785,7 +787,7 @@
       <h2 style="font-size:1rem;margin-top:14px">A los cuántos días os avisa</h2>${Object.keys(z).map(k => `<div class="din" style="align-items:center"><span>${z[k]}</span><input class="num" type="number" min="1" max="365" data-dias="${k}" value="${A[k][0]}" aria-label="${z[k]}, días" style="width:76px;height:40px;border:1px solid #cfcad9;border-radius:8px;padding:0 8px"></div>`).join("")}
       <h2 style="font-size:1rem;margin-top:18px">Presupuestos</h2><p class="sub">Días desde que se manda. Por ejemplo, 1, 3, 7 son tres contactos.</p><div class="dl">${[["taller", "Preguntar en reparaciones"], ["venta", "Preguntar en ventas"], ["archivo", "Archivar si no contesta"], ["valeTaller", "Mantener precio, reparaciones"], ["valeVenta", "Mantener precio, ventas"]].map(x => `<label>${x[1]}<input class="num" inputmode="numeric" data-seg="${x[0]}" value="${[].concat(A.seguimiento[x[0]]).join(", ")}"></label>`).join("")}</div>
       <h2 style="font-size:1rem;margin-top:18px">Mensajes de WhatsApp</h2><p class="sub">Entre llaves va lo que se rellena solo: {nombre}, {texto}, {importe}, {pendiente}, {fecha}, {tienda}. En los presupuestos, {lineas}, {total} y {validez}; en «Contarle cómo va», {avance}. En lo que ha salido después, {nuevas} y {suma}. {enlace} es la página donde contesta el cliente.</p>${Object.keys(n).map(k => `<label style="margin-top:10px">${n[k]}<textarea rows="3" data-plantilla="${k}">${esc(D.st.plantillas[k] || R.PLANTILLAS[k])}</textarea></label>`).join("")}
-      ${D.admin ? `<p style="margin-top:16px"><button type="button" class="b s" data-r="equipo">Personas y dispositivos</button> <button type="button" class="b s" data-r="web">Conectar la web</button></p>` : ""}
+      ${D.admin ? `<p style="margin-top:16px"><button type="button" class="b s" data-r="equipo">Personas y dispositivos</button>${WEB ? ' <button type="button" class="b s" data-r="web">Conectar la web</button>' : ""}</p>` : ""}
       <p class="sub" style="margin-top:16px">Tu jornada: <a class="enl" href="jornada.html${consulta()}">fichar, vacaciones y documentos</a>${D.admin ? ` · <a class="enl" href="panel.html${consulta()}#tienda">Panel de administración</a>` : ""}</p>
       <div class="pie"><button type="button" class="b t" data-r="salir">Salir de este dispositivo</button><button type="button" class="b" data-r="ok">Guardar</button></div>`, (r, d) => {
       // Lo cambiado aquí se guarda antes de pasar a otra ventana.
@@ -859,7 +861,7 @@
     marco(); pintaLista(); pintaPanel();
     document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.tab === S.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("#yo").innerHTML = `<span>${esc(D.yo)}</span>${ico("ajustes")}`; $("#yo").setAttribute("aria-label", "Ajustes de " + D.yo); $("#yo").title = "Ajustes";
-    const al = $("#alquiler"); al.hidden = !D.alquiler; al.href = "alquiler.html" + (D.DEMO ? "?demo=1" : P.consultaEnlace()); al.onclick = () => D.pase();
+    const al = $("#alquiler"); al.hidden = !D.alquiler; al.href = "alquiler.html" + (D.DEMO ? "?demo=" + D.DEMO : P.consultaEnlace()); al.onclick = () => D.pase();
     const e = D.estado, n = $("#nube"), mal = e.rechazados.length || e.sinDisco;
     const act = D.nueva && !mal && !e.fallo && !e.pendientes; n.dataset.act = act ? "1" : ""; n.hidden = D.DEMO || !(mal || e.fallo || act); n.classList.toggle("mal", !!mal);
     n.textContent = act ? "Hay una versión nueva: actualizar" : e.sinDisco ? "Este navegador no guarda sin conexión" : e.rechazados.length ? plural(e.rechazados.length, "cambio no se guardó", "cambios no se guardaron") : "Sin conexión" + (e.pendientes ? ", " + plural(e.pendientes, "cambio", "cambios") + " por subir" : "");
@@ -974,7 +976,7 @@
     espera = true; acceso(msg || noActiva || (D.movil && D.estado.fallo) || "");
   })();
   // La demostración se distingue siempre a la vista: lo que se hace aquí no llega a la tienda.
-  if (D.DEMO) document.addEventListener("DOMContentLoaded", () => {
+  if (D.DEMO && !window.BPDemo) document.addEventListener("DOMContentLoaded", () => {
     const vieja = document.body.firstElementChild; if (vieja && vieja.getAttribute("role") === "status" && vieja.id !== "aviso") vieja.remove();
     const f = document.createElement("div"); f.className = "demo-f"; f.innerHTML = `Demostración con datos inventados. Aquí no se guarda nada. <a href="tienda.html${window.CONFIG.ENTORNO === "PRUEBAS" ? "?entorno=pruebas" : ""}">Ir a la tienda</a>`; document.body.prepend(f);
     const medir = () => document.documentElement.style.setProperty("--franja", f.offsetHeight + "px"); medir(); window.addEventListener("resize", medir);
