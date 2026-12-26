@@ -110,9 +110,10 @@
   function tarjetaCarga() {
     const salida = el("div", { "aria-live": "polite" }), arch = el("input", { type: "file", accept: ".json,application/json", "aria-label": "Archivo de carga" }); let datos = null;
     const partes = () => { const l = []; ["clientes", "fichas"].forEach(t => { for (let i = 0; i < datos[t].length; i += 200) l.push({ [t]: datos[t].slice(i, i + 200) }); }); return l; };
+    const suma = favor => datos.fichas.reduce((a, f) => a + ((f.tipo === "A_FAVOR") === favor ? f.importe || 0 : 0), 0), dinero = () => [[suma(false), "Deudas: "], [suma(true), "A favor de clientes: "]].filter(x => x[0]).map(x => " " + x[1] + eur(x[0]) + ".").join("");
     const di = (x, malo) => { salida.innerHTML = ""; salida.appendChild(el("p", { class: malo ? "nota-cajon error" : "", text: x })); };
     const cargar = U.boton("Cargar en la tienda", "medio", async b => {
-      if (!datos || !await A.dialogo.confirmar("Cargar en la tienda", "Van a entrar " + plural(datos.clientes.length, "cliente", "clientes") + " y " + plural(datos.fichas.length, "ficha", "fichas") + ". No se borra ni se cambia nada de lo que ya hay.", { ok: "Cargar" })) return;
+      if (!datos || !await A.dialogo.confirmar("Cargar en la tienda", "Van a entrar " + plural(datos.clientes.length, "cliente", "clientes") + " y " + plural(datos.fichas.length, "ficha", "fichas") + "." + dinero() + " No se borra ni se cambia nada de lo que ya hay.", { ok: "Cargar" })) return;
       const l = partes(), t = { clientes: 0, fichas: 0, yaEstaban: 0, errores: [], parecidos: [] }; P.ocupado(b, true, ""); arch.disabled = true;
       try {
         for (let i = 0; i < l.length; i++) {
@@ -129,10 +130,10 @@
     cargar.disabled = true;
     arch.addEventListener("change", async () => {
       datos = null; cargar.disabled = true; const f = arch.files[0]; if (!f) return;
-      try { const x = JSON.parse(await f.text()); if (x.formato !== "zuuma-carga-1" || !Array.isArray(x.clientes) || !Array.isArray(x.fichas)) throw 0; datos = x; cargar.disabled = false; di(plural(x.clientes.length, "cliente", "clientes") + " y " + plural(x.fichas.length, "ficha", "fichas") + " en el archivo."); }
+      try { const x = JSON.parse(await f.text()); if (x.formato !== "zuuma-carga-1" || !Array.isArray(x.clientes) || !Array.isArray(x.fichas)) throw 0; datos = x; cargar.disabled = false; di(plural(x.clientes.length, "cliente", "clientes") + " y " + plural(x.fichas.length, "ficha", "fichas") + " en el archivo." + dinero()); }
       catch (e) { di("Ese archivo no es una carga de Zuuma.", true); }
     });
-    return tarjeta("Traer clientes e historial", [el("p", { class: "peq", text: "Para pasar aquí los datos de otro programa. Lo que ya está no se toca y no se crean cobros ni deudas." }), arch, salida, cargar]);
+    return tarjeta("Traer clientes e historial", [el("p", { class: "peq", text: "Para pasar aquí los datos de otro programa. Lo que ya está no se toca y no se crean cobros. Lo que alguien debía o tenía a favor entra solo si viene con su importe." }), arch, salida, cargar]);
   }
 
   A.registrarVista("tienda", pintar);

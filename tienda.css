@@ -245,3 +245,4 @@ button { cursor: pointer; }
 .tit-b { font-size: 1rem; margin: 22px 8px 6px; } .tit-b .num { color: var(--gris); font-weight: 600; }
 .dia-m { display: none; }
 @media (max-width: 1080px) { .dia-m { display: block; margin-top: 14px; } .dia-m h1 { font-size: 1.05rem; margin: 10px 0 0; } }
+.etis { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 5px; } .eti { font-size: .75rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #ecebf3; color: #3d3957; } .eti.roja { background: #fde7e9; color: #a3101b; }

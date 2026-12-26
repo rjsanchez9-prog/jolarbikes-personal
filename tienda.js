@@ -9,7 +9,7 @@
   const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
   const mia = f => { const q = R.quienes(f, D.st); return !!q.length && q.includes(D.yo); };
   const EN_TALLER = ["ENTRADA", "EN_MARCHA", "ESPERA_PIEZA"];
-  const FIL = { todo: () => true, mio: f => mia(f), taller: f => f.tipo === "TALLER" || f.tipo === "GARANTIA" || f.tipo === "REVISION", cobros: f => R.debe(f) > 0 || R.favor(f) > 0 || f.dudoso || !!f.perdido, pedidos: f => f.tipo === "PEDIDO" || f.tipo === "ENVIO" || (f.tipo === "VENTA" && f.estado !== "ENTREGADA"), presu: f => f.tipo === "PRESUPUESTO" || R.presuVivo(f) };
+  const FIL = { todo: () => true, mio: f => mia(f), taller: f => f.tipo === "TALLER" || f.tipo === "GARANTIA" || f.tipo === "REVISION", cobros: f => deDinero(f) || R.debe(f) > 0 || R.favor(f) > 0 || f.dudoso || !!f.perdido, pedidos: f => f.tipo === "PEDIDO" || f.tipo === "ENVIO" || (f.tipo === "VENTA" && f.estado !== "ENTREGADA"), presu: f => f.tipo === "PRESUPUESTO" || R.presuVivo(f) };
 
   const todas = () => Object.values(D.st.fichas), clientes = () => Object.values(D.st.clientes).filter(c => !c.unido && !c.borrado);
   const cli = id => D.st.clientes[R.destino(D.st, id)] || null, aj = () => R.ajustesDe(D.st), tocaA = f => R.toca(f, hoy(), aj());
@@ -91,13 +91,18 @@
     });
   }
 
+  // ---------- Etiquetas ----------
+  /** Las que traía de Mywoork. Un impagado que ya no debe nada lo dice, para que nadie se lo reclame. */
+  const eti = f => (f.eti || []).map(n => { const imp = /impagado/i.test(n), cero = imp && R.cerrada(f) && !R.debe(f); return `<span class="eti${imp && !cero ? " roja" : ""}">${esc(n)}${cero ? ", ya a 0" : ""}</span>`; }).join("");
+  const deDinero = f => (f.eti || []).some(n => /impagado|a favor/i.test(n));
+
   // ---------- Hoy ----------
   function fila(f, corta) {
     const c = cli(f.cliente), t = tocaA(f), d = R.debe(f), quien = c ? nomA(c) : esc(f.clienteTexto || ""), q = f.estado === "ANULADA" ? 0 : f.tipo === "A_FAVOR" ? R.resto(f) : f.tipo === "PRESUPUESTO" ? f.importe : d || Math.max(0, R.resto(f));
     const prom = f.tipo === "TALLER" && f.entrega && EN_TALLER.includes(f.estado);
     const dia = prom ? "para " + (f.entrega === hoy() || f.entrega === R.sumar(hoy(), 1) ? "" : "el ") + fecha(f.entrega) : f.fecha && !d && t.bloque !== "CERRADA" ? fecha(f.fecha, f.hora || "") : cuando(f.movido), paso = R.nombrePaso(f.tipo, f.estado);
     const det = t.motivo || (corta || d || f.tipo === "TAREA" ? "" : paso + (f.proveedor && t.bloque === "PROVEEDOR" ? " a " + f.proveedor : "")), lleva = corta ? "" : R.quienes(f, D.st).join(" o ");
-    return `<li class="fila${S.ficha === f.id ? " aqui" : ""}">${ico(f.tipo)}<button type="button" class="abre" data-f="${esc(f.id)}">${corta || !quien ? "" : `<b>${quien}</b>`}<span${corta || !quien ? ' style="font-weight:600"' : ""}>${esc(f.texto)}</span>${det || corta || lleva || R.recepFalta(f) ? `<span class="por">${esc(corta ? paso + " · " + fecha(f.movido) : [det, R.recepFalta(f) ? "Falta mandarle el enlace para que confirme" : "", lleva].filter(Boolean).join(" · "))}</span>` : ""}</button>
+    return `<li class="fila${S.ficha === f.id ? " aqui" : ""}">${ico(f.tipo)}<button type="button" class="abre" data-f="${esc(f.id)}">${corta || !quien ? "" : `<b>${quien}</b>`}<span${corta || !quien ? ' style="font-weight:600"' : ""}>${esc(f.texto)}</span>${det || corta || lleva || R.recepFalta(f) ? `<span class="por">${esc(corta ? paso + " · " + fecha(f.movido) : [det, R.recepFalta(f) ? "Falta mandarle el enlace para que confirme" : "", lleva].filter(Boolean).join(" · "))}</span>` : ""}${f.eti ? `<span class="etis">${eti(f)}</span>` : ""}</button>
       <span class="cuanto num">${q ? `<b class="${d && !f.perdido ? "n2" : ""}">${f.tipo === "A_FAVOR" ? "+" : ""}${R.euros(q)}</b>` : ""}${corta ? "" : `<span class="n${t.nivel}">${esc(dia)}</span>`}</span>${t.boton && puede(t) ? `<button type="button" class="b s" data-hacer="${esc(f.id)}">${t.boton}</button>` : ""}</li>`;
   }
   const lista = (l, corta) => `<ul class="fichas">${l.map(f => fila(f, corta)).join("")}</ul>`;
@@ -435,7 +440,7 @@
   function buscaFichas(q) {
     // Vale el resguardo tal como sale en el papel, y mezclar persona y bici: «marta aspect».
     const pal = R.normal(q).replace(/^resguardo\s+(?:de taller\s+)?/, "").replace(/#/g, " ").split(" ").filter(Boolean), n = pal.join(""); if (n.length < 3) return [];
-    return todas().filter(f => { const t = R.normal([f.bici, f.texto, f.clienteTexto, f.proveedor, f.serie, f.id.slice(-5)].concat((f.trabajos || []).map(x => x.n)).join(" ")); const c = pal.length > 1 && f.cliente && cli(f.cliente), de = c ? R.normal([c.n, c.ap].join(" ")) : ""; return pal.some(p => t.includes(p)) && pal.every(p => t.includes(p) || de.includes(p)); }).sort((a, b) => R.cerrada(a) - R.cerrada(b) || b.movido.localeCompare(a.movido));
+    return todas().filter(f => { const t = R.normal([f.bici, f.texto, f.clienteTexto, f.proveedor, f.serie, f.id.slice(-5)].concat(f.eti || [], (f.trabajos || []).map(x => x.n)).join(" ")); const c = pal.length > 1 && f.cliente && cli(f.cliente), de = c ? R.normal([c.n, c.ap].join(" ")) : ""; return pal.some(p => t.includes(p)) && pal.every(p => t.includes(p) || de.includes(p)); }).sort((a, b) => R.cerrada(a) - R.cerrada(b) || b.movido.localeCompare(a.movido));
   }
   function pintaClientes() {
     const fs = buscaFichas(S.cq), fichas = fs.length ? `<h2 class="tit-b">Reparaciones, ventas y tareas <span class="num">${fs.length}</span></h2>` + fs.slice(0, 20).map(f => `<button type="button" class="per${S.ficha === f.id ? " aqui" : ""}" data-f="${esc(f.id)}"><span><b>${esc(f.bici || f.texto)}</b><br><span class="sub">${[nomT(cli(f.cliente)) || f.clienteTexto || "Sin cliente", f.bici ? f.texto : ""].filter(Boolean).map(esc).join(" · ")}</span></span><span class="der sub">${esc(f.estado === "ANULADA" ? "Anulada" : R.nombrePaso(f.tipo, f.estado))}<br>${esc(fecha(f.movido))}</span></button>`).join("") + (fs.length > 20 ? `<p class="sub" style="margin:10px 8px">Hay ${fs.length - 20} más. Escribe algo más para acercarte.</p>` : "") : "";
@@ -503,7 +508,7 @@
     return cab((R.interno(f) ? "Trabajo interno" : T.nombre) + (an ? ", anulada" : ""), f.tipo) + `
       <h1>${c ? `<button type="button" class="enl" data-c="${esc(c.id)}">${nomA(c)}</button>` : f.clienteTexto ? esc(f.clienteTexto) : R.interno(f) ? "Montaje de bicis" : "Sin cliente"}</h1>
       <p class="sub num" style="margin:2px 0 0">${c ? esc(c.tel || "Sin teléfono") : ""}${f.bici ? (c ? " · " : "") + esc(f.bici) : ""}</p>
-      <textarea class="campo-t" data-campo="texto" maxlength="300" rows="1" aria-label="Qué hay que hacer">${esc(f.texto)}</textarea>
+      <textarea class="campo-t" data-campo="texto" maxlength="300" rows="1" aria-label="Qué hay que hacer">${esc(f.texto)}</textarea>${f.eti ? `<div class="etis">${eti(f)}</div>` : ""}
       ${an || favor ? "" : `<ol class="pasos">${T.pasos.filter(p => (p[0] !== "CITA" && p[0] !== "ARCHIVADO") || f.estado === p[0]).map(p => { const j = T.pasos.indexOf(p); return `<li><button type="button" data-paso="${p[0]}" class="${j < i && p[0] !== "ESPERA_PIEZA" ? "ya" : ""}" ${j === i ? 'aria-current="step"' : ""}>${p[1]}</button></li>`; }).join("")}</ol>`}
       ${f.dudoso ? `<p class="motivo n2">Mira los cobros: puede haber uno repetido o de más. <button type="button" class="enl" data-a="revisado">Está bien</button></p>` : t.motivo ? `<p class="motivo n${t.nivel}">${esc(t.motivo)}${/cliente|cita|era para|es para|revisión|quedasteis|preguntar|archiva|pensando|presupuesto|no quiere/i.test(t.motivo) || !R.dias(f.movido, hoy()) ? "" : ", " + cuando(f.movido)}.</p>` : ""}
       ${f.entrega && EN_TALLER.includes(f.estado) && !/^E(s|ra) para/.test(t.motivo) ? `<p class="motivo">Prometida para el ${esc(fechaLarga(f.entrega) + (f.entregaHora ? ", a las " + f.entregaHora : ""))}.</p>` : ""}
