@@ -25,7 +25,7 @@ window.CONFIG = {
 
   // Lo mismo en la tienda y el alquiler, aparte: ahí la IA recibe nombres de clientes. Con false, solo en pruebas.
   // En el servidor manda además «zumiTienda» de Config.
-  ZUMI_TIENDA_REAL: false
+  ZUMI_TIENDA_REAL: true
 };
 
 // Empresa: una misma instalación puede servir a varias empresas. Se indica con ?empresa=codigo
