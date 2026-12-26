@@ -17,7 +17,7 @@ window.CONFIG = {
   API_URL_PRUEBAS: "https://script.google.com/macros/s/AKfycbyF2rN-DXuZdQTYi_0ITGe57nQmAWoyCKo66YPlmtkP_F3rKQsR8aNNrn42UyWLG892hg/exec",
 
   // Versión de la web (se muestra en el pie y en las evidencias).
-  VERSION: "2.25.0",
+  VERSION: "2.25.1",
 
   // Zumi, el asistente, solo se enseña en el entorno de pruebas y en la demostración. Con true, también en el real
   // (además, cada empresa lo enciende o lo apaga en su servidor).
