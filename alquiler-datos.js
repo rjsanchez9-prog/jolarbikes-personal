@@ -96,6 +96,7 @@
     get st() { return vista; }, get hoy() { return hoy; }, get dentro() { return !!sesion; }, get info() { return info; }, get fallo() { return fallo; }, get pendientes() { return cola.length; }, get movil() { return movil; }, get cargado() { return DEMO || !!rev || !!ultima; },
     enviandose: k => cola.some(o => o.reserva === k || o.id === k),
     enlace: (reserva, para) => DEMO ? Promise.resolve({ url: location.origin + location.pathname.replace("alquiler.html", "alquiler-cliente.html") + "?demo=" + DEMO + (BP ? "&res=" + encodeURIComponent(reserva) : "") }) : P.api("alquilerEnlace", { sesion, reserva, para }),
+    correo: reserva => P.api("alquilerCorreo", { sesion, reserva }, { timeoutMs: 60000 }),
     importar: url => P.api("alquilerImportar", { sesion, url })
   };
 })();

@@ -1,5 +1,5 @@
 /* Diseño nuevo del panel: la marca que se desliza por el menú, la entrada de las pantallas y las gráficas de la tienda.
-   Solo se carga cuando panel.html enciende DISENO_NUEVO (pruebas y demostración). No llama al servidor por su cuenta
+   Solo se carga cuando panel.html enciende DISENO_NUEVO (en todas partes desde el 26/12/2026). No llama al servidor por su cuenta
    más que para el mismo resumen de la tienda que ya usa «Hoy». */
 (function () {
   "use strict";

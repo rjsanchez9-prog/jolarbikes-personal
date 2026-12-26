@@ -329,6 +329,8 @@ var AlquilerReglas = (function () {
         if (r.fotos.length >= 24) return fallo('Ya hay 24 fotos en esta reserva.');
         r.fotos.push({ id: o.id, c: o.cuando === 'VUELTA' ? 'VUELTA' : 'SALIDA', f: ahora, por: o.por || '' }); toca('reservas', r); break;
       }
+      // Lo apunta solo el servidor, cuando el correo ha salido o ha fallado.
+      case 'correo': { if (!o.correo) return fallo('Cambio no válido.'); apunta(o.sale ? 'Reserva enviada por correo a ' + r.mail : 'No ha salido el correo a ' + r.mail); toca('reservas', r); break; }
       case 'nota': { if (!limpio(o.texto)) return fallo('Escribe algo.'); apunta('Nota: ' + limpio(o.texto, 290)); toca('reservas', r); break; }
       case 'ajuste': {
         if (o.clave === 'responsables') v = (Array.isArray(o.valor) ? o.valor : []).map(function (t) { return limpio(t, 40); }).filter(Boolean).slice(0, 6);
