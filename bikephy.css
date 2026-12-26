@@ -24,7 +24,8 @@ button, input, select { font: inherit; color: inherit; } :focus-visible { outlin
 
 /* Guía */
 .port { background: var(--n); color: #fff; padding: 56px 0 60px; } .port h1 { font-size: clamp(2.1rem, 5.4vw, 4rem); max-width: 15ch; } .port .an > p { font-size: 1.16rem; margin: 18px 0 26px; max-width: 58ch; color: #e4e4e4; } .port .b.s { background: none; color: #fff; border-color: #fff; } .port .pie { max-width: 560px; }
-.vid { margin-top: -30px; } .vid video { width: 100%; display: block; border-radius: 14px; background: #000; aspect-ratio: 16 / 9; }
+.port .pie { display: flex; flex-wrap: wrap; gap: 12px; }
+.vid { padding-top: 36px; } .vid video { width: 100%; display: block; border-radius: 14px; background: #000; aspect-ratio: 16 / 9; }
 .sec { padding: 56px 0 0; } .sec > h2, .sec h2.t { font-size: clamp(1.5rem, 3vw, 2.1rem); } .sec > p { margin-top: 8px; max-width: 66ch; }
 .paso { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 28px; align-items: center; padding: 22px 0; border-bottom: 1px solid var(--l); } .paso h3 { font-size: 1.2rem; } .paso p { max-width: 68ch; margin-top: 4px; } .paso .bs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 400px; } .paso .b { min-height: 44px; font-size: .95rem; padding: 0 16px; }
 .dosc { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; } .dosc ul { padding-left: 20px; margin: 12px 0 0; } .dosc li { margin-bottom: 9px; } .fin { padding: 56px 0 70px; }

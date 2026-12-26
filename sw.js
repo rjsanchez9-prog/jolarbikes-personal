@@ -4,7 +4,7 @@
    Avisos: el servidor manda un aviso sin contenido; aquí se pide el texto al portal con la clave de
    este dispositivo y se muestra. Ningún dato personal pasa por el servicio de avisos del navegador. */
 const CACHE = "portal-v2.21.0";
-const BASE = ["jornada.html", "styles.css?v=2180", "marcas.js?v=2180", "config.js?v=2180", "common.js?v=2180", "jornada.js?v=2180", "assets/logo-oscuro.svg?v=1", "assets/favicon.png?v=2", "assets/icono-192.png"];
+const BASE = ["jornada.html", "styles.css?v=2215", "marcas.js?v=2215", "config.js?v=2215", "common.js?v=2215", "jornada.js?v=2215", "assets/logo-oscuro.svg?v=1", "assets/favicon.png?v=2", "assets/icono-192.png"];
 // La tienda tiene que abrir sin conexión también justo después de una versión nueva: se guarda la página y lo que nombra.
 async function cascara(c, pagina) {
   try {
@@ -14,7 +14,7 @@ async function cascara(c, pagina) {
   } catch (e) {}
 }
 // Las guías y el lector de Excel pesan mucho y no hacen falta sin conexión.
-const PESADO = /\/guia-[^/]*\.html$|\/vendor\//;
+const PESADO = /\/guia-[^/]*\.html$|\/vendor\/|\.mp4$/;
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE).then(() => Promise.all([cascara(c, "tienda.html"), cascara(c, "alquiler.html")]))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "portal-avisos").map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

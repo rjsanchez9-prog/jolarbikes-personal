@@ -362,7 +362,7 @@
   var A = {
     empresa: function () { return { empresa: { nombreComercial: EMPRESA.nombreComercial } }; },
     adminPedirAcceso: function () { return { mensaje: "Modo demostración: entra con cualquier código." }; },
-    adminLogin: function () { return { sesion: "DEMO", email: "administracion@ejemplo.es", admins: ["administracion@ejemplo.es", "responsable.marbella@ejemplo.es", "responsable.velez@ejemplo.es", "jefe.taller@ejemplo.es"], empresa: EMPRESA, catalogo: catalogo, org: org, ambito: { global: true, centros: [], departamentos: [] } }; },
+    adminLogin: function () { return { sesion: "DEMO", email: "administracion@ejemplo.es", admins: ["administracion@ejemplo.es"], empresa: EMPRESA, catalogo: catalogo, org: org, ambito: { global: true, centros: [], departamentos: [] } }; },
     adminSalir: function () { return {}; },
     adminResumen: function () { return { trabajadores: trabajadores, pendientesEmpresa: pendientesEmpresa, enlaces: enlaces, alertas: alertas, cuotaEmail: 96, urlWeb: "https://ejemplo.es/" }; },
     adminOrganizacion: function () { return org; },
