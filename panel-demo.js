@@ -90,7 +90,7 @@
   function docsCon(fn, fecha) { var o = {}; catalogo.forEach(function (d) { if (d.id === "ARCHIVO") return; var est = fn(d); o[d.id] = { estado: est, fecha: est === "FALTA" || est === "NO_APLICA" ? "" : fecha }; }); return o; }
   var trabajadores = [
     { id: "T1", nombre: "Laura", apellidos: "Martín Ruiz", dni: "12345678Z", email: "laura@ejemplo.es", movil: "600 111 222", puesto: "Dependienta", centro: "", centroId: "C1", departamentoId: "D1", estado: "ACTIVO", fechaAlta: "2027-01-04", fechaBaja: "", tienePin: true, bloqueoMin: 0, jornada: "COMPLETA", porcentaje: 100, vacacionesDias: "", codigo: "1001", ajustes: {}, docs: docsCon(function (d) { return d.id === "CONTRATO" ? "OK" : d.id === "CONSENTIMIENTO_IMAGEN" ? "NO_APLICA" : "OK"; }, "2027-01-05T10:12:00Z") },
-    { id: "T2", nombre: "Carlos", apellidos: "Gómez Díaz", dni: "87654321X", email: "carlos@ejemplo.es", movil: "600 333 444", puesto: "Mecánico", centro: "", centroId: "C2", departamentoId: "D2", estado: "ACTIVO", fechaAlta: "2027-01-04", fechaBaja: "", tienePin: true, bloqueoMin: 0, jornada: "COMPLETA", porcentaje: 100, vacacionesDias: "", codigo: "1002", ajustes: {}, docs: docsCon(function (d) { return d.id === "CONTRATO" || d.id === "CONSENTIMIENTO_IMAGEN" ? "NO_APLICA" : d.firmaEmpresa ? "PENDIENTE_EMPRESA" : "OK"; }, "2027-01-05T17:15:00Z") },
+    { id: "T2", nombre: "Carlos", apellidos: "Gómez Díaz", dni: "87654321X", email: "carlos@ejemplo.es", movil: "600 333 444", puesto: "Mecánico", centro: "", centroId: "C2", departamentoId: "D2", departamentoIds: ["D2", "D1"], estado: "ACTIVO", fechaAlta: "2027-01-04", fechaBaja: "", tienePin: true, bloqueoMin: 0, jornada: "COMPLETA", porcentaje: 100, vacacionesDias: "", codigo: "1002", ajustes: {}, docs: docsCon(function (d) { return d.id === "CONTRATO" || d.id === "CONSENTIMIENTO_IMAGEN" ? "NO_APLICA" : d.firmaEmpresa ? "PENDIENTE_EMPRESA" : "OK"; }, "2027-01-05T17:15:00Z") },
     { id: "T3", nombre: "Marta", apellidos: "Sánchez López", dni: "11223344B", email: "marta@ejemplo.es", movil: "600 555 666", puesto: "Dependienta", centro: "", centroId: "C1", departamentoId: "D1", estado: "ACTIVO", fechaAlta: "2027-02-08", fechaBaja: "", tienePin: false, bloqueoMin: 0, jornada: "PARCIAL", porcentaje: 100, vacacionesDias: "", codigo: "1003", ajustes: {}, docs: docsCon(function (d) { return d.id === "CONTRATO" || d.id === "CONSENTIMIENTO_IMAGEN" ? "NO_APLICA" : d.id === "MODELO_145" || d.id === "EPIS" ? "FALTA" : "OK"; }, "2027-02-08T12:40:00Z") },
     { id: "T4", nombre: "Javier", apellidos: "Romero Peña", dni: "99887766C", email: "javier@ejemplo.es", movil: "", puesto: "Mecánico", centro: "", centroId: "C2", departamentoId: "D2", estado: "BAJA", fechaAlta: "2026-06-01", fechaBaja: "2026-12-31", tienePin: false, bloqueoMin: 0, jornada: "COMPLETA", porcentaje: 100, vacacionesDias: "", codigo: "1004", ajustes: {}, archivado: "2027-01-01T08:00:00Z", suprimirDesde: "2031-01-01T00:00:00Z", docs: docsCon(function (d) { return d.id === "CONTRATO" || d.id === "CONSENTIMIENTO_IMAGEN" ? "NO_APLICA" : "OK"; }, "2026-06-02T10:00:00Z") }
   ];
@@ -200,7 +200,7 @@
   }
   function calendarioMes(tid, mes) { var out = [], k = mes + "-01", fin = finMes(mes); while (k <= fin) { out.push(diaPersona(tid, k)); k = sumarK(k, 1); } return out; }
   function visibles(d, conBajas) {
-    return trabajadores.filter(function (t) { return (conBajas || t.estado === "ACTIVO") && (!d.centroId || t.centroId === d.centroId) && (!d.departamentoId || t.departamentoId === d.departamentoId) && (!d.trabajadorId || t.id === d.trabajadorId); });
+    return trabajadores.filter(function (t) { return (conBajas || t.estado === "ACTIVO") && (!d.centroId || t.centroId === d.centroId) && (!d.departamentoId || (t.departamentoIds || [t.departamentoId]).indexOf(d.departamentoId) >= 0) && (!d.trabajadorId || t.id === d.trabajadorId); });
   }
   function filaSaldo(t, mes) {
     var cal = calendarioMes(t.id, mes);
@@ -224,7 +224,7 @@
       var trabajados = []; var abierto = null;
       f.forEach(function (x) { var m = new RD(x.hora), min = m.getHours() * 60 + m.getMinutes(); if (x.tipo === "ENTRADA" || x.tipo === "REANUDAR") abierto = min; else if (abierto !== null) { trabajados.push([abierto, min]); abierto = null; } });
       if (abierto !== null) trabajados.push([abierto, AHORA_MIN]);
-      return { trabajadorId: t.id, nombre: nombreDe(t), centro: nombreCentro(t.centroId), departamento: nombreDep(t.departamentoId), grupo: grupo, ausencia: d.ausencia, festivo: d.festivo, tramosTeoricos: tr, textoHorario: d.tramosTeoricos, horario: d.horario, tramosTrabajados: trabajados, trabajadoMin: d.trabajadoMin, fichajes: f };
+      return { trabajadorId: t.id, nombre: nombreDe(t), centro: nombreCentro(t.centroId), departamento: (t.departamentoIds || [t.departamentoId]).map(nombreDep).filter(Boolean).join(", "), grupo: grupo, ausencia: d.ausencia, festivo: d.festivo, tramosTeoricos: tr, textoHorario: d.tramosTeoricos, horario: d.horario, tramosTrabajados: trabajados, trabajadoMin: d.trabajadoMin, fichajes: f };
     });
     return { dia: HOY, ahoraMin: AHORA_MIN, grupos: grupos, personas: personas, pendientes: { solicitudes: solicitudes.filter(function (s) { return s.estado === "PENDIENTE"; }).length, ausencias: ausencias.filter(function (a) { return a.estado === "SOLICITADA"; }).length, intercambios: intercambios.filter(function (x) { return x.estado === "ACEPTADO"; }).length, incidencias: incidencias.filter(function (i) { return !i.revisada && i.dia >= sumarK(HOY, -7); }).length } };
   }
@@ -254,7 +254,7 @@
       if (!t.nombre || !t.apellidos || !t.dni || !t.email || !t.puesto) throw new Error("Faltan campos obligatorios.");
       var ex = t.id ? trab(t.id) : null;
       if (!ex) { ex = { id: id("T"), tienePin: false, bloqueoMin: 0, docs: docsCon(function (d) { return d.obligatorio ? "FALTA" : "NO_APLICA"; }, ""), ajustes: {} }; trabajadores.push(ex); asignaciones[ex.id] = []; }
-      ["nombre", "apellidos", "dni", "email", "movil", "puesto", "centro", "centroId", "departamentoId", "fechaAlta", "estado", "fechaBaja", "jornada", "porcentaje", "vacacionesDias", "codigo", "ajustes"].forEach(function (k) { if (t[k] !== undefined) ex[k] = t[k]; });
+      ["nombre", "apellidos", "dni", "email", "movil", "puesto", "centro", "centroId", "departamentoId", "departamentoIds", "fechaAlta", "estado", "fechaBaja", "jornada", "porcentaje", "vacacionesDias", "codigo", "ajustes"].forEach(function (k) { if (t[k] !== undefined) ex[k] = t[k]; });
       if (ex.estado === "BAJA" && !ex.archivado) { ex.archivado = new RD().toISOString(); ex.suprimirDesde = "2031-02-10T00:00:00Z"; return { archivado: { suprimirDesde: ex.suprimirDesde, enlacesAnulados: false } }; }
       if (ex.estado === "ACTIVO" && ex.archivado) { delete ex.archivado; delete ex.suprimirDesde; ex.tienePin = false; return { reactivado: true }; }
       return {};

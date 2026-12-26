@@ -230,6 +230,10 @@ label.chk input { width: 16px; height: 16px; min-height: 0; margin: 0; }
 .rejilla-horario th:first-child { text-align: left; white-space: nowrap; }
 .rejilla-horario input { width: 100%; min-width: 96px; min-height: 38px; padding: 6px 8px; font-size: 0.82rem; text-align: center; }
 .lista-marcas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 14px; }
+fieldset.marcas-dep { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-width: 0; }
+.marcas-dep legend { display: flex; align-items: center; gap: 6px; font-size: .85rem; font-weight: 600; padding: 0; margin-bottom: 8px; }
+.marcas-dep .lista-marcas { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.marcas-dep label.chk { min-height: 32px; }
 .lista-marcas.compacta { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 label.chk.bloque { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--gris-claro); }
 label.chk.bloque input { margin-top: 3px; }

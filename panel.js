@@ -44,11 +44,14 @@
   const trabajadores = () => (S.resumen && S.resumen.trabajadores) || [];
   const trabajadorPorId = id => trabajadores().find(t => t.id === id);
   const nombreCentro = id => ((S.org && S.org.centros || []).find(c => c.id === id) || {}).nombre || "";
+  // Una persona puede estar en varios departamentos. Los servidores anteriores a la 2.20.0 solo mandan el primero.
+  const depsDe = t => t.departamentoIds || (t.departamentoId ? [t.departamentoId] : []);
+  const nombresDeps = t => depsDe(t).map(nombreDep).filter(Boolean).join(", ");
   const nombreDep = id => ((S.org && S.org.departamentos || []).find(c => c.id === id) || {}).nombre || "";
   const nombreHorario = id => ((S.org && S.org.horarios || []).find(c => c.id === id) || {}).nombre || "";
   const hayCentros = () => !!(S.org && (S.org.centros || []).filter(c => c.activo).length);
   function filtros() { return { centroId: S.filtros.centroId, departamentoId: S.filtros.departamentoId }; }
-  function enFiltro(t) { const f = S.filtros; return (!f.centroId || t.centroId === f.centroId) && (!f.departamentoId || t.departamentoId === f.departamentoId); }
+  function enFiltro(t) { const f = S.filtros; return (!f.centroId || t.centroId === f.centroId) && (!f.departamentoId || depsDe(t).indexOf(f.departamentoId) >= 0); }
   function activos() { return trabajadores().filter(t => t.estado === "ACTIVO" && !t.suprimido && enFiltro(t)); }
   function iniciales(n) { return String(n || "").trim().split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase(); }
   function colorDe(s) { let h = 0; for (let i = 0; i < String(s).length; i++) h = (h * 31 + String(s).charCodeAt(i)) % 6; return "c" + h; }
@@ -673,12 +676,12 @@
   function docsPendientes(t) { return docsMatriz().filter(d => { const e = t.docs && t.docs[d.id]; const est = e ? e.estado : (d.obligatorio ? "FALTA" : "NO_APLICA"); return ["FALTA", "CADUCADO", "VERSION_ANTIGUA", "PENDIENTE_EMPRESA"].indexOf(est) >= 0; }).length; }
   function pintarTablaPersonas(caja) {
     const q = PF.texto.trim().toLowerCase();
-    const lista = trabajadores().filter(t => !t.suprimido && (!PF.estado || t.estado === PF.estado) && (!PF.centroId || t.centroId === PF.centroId) && (!PF.departamentoId || t.departamentoId === PF.departamentoId) && (!q || (nombreCompleto(t) + " " + t.dni + " " + t.email).toLowerCase().indexOf(q) >= 0));
+    const lista = trabajadores().filter(t => !t.suprimido && (!PF.estado || t.estado === PF.estado) && (!PF.centroId || t.centroId === PF.centroId) && (!PF.departamentoId || depsDe(t).indexOf(PF.departamentoId) >= 0) && (!q || (nombreCompleto(t) + " " + t.dni + " " + t.email).toLowerCase().indexOf(q) >= 0));
     const t = tabla(["Persona", hayCentros() ? "Centro · departamento" : "Departamento", "Alta", "Documentos", "PIN de fichaje", "Estado", ""]);
     const tb = t.tBodies[0];
     lista.forEach(x => {
       const pend = docsPendientes(x);
-      const tr = fila([celdaPersona(nombreCompleto(x), x.puesto || ""), { text: [nombreCentro(x.centroId) || x.centro, nombreDep(x.departamentoId)].filter(Boolean).join(" · ") }, { text: x.fechaAlta ? P.fechaCorta(x.fechaAlta) : "" },
+      const tr = fila([celdaPersona(nombreCompleto(x), x.puesto || ""), { text: [nombreCentro(x.centroId) || x.centro, nombresDeps(x)].filter(Boolean).join(" · ") }, { text: x.fechaAlta ? P.fechaCorta(x.fechaAlta) : "" },
         el("td", {}, [chip(pend ? pend + " pendiente" + (pend > 1 ? "s" : "") : "Al día", pend ? "error" : "ok")]),
         el("td", {}, [chip(x.bloqueoMin ? "Bloqueado" : x.tienePin ? "Tiene PIN" : "Sin PIN", x.bloqueoMin ? "error" : x.tienePin ? "ok" : "aviso")]),
         el("td", {}, [chip(x.estado === "ACTIVO" ? "En activo" : x.archivado ? "Baja (archivado)" : "Baja", x.estado === "ACTIVO" ? "ok" : "neutro")]),
@@ -736,7 +739,8 @@
     f.nombre = entrada("text", V("nombre"), { autocomplete: "off", required: true }); f.apellidos = entrada("text", V("apellidos")); f.dni = entrada("text", V("dni")); f.email = entrada("email", V("email")); f.movil = entrada("tel", V("movil")); f.puesto = entrada("text", V("puesto"));
     f.fechaAlta = entrada("date", String(V("fechaAlta")).slice(0, 10)); f.estado = selector([["ACTIVO", "En activo"], ["BAJA", "Baja"]], V("estado", "ACTIVO"), null); f.fechaBaja = entrada("date", String(V("fechaBaja")).slice(0, 10));
     f.centroId = selector((org.centros || []).filter(x => x.activo || x.id === t.centroId), V("centroId"), "Sin centro"); f.centro = entrada("text", V("centro"));
-    f.departamentoId = selector((org.departamentos || []).filter(x => x.activo || x.id === t.departamentoId), V("departamentoId"), "Sin departamento");
+    const deps = (org.departamentos || []).filter(x => x.activo || depsDe(t).indexOf(x.id) >= 0);
+    f.deps = deps.map(x => { const i = el("input", { type: "checkbox", value: x.id }); i.checked = depsDe(t).indexOf(x.id) >= 0; return i; });
     f.jornada = selector([["COMPLETA", "Completa"], ["PARCIAL", "Parcial"], ["REDUCIDA", "Reducida"]], V("jornada"), "Sin indicar"); f.porcentaje = entrada("number", V("porcentaje"), { min: 1, max: 100, placeholder: "100" }); f.vacacionesDias = entrada("number", V("vacacionesDias"), { placeholder: "Los de la empresa" }); f.codigo = entrada("text", V("codigo"), { placeholder: "Para la tableta" }); f.codigoNomina = entrada("text", V("codigoNomina"), { placeholder: "El de la gestoría", maxlength: "12" });
     const aj = t.ajustes || {};
     f.canales = selector([["WEB,TABLETA", "Móvil o tableta"], ["WEB", "Solo su móvil u ordenador"], ["TABLETA", "Solo la tableta del centro"]], aj.canalesFichaje || "", "Como su centro"); f.geo = selector([["NO", "Puede fichar sin ubicación (remoto o sin centro fijo)"], ["OPCIONAL", "Se guarda si la permite"], ["OBLIGATORIA", "Obligatoria: solo cerca de su centro"]], aj.geolocalizacion || "", "Como su centro"); f.saldo = selector([["SI", "Sí"], ["NO", "No"]], aj.mostrarSaldoTrabajador || "", "Como su centro"); f.rec = selector([["SI", "Sí"], ["NO", "No"]], aj.recordatorioFichar || "", "Como su centro"); f.avHora = selector([["SI", "Sí"], ["NO", "No"]], aj.avisoHoraFichaje || "", "Como su centro"); f.fest = entrada("text", aj.festivosCalendarios || "", { placeholder: "Los de su centro" });
@@ -747,8 +751,10 @@
     c.appendChild(el("div", { class: "dos" }, [campo("Nombre *", f.nombre), campo("Apellidos *", f.apellidos)]));
     c.appendChild(el("div", { class: "dos" }, [campo("DNI o NIE *", f.dni), campo("Email *", f.email)]));
     c.appendChild(el("div", { class: "dos" }, [campo("Móvil", f.movil), campo("Puesto *", f.puesto)]));
-    c.appendChild(el("div", { class: "dos" }, [hayCentros() ? campo("Centro", f.centroId) : campo("Centro", f.centro), campo("Departamento", f.departamentoId)]));
-    c.appendChild(el("div", { class: "tres" }, t.id ? [campo("Fecha de alta", f.fechaAlta), campo("Estado", f.estado), campo("Fecha de baja", f.fechaBaja)] : [campo("Fecha de alta", f.fechaAlta)]));
+    c.appendChild(el("div", { class: "dos" }, [campo("Fecha de alta", f.fechaAlta), hayCentros() ? campo("Centro", f.centroId) : campo("Centro", f.centro)]));
+    if (deps.length) c.appendChild(el("fieldset", { class: "campo marcas-dep" }, [el("legend", {}, ["Departamentos", ayuda("Sirven para filtrar la plantilla, agrupar las ausencias, mandar tareas o documentos a un grupo y dar acceso a un responsable solo a su equipo. No cambian el horario ni el sueldo.")]),
+      el("div", { class: "lista-marcas" }, deps.map((x, i) => el("label", { class: "chk" }, [f.deps[i], " " + x.nombre]))), el("small", { class: "ayuda", text: "Marca todos en los que trabaja." })]));
+    if (t.id) c.appendChild(el("div", { class: "dos" }, [campo("Estado", f.estado), campo("Fecha de baja", f.fechaBaja)]));
     c.appendChild(campo("Ubicación al fichar", f.geo, "A quien trabaje en remoto, se mueva entre clientes o no tenga centro fijo, márcale «Puede fichar sin ubicación». Con «Como su centro» se aplica lo que tenga configurado su centro (si es obligatoria, solo podrá fichar cerca de él)."));
     c.appendChild(el("details", { class: "avanzado" }, [el("summary", { text: "Jornada, vacaciones y ajustes" }),
       el("div", { class: "tres", style: "margin-top:10px" }, [campo("Tipo de jornada", f.jornada), campo("Porcentaje", f.porcentaje), campo("Vacaciones al año", f.vacacionesDias)]),
@@ -759,7 +765,8 @@
       campo("Calendarios de festivos", f.fest, "Separados por comas. Vacío: los de su centro.")]));
     if (t.id && !t.suprimido && tiene("FIRMAS") && global() && t.docs && t.docs.DATOS_ALTA && t.docs.DATOS_ALTA.fecha) c.appendChild(cajaDatosAlta(t));
     const guardar = boton("Guardar", "", async b => {
-      const d = { id: t.id || "", nombre: f.nombre.value.trim(), apellidos: f.apellidos.value.trim(), dni: f.dni.value.trim().toUpperCase(), email: f.email.value.trim().toLowerCase(), movil: f.movil.value.trim(), puesto: f.puesto.value.trim(), centro: f.centro.value.trim(), fechaAlta: f.fechaAlta.value, estado: f.estado.value, fechaBaja: f.fechaBaja.value, departamentoId: f.departamentoId.value, jornada: f.jornada.value, porcentaje: f.porcentaje.value, vacacionesDias: f.vacacionesDias.value, codigo: f.codigo.value.trim(), codigoNomina: f.codigoNomina.value.trim(), ajustes: Object.assign({}, aj, { canalesFichaje: f.canales.value, geolocalizacion: f.geo.value, mostrarSaldoTrabajador: f.saldo.value, recordatorioFichar: f.rec.value, avisoHoraFichaje: f.avHora.value, festivosCalendarios: f.fest.value.trim() }) };
+      const d = { id: t.id || "", nombre: f.nombre.value.trim(), apellidos: f.apellidos.value.trim(), dni: f.dni.value.trim().toUpperCase(), email: f.email.value.trim().toLowerCase(), movil: f.movil.value.trim(), puesto: f.puesto.value.trim(), centro: f.centro.value.trim(), fechaAlta: f.fechaAlta.value, estado: f.estado.value, fechaBaja: f.fechaBaja.value, departamentoIds: f.deps.filter(i => i.checked).map(i => i.value), jornada: f.jornada.value, porcentaje: f.porcentaje.value, vacacionesDias: f.vacacionesDias.value, codigo: f.codigo.value.trim(), codigoNomina: f.codigoNomina.value.trim(), ajustes: Object.assign({}, aj, { canalesFichaje: f.canales.value, geolocalizacion: f.geo.value, mostrarSaldoTrabajador: f.saldo.value, recordatorioFichar: f.rec.value, avisoHoraFichaje: f.avHora.value, festivosCalendarios: f.fest.value.trim() }) };
+      d.departamentoId = d.departamentoIds[0] || "";
       if (hayCentros()) d.centroId = f.centroId.value;
       if (!d.nombre || !d.apellidos || !d.dni || !d.email || !d.puesto) { error.textContent = "Faltan campos obligatorios: nombre, apellidos, DNI, email y puesto."; error.classList.remove("oculto"); return; }
       error.classList.add("oculto");
@@ -1776,7 +1783,7 @@
   const OPCIONES_CENTRO = [["canalesFichaje", "Cómo se ficha"], ["geolocalizacion", "Ubicación al fichar"], ["mostrarSaldoTrabajador", "Las personas ven su saldo"], ["recordatorioFichar", "Recordatorio a quien no ficha"], ["avisoHoraFichaje", "Aviso a la hora de cada fichaje"], ["intercambiosTurno", "Intercambios de turno"]];
   async function cargarOrg() { S.org = await api("adminOrganizacion", {}); pintarFiltros(); return S.org; }
   const repintarOrg = async () => { try { await cargarOrg(); } catch (e) { P.toast(e.message, 7000); } cacheBorrar(); pintarVista("organizacion", true); };
-  const personasEn = (campo, id) => trabajadores().filter(t => t.estado === "ACTIVO" && t[campo] === id).length;
+  const personasEn = (campo, id) => trabajadores().filter(t => t.estado === "ACTIVO" && (campo === "departamentoId" ? depsDe(t).indexOf(id) >= 0 : t[campo] === id)).length;
   function pintarOrganizacion(cont, recargando, params) {
     if (params && params[0]) { OF.sub = params[0]; history.replaceState(null, "", "#organizacion/" + OF.sub); }
     cont.innerHTML = "";
@@ -1812,7 +1819,7 @@
     const chips = el("div", { class: "chips" });
     (o.departamentos || []).forEach(d => chips.appendChild(el("button", { type: "button", class: "chip pulsable" + (d.activo === false ? " neutro" : ""), text: d.nombre + " · " + personasEn("departamentoId", d.id), title: "Pulsa para renombrar o desactivar", onclick: () => editarDepartamento(d) })));
     if (!(o.departamentos || []).length) chips.appendChild(el("span", { class: "peq", text: "Sin departamentos." }));
-    caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Departamentos", ayuda("Tienda, taller, administración... Sirven para filtrar y para dar acceso a un responsable solo a su equipo.")]), boton("Nuevo departamento", "blanco medio", async b => { const n = await dialogo.preguntar("Nuevo departamento", "Nombre del departamento.", { etiqueta: "Nombre", requerido: true, ok: "Crear" }); if (!n) return; await llamar(b, "adminGuardarDepartamento", { departamento: { nombre: n, activo: true } }, async () => { P.toast("Departamento creado."); await repintarOrg(); }); }, "mas")]), chips]));
+    caja.appendChild(el("div", { class: "tarjeta" }, [el("div", { class: "cab-tarjeta" }, [el("h2", {}, ["Departamentos", ayuda("Tienda, taller, administración... Sirven para filtrar la plantilla, agrupar las ausencias, mandar tareas o documentos a un grupo y dar acceso a un responsable solo a su equipo. Una persona puede estar en varios: se marcan en su ficha.")]), boton("Nuevo departamento", "blanco medio", async b => { const n = await dialogo.preguntar("Nuevo departamento", "Nombre del departamento.", { etiqueta: "Nombre", requerido: true, ok: "Crear" }); if (!n) return; await llamar(b, "adminGuardarDepartamento", { departamento: { nombre: n, activo: true } }, async () => { P.toast("Departamento creado."); await repintarOrg(); }); }, "mas")]), chips]));
   }
   async function editarDepartamento(d) {
     const n = await dialogo.preguntar("Departamento " + d.nombre, "Cambia el nombre, o déjalo vacío para desactivarlo.", { etiqueta: "Nombre", valor: d.nombre, ok: "Guardar" });
@@ -2216,7 +2223,7 @@
     HOY_UNICO, GRUPOS, reunirPendientes, pintarInsignias, pintarEquipo: pintarHoy,
     S, api, llamar, ir, cajon, dialogo, menuEmergente, recargar,
     ui: { boton, chip, ico, circulo, avatar, ayuda, campo, entrada, selector, tabla, fila, vacia, vacio, cargandoEn, celdaPersona, navMes, cabecera, itemBandeja, subpestanas, descargar, descargarTexto, barraDia, escalaDia, textoFechas, nombreCompleto },
-    datos: { trabajadores, trabajadorPorId, activos, filtros, nombreCentro, nombreDep, global, conCache, cacheBorrar, tiene },
+    datos: { trabajadores, trabajadorPorId, activos, filtros, nombreCentro, nombreDep, depsDe, global, conCache, cacheBorrar, tiene },
     fechas: { hoyK, mesK, mesAnterior, mesSiguiente, sumarDias, finMesK, mesTexto, fechaK, diaLargo },
     acciones: { abrirFicha, abrirAusenciaNueva, abrirFichajeManual, resolverAusencia, anularAusencia, resolverSolicitud, trasCambioPendientes },
     ganchos: GANCHOS,

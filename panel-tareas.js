@@ -42,7 +42,7 @@
     const id = nuevoId(); // el mismo en cada intento: si se corta la conexión y se repite, no sale dos veces
     A.cajon.abrir({ titulo: "Nueva tarea", sub: "Sale en el portal de cada persona", icono: "bandeja", claseIcono: "azul", pintar: c => {
       // Toda su gente, aunque arriba haya un centro elegido: el servidor manda a todos.
-      const gente = D.trabajadores().filter(t => t.estado === "ACTIVO" && !t.suprimido), con = campo => { const h = {}; gente.forEach(t => { if (t[campo]) h[t[campo]] = 1; }); return h; }, hc = con("centroId"), hd = con("departamentoId");
+      const gente = D.trabajadores().filter(t => t.estado === "ACTIVO" && !t.suprimido), con = de => { const h = {}; gente.forEach(t => de(t).forEach(x => { h[x] = 1; })); return h; }, hc = con(t => t.centroId ? [t.centroId] : []), hd = con(D.depsDe);
       const centros = (S.org && S.org.centros || []).filter(x => hc[x.id]), deps = (S.org && S.org.departamentos || []).filter(x => hd[x.id]);
       const op = [["TODOS", (D.global() ? "Toda la empresa" : "Todo mi equipo") + " (" + gente.length + ")"]].concat(centros.length > 1 ? centros.map(x => ["CENTRO|" + x.id, x.nombre]) : [], deps.length > 1 ? deps.map(x => ["DEPARTAMENTO|" + x.id, "Departamento: " + x.nombre]) : [], [["PERSONAS", "Elegir personas"]]);
       const que = U.entrada("text", "", { maxlength: "120", placeholder: "Por ejemplo: revisar el escaparate" }), txt = el("textarea", { rows: "3", maxlength: "1500", placeholder: "Opcional" }), para = U.selector(op, "TODOS", null), lim = U.entrada("date", "", { min: F.hoyK() });
