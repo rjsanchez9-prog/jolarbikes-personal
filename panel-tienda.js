@@ -102,6 +102,37 @@
         await otra(); const t = el("textarea", { rows: "3", readonly: "readonly", "aria-label": "Enlace de activación" }); t.value = x.url;
         c.insertBefore(tarjeta("Enlace de activación", [el("p", { text: "Ábrelo una sola vez en ese dispositivo. No se vuelve a enseñar y vale como llave: no lo compartas con nadie más." }), t]), c.firstChild); t.focus(); t.select();
       }), "mas")]));
+    c.appendChild(tarjetaCarga());
+  }
+
+  // ---------- Traer los clientes y el historial de otro programa ----------
+  /** El archivo se lee aquí y se manda por partes. Repetirlo no duplica nada: lo que ya está se salta. */
+  function tarjetaCarga() {
+    const salida = el("div", { "aria-live": "polite" }), arch = el("input", { type: "file", accept: ".json,application/json", "aria-label": "Archivo de carga" }); let datos = null;
+    const partes = () => { const l = []; ["clientes", "fichas"].forEach(t => { for (let i = 0; i < datos[t].length; i += 200) l.push({ [t]: datos[t].slice(i, i + 200) }); }); return l; };
+    const di = (x, malo) => { salida.innerHTML = ""; salida.appendChild(el("p", { class: malo ? "nota-cajon error" : "", text: x })); };
+    const cargar = U.boton("Cargar en la tienda", "medio", async b => {
+      if (!datos || !await A.dialogo.confirmar("Cargar en la tienda", "Van a entrar " + plural(datos.clientes.length, "cliente", "clientes") + " y " + plural(datos.fichas.length, "ficha", "fichas") + ". No se borra ni se cambia nada de lo que ya hay.", { ok: "Cargar" })) return;
+      const l = partes(), t = { clientes: 0, fichas: 0, yaEstaban: 0, errores: [], parecidos: [] }; P.ocupado(b, true, ""); arch.disabled = true;
+      try {
+        for (let i = 0; i < l.length; i++) {
+          di("Cargando, parte " + (i + 1) + " de " + l.length + ". No cierres esta pantalla.");
+          const r = await A.api("adminTiendaCarga", l[i], { timeoutMs: 180000 }); ["clientes", "fichas", "yaEstaban"].forEach(k => { t[k] += r[k]; }); t.errores = t.errores.concat(r.errores); t.parecidos = t.parecidos.concat(r.parecidos);
+        }
+        di("Terminado. Han entrado " + plural(t.clientes, "cliente", "clientes") + " y " + plural(t.fichas, "ficha", "fichas") + "." + (t.yaEstaban ? " Ya estaban " + t.yaEstaban + "." : ""));
+        if (t.errores.length) salida.appendChild(el("p", { class: "nota-cajon error", text: "No han entrado " + t.errores.length + ": " + t.errores.slice(0, 10).map(x => x[0] + " (" + x[1] + ")").join(", ") }));
+        if (t.parecidos.length) salida.appendChild(el("p", { class: "peq", text: "Tienen el mismo teléfono que un cliente que ya estaba. Únelos en el gestor: " + t.parecidos.slice(0, 30).join(", ") + "." }));
+        D.cacheBorrar("tienda|");
+      } catch (e) { di("Se ha cortado: " + e.message + " Vuelve a pulsar «Cargar en la tienda»: sigue donde iba y no repite nada.", true); }
+      finally { P.ocupado(b, false); arch.disabled = false; }
+    }, "subir");
+    cargar.disabled = true;
+    arch.addEventListener("change", async () => {
+      datos = null; cargar.disabled = true; const f = arch.files[0]; if (!f) return;
+      try { const x = JSON.parse(await f.text()); if (x.formato !== "zuuma-carga-1" || !Array.isArray(x.clientes) || !Array.isArray(x.fichas)) throw 0; datos = x; cargar.disabled = false; di(plural(x.clientes.length, "cliente", "clientes") + " y " + plural(x.fichas.length, "ficha", "fichas") + " en el archivo."); }
+      catch (e) { di("Ese archivo no es una carga de Zuuma.", true); }
+    });
+    return tarjeta("Traer clientes e historial", [el("p", { class: "peq", text: "Para pasar aquí los datos de otro programa. Lo que ya está no se toca y no se crean cobros ni deudas." }), arch, salida, cargar]);
   }
 
   A.registrarVista("tienda", pintar);

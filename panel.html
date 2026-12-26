@@ -9,15 +9,15 @@
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="icon" href="assets/favicon.png?v=2">
-  <link rel="stylesheet" href="styles.css?v=2155">
-  <link rel="stylesheet" href="panel.css?v=2155">
-  <script src="marcas.js?v=2155"></script>
+  <link rel="stylesheet" href="styles.css?v=2160">
+  <link rel="stylesheet" href="panel.css?v=2160">
+  <script src="marcas.js?v=2160"></script>
   <!-- Diseño nuevo (25/12/2026): de momento solo en el entorno de pruebas y en la demostración con ?diseno=nuevo. En el real no se carga nada. -->
   <script>(function () {
     var q = new URLSearchParams(location.search), e = q.get("entorno"), p = false;
     try { p = e === "pruebas" || (e !== "real" && localStorage.getItem("entorno") === "pruebas"); } catch (x) { p = false; }
     window.DISENO_NUEVO = q.has("demo") ? q.get("diseno") === "nuevo" : p;
-    if (window.DISENO_NUEVO) { document.documentElement.classList.add("nuevo"); document.write('<link rel="stylesheet" href="panel-nuevo.css?v=2155">'); }
+    if (window.DISENO_NUEVO) { document.documentElement.classList.add("nuevo"); document.write('<link rel="stylesheet" href="panel-nuevo.css?v=2160">'); }
   })();</script>
 </head>
 <body class="panel">
@@ -190,17 +190,17 @@
     <div class="botones"><button class="btn secundario" id="dialogo-no" type="button">Cancelar</button><button class="btn" id="dialogo-si" type="button">Aceptar</button></div>
   </dialog>
 
-  <script src="config.js?v=2155"></script>
-  <script>if (/[?&]demo=/.test(location.search)) ["panel-demo.js?v=2155", "panel-demo-bikephy.js?v=2155", "panel-demo-24.js?v=2155", "panel-demo-25.js?v=2155", "tienda-reglas.js?v=2155", "tienda-demo.js?v=2155", "panel-demo-tienda.js?v=2155"].forEach(function (s) { document.write('<script src="' + s + '"><\/script>'); });</script>
-  <script src="common.js?v=2155"></script>
-  <script src="extraccion.js?v=2155"></script>
-  <script src="panel.js?v=2155"></script>
-  <script src="panel-contabilidad.js?v=2155"></script>
-  <script src="panel-ausencias.js?v=2155"></script>
-  <script src="panel-nominas.js?v=2155"></script>
-  <script src="panel-clientes.js?v=2155"></script>
-  <script src="panel-tienda.js?v=2155"></script>
-  <script>if (window.DISENO_NUEVO) document.write('<script src="panel-nuevo.js?v=2155"><\/script>');</script>
-  <script src="panel-hoy.js?v=2155"></script>
+  <script src="config.js?v=2160"></script>
+  <script>if (/[?&]demo=/.test(location.search)) ["panel-demo.js?v=2160", "panel-demo-bikephy.js?v=2160", "panel-demo-24.js?v=2160", "panel-demo-25.js?v=2160", "tienda-reglas.js?v=2160", "tienda-demo.js?v=2160", "panel-demo-tienda.js?v=2160"].forEach(function (s) { document.write('<script src="' + s + '"><\/script>'); });</script>
+  <script src="common.js?v=2160"></script>
+  <script src="extraccion.js?v=2160"></script>
+  <script src="panel.js?v=2160"></script>
+  <script src="panel-contabilidad.js?v=2160"></script>
+  <script src="panel-ausencias.js?v=2160"></script>
+  <script src="panel-nominas.js?v=2160"></script>
+  <script src="panel-clientes.js?v=2160"></script>
+  <script src="panel-tienda.js?v=2160"></script>
+  <script>if (window.DISENO_NUEVO) document.write('<script src="panel-nuevo.js?v=2160"><\/script>');</script>
+  <script src="panel-hoy.js?v=2160"></script>
 </body>
 </html>
