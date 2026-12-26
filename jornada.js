@@ -90,6 +90,24 @@
     } catch (e) { ul.innerHTML = ""; t.textContent = "No se han podido leer tus tareas." + pie; }
   }
 
+  // Tareas que mandan gerencia o la persona responsable de la tienda. Se marcan aunque no se haya fichado.
+  async function pintarTareas(hay) {
+    const caja = $("#tar-caja"); caja.classList.toggle("oculto", !hay); if (!hay) return;
+    if (!$("#tar-lista").children.length) $("#tar-texto").textContent = "Mirando tus tareas.";
+    try { dibujarTareas(await P.api("misTareas", { sesion: estado.sesion })); } catch (e) { $("#tar-lista").innerHTML = ""; $("#tar-texto").textContent = "No se han podido leer tus tareas."; }
+  }
+  function dibujarTareas(d) {
+    const ul = $("#tar-lista"), quedan = d.tareas.filter(x => !x.hecho).length, corto = k => P.fechaDeClave(k).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+    $("#tar-texto").textContent = quedan ? "Tienes " + quedan + (quedan === 1 ? " tarea pendiente." : " tareas pendientes.") : "No tienes tareas pendientes."; ul.innerHTML = "";
+    const marcar = async (b, x, hecho, nota) => { P.ocupado(b, true, ""); try { dibujarTareas(await P.api("marcarTarea", { sesion: estado.sesion, id: x.id, hecho, nota })); P.toast(hecho ? "Tarea hecha." : "La tarea vuelve a estar pendiente."); } catch (e) { P.ocupado(b, false); P.toast(e.message, 6000); } };
+    d.tareas.forEach(x => {
+      const cuando = x.hecho ? "Hecha" : x.limite ? (x.tarde ? "Era para el " + corto(x.limite) : x.limite === d.hoy ? "Para hoy" : "Para el " + corto(x.limite)) : "", linea = [x.urgente && !x.hecho ? "Urgente" : "", cuando, "De " + x.por, x.bastaUna && !x.hecho ? "Basta con que la haga una persona" : ""].filter(Boolean).join(". ") + ".";
+      const nota = P.el("input", { type: "text", maxlength: "400", class: "oculto", placeholder: "Escribe la nota", "aria-label": "Nota para " + x.titulo }), otra = P.el("button", { type: "button", class: "btn secundario peq", text: "Añadir nota", onclick: () => { nota.classList.remove("oculto"); otra.remove(); nota.focus(); } });
+      const bot = P.el("button", { type: "button", class: "btn peq" + (x.hecho ? " secundario" : ""), text: x.hecho ? "Deshacer" : "Marcar como hecha", "aria-label": (x.hecho ? "Deshacer: " : "Marcar como hecha: ") + x.titulo, onclick: () => marcar(bot, x, !x.hecho, nota.value.trim()) });
+      ul.appendChild(P.el("li", {}, [P.el("div", {}, [P.el("strong", { text: x.titulo }), P.el("small", { class: x.tarde || (x.urgente && !x.hecho) ? "tarde" : "", text: linea }), x.texto && !x.hecho ? P.el("p", { class: "tar-detalle", text: x.texto }) : null, x.hecho && x.nota ? P.el("p", { class: "tar-detalle", text: "Nota: " + x.nota }) : null, x.hecho ? null : nota, P.el("div", { class: "fila compacta" }, x.hecho ? [bot] : [bot, otra])].filter(Boolean))]));
+    });
+  }
+
   // Quien trabaja en la tienda ve cuánto tiene pendiente allí. Solo números: este móvil puede ser suyo.
   async function pintarTienda(entra, movil) {
     $("#tienda-caja").classList.toggle("oculto", !entra); if (!entra) return;
@@ -183,6 +201,7 @@
     if (Array.isArray(r.porFirmar)) pintarFirmas(r.porFirmar);
     if (r.olvido !== undefined) estado.olvido = r.olvido;
     pintarOlvido();
+    if (r.conTareas !== undefined) pintarTareas(!!r.conTareas && tiene("FICHAJE"));
     if (r.tienda !== undefined) { pintarTienda(!!r.tienda, r.tiendaMovil); pintarAlquiler(!!r.alquiler, r.tiendaMovil); }
     pintarExtras();
     document.querySelectorAll("[data-ir]").forEach(b => { const c = document.getElementById(b.dataset.ir); b.classList.toggle("oculto", c.classList.contains("oculto") || c.classList.contains("sin-modulo")); });

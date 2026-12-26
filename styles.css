@@ -176,6 +176,7 @@ textarea { min-height: 90px; resize: vertical; }
 /* Tareas de alquiler en «Mi portal» */
 .alq-lista { list-style: none; margin: 8px 0 14px; padding: 0; } .alq-lista li { border-top: 1px solid var(--gris-claro); } .alq-lista a, .alq-lista li > div { display: block; padding: 12px 0; color: inherit; text-decoration: none; min-height: 48px; } .alq-lista a:hover strong { text-decoration: underline; }
 .alq-lista strong { display: block; } .alq-lista small { color: var(--gris); font-size: .9rem; } .alq-lista small.tarde { color: var(--error); font-weight: 600; }
+.tar-detalle { margin: 6px 0 0; white-space: pre-line; overflow-wrap: anywhere; } #tar-lista .fila { margin-top: 10px; } #tar-lista input { margin-top: 10px; }
 
 /* Progreso */
 .progreso { display: flex; gap: 6px; margin: 10px 0 18px; }

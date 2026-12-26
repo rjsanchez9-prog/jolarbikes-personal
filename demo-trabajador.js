@@ -90,7 +90,7 @@
   function jornada(d) {
     const prox = []; for (let i = 0; i < 7; i++) { const x = dia(sumar(HOY, i)); prox.push({ dia: x.fecha, texto: x.tramosTeoricos, festivo: x.festivo, ausencia: x.ausencia }); }
     const a = aprobadaEn(HOY), ant = mes(mesAnterior);
-    return { sesion: "demo", nombre: "Laura Martín Ruiz", tienda: true, alquiler: true, tiendaMovil: turno(), olvido: olvido && !indicado ? { fecha: olvido, enPausa: false, marcas: marcasDe(olvido), propuesta: { pausaDesde: "", pausaHasta: "", salida: "20:00" }, rechazo: "" } : null, porFirmar: firmado ? [] : [{ token: "demo", titulos: DOCS.map(x => x.titulo) }], hoy: hoyReg.slice(), mes: mes(d.mes || HOY.slice(0, 7)),
+    return { sesion: "demo", nombre: "Laura Martín Ruiz", tienda: true, alquiler: true, conTareas: true, tiendaMovil: turno(), olvido: olvido && !indicado ? { fecha: olvido, enPausa: false, marcas: marcasDe(olvido), propuesta: { pausaDesde: "", pausaHasta: "", salida: "20:00" }, rechazo: "" } : null, porFirmar: firmado ? [] : [{ token: "demo", titulos: DOCS.map(x => x.titulo) }], hoy: hoyReg.slice(), mes: mes(d.mes || HOY.slice(0, 7)),
       extras: { horarioHoy: a ? { ausencia: tipoDe(a).nombre } : { texto: HORARIO }, proximos: prox, verSaldo: true, saldoAcumuladoMin: saldoAnual(), saldoPeriodo: "ANUAL", geolocalizacion: "OPCIONAL", intercambios: true, cerrado: false, avisosMovil: false,
         conformidad: { mes: mesAnterior, estado: conforme, trabajadoMin: ant.totalMin, teoricoMin: ant.calendario.reduce((s, x) => s + x.teoricoMin, 0), cubiertoMin: ant.calendario.reduce((s, x) => s + x.cubiertoMin, 0), saldoMin: ant.saldoMin } } };
   }
@@ -116,8 +116,13 @@
   ];
 
   // ---------- Servidor simulado ----------
+  const TAREAS = [
+    { id: "dt-1", titulo: "Revisar los extintores", texto: "Mirad la fecha de la etiqueta y mandadme la que esté caducada.", limite: HOY, urgente: true, bastaUna: true, por: "Responsable de tienda", hecho: "", nota: "" },
+    { id: "dt-2", titulo: "Leer el horario de Reyes", texto: "Está en el tablón. Dime si algún día no te cuadra.", limite: sumar(HOY, 2), por: "Administración", hecho: "", nota: "" }];
   const A = {
     miJornada: d => jornada(d),
+    misTareas: () => ({ hoy: HOY, tareas: TAREAS.slice().sort((a, b) => !!a.hecho - !!b.hecho).map(x => Object.assign({}, x)) }),
+    marcarTarea: d => { const x = TAREAS.find(y => y.id === d.id); x.hecho = d.hecho ? new Date().toISOString() : ""; x.nota = d.nota || ""; return A.misTareas(); },
     miAlquiler: () => ({ hoy: HOY, total: 5, tareas: [
       { id: "dr-14", t: "VUELVE", bici: "Strike 40, talla L, n.º 4", d: sumar(HOY, -4), h: sumar(HOY, -1), tarde: true, falta: ["fotosVuelta"] },
       { id: "dr-11", t: "SALE", bici: "Addict 50, talla M, n.º 2", d: HOY, h: sumar(HOY, 6), falta: ["firma", "fianza", "cobro", "fotos"] },

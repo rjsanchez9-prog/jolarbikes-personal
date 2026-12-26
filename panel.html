@@ -113,6 +113,7 @@
         <a href="#ausencias" data-vista="ausencias"><svg class="ico"><use href="#i-ausencias"/></svg><span class="texto">Ausencias</span><span class="insignia vacia" data-insignia="ausencias"></span></a>
         <a href="#documentos" data-vista="documentos"><svg class="ico"><use href="#i-documentos"/></svg><span class="texto">Documentos</span><span class="insignia vacia" data-insignia="documentos"></span></a>
         <a href="#informes" data-vista="informes"><svg class="ico"><use href="#i-informes"/></svg><span class="texto">Informes</span><span class="insignia vacia" data-insignia="informes"></span></a>
+        <a href="#tareas" data-vista="tareas" id="menu-tareas" class="oculto"><svg class="ico"><use href="#i-bandeja"/></svg><span class="texto">Tareas</span></a>
         <a href="#tienda" data-vista="tienda" id="menu-tienda" class="oculto"><svg class="ico"><use href="#i-paquete"/></svg><span class="texto">Tienda</span></a>
         <div class="grupo" id="grupo-conta">
           <a href="#contabilidad" data-vista="contabilidad" class="grupo-cab"><svg class="ico"><use href="#i-contabilidad"/></svg><span class="texto">Contabilidad</span><span class="insignia vacia" data-insignia="contabilidad"></span></a>
@@ -164,6 +165,7 @@
         <section class="vista" id="v-informes" data-vista="informes" aria-label="Informes"></section>
         <section class="vista" id="v-organizacion" data-vista="organizacion" aria-label="Organización"></section>
         <section class="vista" id="v-contabilidad" data-vista="contabilidad" aria-label="Contabilidad"></section>
+        <section class="vista" id="v-tareas" data-vista="tareas" aria-label="Tareas"></section>
         <section class="vista" id="v-tienda" data-vista="tienda" aria-label="Tienda"></section>
         <section class="vista" id="v-clientes" data-vista="clientes" aria-label="Clientes"></section>
       </main>
@@ -191,7 +193,7 @@
   </dialog>
 
   <script src="config.js?v=2180"></script>
-  <script>if (/[?&]demo=/.test(location.search)) ["panel-demo.js?v=2180", "panel-demo-bikephy.js?v=2180", "panel-demo-24.js?v=2180", "panel-demo-25.js?v=2180", "tienda-reglas.js?v=2180", "tienda-demo.js?v=2180", "panel-demo-tienda.js?v=2180"].forEach(function (s) { document.write('<script src="' + s + '"><\/script>'); });</script>
+  <script>if (/[?&]demo=/.test(location.search)) ["panel-demo.js?v=2180", "panel-demo-bikephy.js?v=2180", "panel-demo-24.js?v=2180", "panel-demo-25.js?v=2180", "tienda-reglas.js?v=2180", "tienda-demo.js?v=2180", "panel-demo-tienda.js?v=2180", "panel-demo-tareas.js?v=2180"].forEach(function (s) { document.write('<script src="' + s + '"><\/script>'); });</script>
   <script src="common.js?v=2180"></script>
   <script src="extraccion.js?v=2180"></script>
   <script src="panel.js?v=2180"></script>
@@ -200,6 +202,7 @@
   <script src="panel-nominas.js?v=2180"></script>
   <script src="panel-clientes.js?v=2180"></script>
   <script src="panel-tienda.js?v=2180"></script>
+  <script src="panel-tareas.js?v=2180"></script>
   <script>if (window.DISENO_NUEVO) document.write('<script src="panel-nuevo.js?v=2180"><\/script>');</script>
   <script src="panel-hoy.js?v=2180"></script>
 </body>

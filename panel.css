@@ -597,3 +597,10 @@ tr.fila-error td { background: #FFF6F5; }
 @media (max-width: 1420px) { .superior .quien .nombre, .superior #btn-recargar span { display: none; } .superior .filtros-sup select { width: 140px; } }
 @media (min-width: 901px) and (max-width: 1180px) { .superior .empresa { max-width: 140px; min-width: 100px; } .superior .empresa small { display: none; } .superior .buscador { flex: 0 1 120px; } .superior .filtros-sup { flex: 0 0 auto; } .superior .filtros-sup select { width: 128px; } }
 button.chip { font-family: inherit; }
+
+/* Tareas */
+.tareas-gente { border: 1px solid var(--gris-claro); border-radius: 10px; padding: 4px 12px 8px; margin: 0 0 14px; max-height: 260px; overflow: auto; }
+.tarea-texto { white-space: pre-line; overflow-wrap: anywhere; }
+#v-tareas .que .chip { margin-left: 6px; }
+.tareas-gente legend { font-size: .85rem; font-weight: 600; padding: 0 4px; }
+.cajon .check.tarea-marca { display: flex; align-items: center; gap: 10px; } .cajon .check.tarea-marca input { margin: 0; min-height: 0; flex: none; }
