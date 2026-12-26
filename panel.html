@@ -12,11 +12,11 @@
   <link rel="stylesheet" href="styles.css?v=2215">
   <link rel="stylesheet" href="panel.css?v=2215">
   <script src="marcas.js?v=2215"></script>
-  <!-- Diseño nuevo (25/12/2026): de momento solo en el entorno de pruebas y en la demostración con ?diseno=nuevo. En el real no se carga nada. -->
+  <!-- Diseño nuevo (25/12/2026): de momento solo en el entorno de pruebas y en la demostración con ?diseno=nuevo o la de Bike Philosophy. En el real no se carga nada. -->
   <script>(function () {
     var q = new URLSearchParams(location.search), e = q.get("entorno"), p = false;
     try { p = e === "pruebas" || (e !== "real" && localStorage.getItem("entorno") === "pruebas"); } catch (x) { p = false; }
-    window.DISENO_NUEVO = q.has("demo") ? q.get("diseno") === "nuevo" : p;
+    window.DISENO_NUEVO = q.has("demo") ? q.get("diseno") === "nuevo" || q.get("demo") === "bikephy" : p;
     if (window.DISENO_NUEVO) { document.documentElement.classList.add("nuevo"); document.write('<link rel="stylesheet" href="panel-nuevo.css?v=2215">'); }
   })();</script>
 </head>
