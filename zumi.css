@@ -40,6 +40,8 @@ body:has(#zumi-burbuja:not(.oculto)) > .pie { padding-bottom: 88px; }
   #zumi { inset: var(--zumi-arriba, 0px) 0 0 0; width: auto; max-width: none; height: auto; border-radius: 0; }
 }
 @media (max-width: 620px) { .barra #zumi-burbuja { padding: 0 5px; } .barra #zumi-burbuja > span:nth-child(2) { display: none; } }
+/* En móvil y tableta la ficha abierta ocupa toda la pantalla: empieza debajo de la barra para poder preguntar también desde ella. */
+@media (max-width: 1080px) { body.tienda:has(#zumi-burbuja:not(.oculto)) #panel { top: calc(56px + var(--franja, 0px)); } }
 /* En un móvil estrecho no caben el nombre y «Ayuda»: queda el icono de ajustes, que ya dice de quién es. */
 @media (max-width: 430px) { .barra:has(#ayuda):has(#zumi-burbuja:not(.oculto)) #yo span { display: none; } }
 @media print { #zumi, #zumi-burbuja { display: none !important; } }
