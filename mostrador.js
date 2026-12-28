@@ -4,8 +4,8 @@
 (function () {
   "use strict";
   const P = window.Portal, DEMO = /[?&]demo=/.test(location.search), VER = DEMO && /[?&]mostrador=1/.test(location.search), ESPERA = VER ? 60000 : 5 * 60000;
-  // Hasta que administración lo vea en la demostración y dé el visto bueno, en la tienda real sigue la entrada de siempre.
-  const ENCENDIDO = false;
+  // Interruptor: con false vuelve la entrada de siempre, con correo y PIN.
+  const ENCENDIDO = true;
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   // En la demostración nada se escribe en el navegador.
   const memoria = {}, A = DEMO ? { get: (k, d) => k in memoria ? memoria[k] : d, set: (k, v) => { memoria[k] = v; }, del: k => { delete memoria[k]; } } : P.almacen;
