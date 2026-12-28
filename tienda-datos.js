@@ -205,7 +205,7 @@
   }
 
   window.TiendaDatos = {
-    DEMO, id, iniciar, actualizar, get nueva() { return !DEMO && nueva(); }, hacer, entrar, salir, sincronizar, enlace, foto, verMinis, verFoto, minis: i => minis[i], sinSubir: i => !!(porSubir[i] || apartadas[i]),
+    DEMO, id, iniciar, actualizar, get nueva() { return !DEMO && nueva(); }, /** Si el servidor ya es de esa versión o posterior: la web puede publicarse antes que él. */ servidorDesde(v) { const n = x => String(x).split(".").reduce((a, y) => a * 1000 + (+y || 0), 0); return !!DEMO || (!!vServidor && n(vServidor) >= n(v)); }, hacer, entrar, salir, sincronizar, enlace, foto, verMinis, verFoto, minis: i => minis[i], sinSubir: i => !!(porSubir[i] || apartadas[i]),
     get st() { return vista; }, get rev() { return rev; }, get yo() { return yo; }, get equipo() { return equipo; }, get tienda() { return tienda; }, get dentro() { return !!sesion && !tapada; }, get admin() { return admin; }, get movil() { return movil; },
     // A los clientes solo se les escribe desde el terminal de la tienda, que tiene su WhatsApp. Lo dice el servidor.
     get alquiler() { return alquiler; },

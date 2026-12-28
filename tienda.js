@@ -7,7 +7,7 @@
   const hoy = () => R.dia(new Date()), plural = (n, a, b) => n + " " + (n === 1 ? a : b);
   // La demostración de Bike Philosophy no habla de citas ni pedidos por la web.
   const WEB = !window.BPDemo; if (!WEB) R.AREAS.atencion = "Atención al cliente, garantías y pedidos";
-  const S = { tab: "hoy", filtro: "todo", ficha: "", cliente: "", q: "", cq: "", fq: "", cambios: {}, viejas: {}, dia: "", nota: {} };
+  const S = { tab: "hoy", filtro: "todo", ficha: "", cliente: "", q: "", cq: "", fq: "", cambios: {}, viejas: {}, dia: "", nota: {}, pasos: {} };
   const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
   const mia = f => { const q = R.quienes(f, D.st); return !!q.length && q.includes(D.yo); };
   const EN_TALLER = ["ENTRADA", "EN_MARCHA", "ESPERA_PIEZA"];
@@ -567,9 +567,19 @@
     return `<div class="sec"><h2>¿Qué ha dicho del presupuesto?</h2><div class="medios resp">${f.tipo === "TALLER" && tocaA(f).accion !== "presuOk" ? `<button type="button" class="b s" data-a="siPresu">Ha dicho que sí</button>` : ""}<button type="button" class="b s" data-a="presuNo">No lo quiere</button><button type="button" class="b s" data-seguir="PIENSA">Se lo está pensando</button><button type="button" class="b s" data-a="otroDia">Llamar otro día</button><button type="button" class="b s" data-seguir="NOCONTESTA">No contesta</button></div>
       <p class="sub">Enviado: ${fecha(s.enviado)}. ${s.n ? plural(s.n, "contacto", "contactos") + " después. " : ""}${s.proximo ? "Siguiente: " + fecha(s.proximo) + ". " : ""}${R.noSeArchiva(f) ? "No se archiva solo, porque ya se está trabajando en ella." : "Se archiva solo: " + fecha(s.archiva) + "."}</p><p class="sub${pasado ? " n2" : ""}">${pasado ? "El precio valía hasta el " : "Mantiene el precio hasta el "}${fecha(s.vale)}.${!pasado && R.dias(hoy(), s.vale) <= 3 ? " Le quedan pocos días." : ""}</p></div>`;
   }
+  /** Lo que lleva por dentro un trabajo, con lo ya marcado. Lo marcado que ya no esté en la lista también se enseña. */
+  function pasosDe(f, x) {
+    if (x.z || f.tipo !== "TALLER" || !D.servidorDesde("2.26.0")) return []; const s = x.s || [], l = TF.pasos(x.id, D.st.ajustes.pasos, f.tbici, f.elec).map(p => p.cab ? p : Object.assign({ h: s.find(y => y[0] === p.t) }, p));
+    return l.concat(s.filter(y => !l.some(p => !p.cab && p.t === y[0])).map(y => ({ t: y[0], h: y })));
+  }
+  const faltanPasos = (f, x) => pasosDe(f, x).filter(p => !p.cab && !p.h).length;
+  function pasosHtml(f, x, abierta) {
+    const l = pasosDe(f, x), n = l.filter(p => !p.cab), h = n.filter(p => p.h).length; if (!n.length) return ""; const c = f.id + "|" + x.k;
+    return `<li class="pasos"><details data-pasos="${esc(c)}" ${S.pasos[c] ? "open" : ""}><summary><span>Lo que lleva</span><b class="num">${h} de ${n.length}</b></summary><ul>${l.map(p => p.cab ? `<li class="grupo-p">${esc(p.t)}</li>` : `<li><label><input type="checkbox" data-paso="${esc(p.t)}" data-de="${esc(x.k)}" ${p.h ? "checked" : ""} ${abierta ? "" : "disabled"}><span>${esc(p.t)}</span></label>${p.h && p.h[2] ? `<small>${esc(p.h[2])}, ${cuando(p.h[1])}</small>` : ""}</li>`).join("")}</ul></details></li>`;
+  }
   function trabajosHtml(f, an) {
     if (f.tipo !== "TALLER" && f.tipo !== "PRESUPUESTO") return ""; const l = R.cuentan(f.trabajos), m = R.minutosDe(f), t = R.tramosDe(D.st, f), p = f.presu, abierta = !an && f.estado !== "ENTREGADA";
-    const uno = x => `<li>${f.tipo === "TALLER" ? `<label><input type="checkbox" data-hecho="${esc(x.k)}" ${x.h ? "checked" : ""} ${abierta ? "" : "disabled"}><span>${esc(x.n)}${x.c > 1 ? ` (${x.c})` : ""}${x.a ? ` <small class="sub">${{ P: "añadido, sin contestar", S: "añadido, dice que sí", V: "añadido sin preguntar" }[x.a]}</small>` : ""}</span></label>` : `<span>${esc(x.n)}${x.c > 1 ? ` (${x.c})` : ""}</span>`}<span class="num">${R.euros(x.p * x.c)}</span></li>`, mano = l.filter(x => !x.z), pz = l.filter(x => x.z);
+    const uno = x => `<li>${f.tipo === "TALLER" ? `<label><input type="checkbox" data-hecho="${esc(x.k)}" ${x.h ? "checked" : ""} ${abierta ? "" : "disabled"}><span>${esc(x.n)}${x.c > 1 ? ` (${x.c})` : ""}${x.a ? ` <small class="sub">${{ P: "añadido, sin contestar", S: "añadido, dice que sí", V: "añadido sin preguntar" }[x.a]}</small>` : ""}</span></label>` : `<span>${esc(x.n)}${x.c > 1 ? ` (${x.c})` : ""}</span>`}<span class="num">${R.euros(x.p * x.c)}</span></li>${pasosHtml(f, x, abierta)}`, mano = l.filter(x => !x.z), pz = l.filter(x => x.z);
     return `<div class="sec"><h2>Trabajos</h2>${mano.length ? `<ul class="tareas">${mano.map(uno).join("")}</ul>` : `<p class="sub">${pz.length ? "Ninguno apuntado." : "Elige los trabajos y las piezas, y se suman solos el precio y el tiempo."}</p>`}${pz.length ? `<h2 class="pz">Piezas</h2><ul class="tareas">${pz.map(uno).join("")}</ul>` : ""}
       ${m ? `<p class="sub">${tiempo(m)} de taller. ${t.length ? "Reservado " + esc(franjaTxt(t)) + "." : ["ENTRADA", "EN_MARCHA"].includes(f.estado) ? "Sin hora reservada en la agenda." : f.estado === "ESPERA_PIEZA" ? "Mientras espera la pieza no ocupa la agenda." : ""}</p>` : ""}
       ${p ? `<p class="sub">${{ ENVIADO: "Presupuesto enviado", ACEPTADO: "Presupuesto aceptado", RECHAZADO: "No acepta el presupuesto", ARCHIVADO: "Presupuesto archivado sin respuesta" }[p.e]}, ${cuando(p.fecha)}.</p>` : ""}
@@ -660,12 +670,17 @@
   }
   function manda(f) { if (!D.whats) return di(SOLO_TERMINAL); if (!f.importe) { abre(f.id); return di("Antes ponle los trabajos o el importe."); } avisa(f, null, R.presuClave(f)); }
   function mover(f, estado) { if (f.tipo === "PRESUPUESTO" && estado === "RECHAZADO") noQuiere(f); else if (f.estado === "CITA" && estado === "ENTRADA") formulario("rep", { ficha: f }); else if (estado === "ENTREGADA") entregar(f); else paso(f, estado); }
+  /** Solo pregunta si alguien ha empezado a marcar la lista y se ha quedado a medias: quien no la use no nota nada. */
+  function acabada(f) {
+    const l = R.cuentan(f.trabajos).filter(x => !x.h && (x.s || []).length && faltanPasos(f, x)); if (!l.length) return paso(f, "LISTA");
+    dialogo(`<h2>Queda algo sin marcar</h2><ul class="falta">${l.map(x => `<li><b>${esc(x.n)}</b>: ${pasosDe(f, x).filter(p => !p.cab && !p.h).slice(0, 8).map(p => esc(p.t)).join(", ")}${faltanPasos(f, x) > 8 ? " y más" : ""}.</li>`).join("")}</ul><div class="pie"><button type="button" class="b t" data-r="no">Seguir con ella</button><button type="button" class="b" data-r="si">Está lista</button></div>`, () => { setTimeout(() => paso(D.st.fichas[f.id], "LISTA"), 0); });
+  }
   function hacer(id) {
     const f = D.st.fichas[id], t = f && tocaA(f); if (!t) return;
     if (t.accion === "avisar" || t.accion === "recordar") avisa(f); else if (t.accion === "mandar") manda(f);
     else if (t.accion === "cobrar") cobra(f); else if (t.accion === "entregar") entregar(f); else if (t.accion === "aceptar") acepta(f); else if (t.accion === "presuOk") contesta(f, "ACEPTADO"); else if (t.accion === "usar") cobra(f); else if (t.accion === "devolver") devuelve(f);
     else if (t.accion === "duda") { if (haz({ op: "dudaHablada", ficha: f.id, vista: f.duda.fecha })) { abre(f.id); di("Apuntado. Si cambias algo, mándaselo otra vez"); } } else if (t.accion === "extraVisto") { if (haz({ op: "extraVisto", ficha: f.id })) abre(f.id); }
-    else if (t.accion === "lista") paso(f, "LISTA"); else if (t.accion === "recep") { if (haz({ op: "recepHablado", ficha: f.id, vista: f.recep.fecha })) { abre(f.id); di("Apuntado. Si cambias algo, mándaselo otra vez"); } } else mover(f, R.siguiente(f));
+    else if (t.accion === "lista") acabada(f); else if (t.accion === "recep") { if (haz({ op: "recepHablado", ficha: f.id, vista: f.recep.fecha })) { abre(f.id); di("Apuntado. Si cambias algo, mándaselo otra vez"); } } else mover(f, R.siguiente(f));
   }
   const botonesMedio = () => R.MEDIOS.filter(m => m[0] !== "FINANCIADO").map(m => `<button type="button" class="b s" data-r="${m[0]}">${m[1]}</button>`).join("") + `<button type="button" class="b s ancho" data-r="FINANCIADO">Financiado</button>`;
   /** alAcabar recibe cómo quitar lo que se acaba de cobrar, para que «Deshacer» lo deshaga todo. */
@@ -783,7 +798,7 @@
     };
     dialogo(`<h2>Ajustes</h2><p class="sub">Has entrado como ${esc(D.yo)}.</p>${e.rechazados.length ? `<div class="ojo">No se pudo guardar:</div>${e.rechazados.map((x, i) => `<p>${esc(x.error)}<br><span class="sub">${esc(cuenta(x.op))}</span> <button type="button" class="enl" data-r="tirar${i}">Entendido</button></p>`).join("")}` : ""}
       <h2 style="font-size:1rem">Quién lleva cada cosa</h2>${Object.keys(R.AREAS).map(k => `<fieldset class="reparto"><legend>${R.AREAS[k]}</legend>${D.equipo.map(e => `<label><input type="checkbox" data-area="${k}" value="${esc(e)}" ${R.repartoDe(D.st)[k].includes(e) ? "checked" : ""}>${esc(e)}</label>`).join("")}</fieldset>`).join("")}
-      <h2 style="font-size:1rem;margin-top:14px">Taller</h2><div class="din" style="align-items:center"><span>Reparaciones que se hacen a la vez</span><input class="num" type="number" min="1" max="10" data-mec value="${R.mecanicos(D.st)}" aria-label="Reparaciones que se hacen a la vez" style="width:76px;height:40px;border:1px solid #cfcad9;border-radius:8px;padding:0 8px"></div><p style="margin:8px 0 0"><button type="button" class="b s" data-r="tarifa">Precios y tiempos del taller</button></p>
+      <h2 style="font-size:1rem;margin-top:14px">Taller</h2><div class="din" style="align-items:center"><span>Reparaciones que se hacen a la vez</span><input class="num" type="number" min="1" max="10" data-mec value="${R.mecanicos(D.st)}" aria-label="Reparaciones que se hacen a la vez" style="width:76px;height:40px;border:1px solid #cfcad9;border-radius:8px;padding:0 8px"></div><p style="margin:8px 0 0"><button type="button" class="b s" data-r="tarifa">Precios y tiempos del taller</button>${D.servidorDesde("2.26.0") ? ` <button type="button" class="b s" data-r="pasos">Lo que lleva cada trabajo</button>` : ""}</p>
       <h2 style="font-size:1rem;margin-top:14px">A los cuántos días os avisa</h2>${Object.keys(z).map(k => `<div class="din" style="align-items:center"><span>${z[k]}</span><input class="num" type="number" min="1" max="365" data-dias="${k}" value="${A[k][0]}" aria-label="${z[k]}, días" style="width:76px;height:40px;border:1px solid #cfcad9;border-radius:8px;padding:0 8px"></div>`).join("")}
       <h2 style="font-size:1rem;margin-top:18px">Presupuestos</h2><p class="sub">Días desde que se manda. Por ejemplo, 1, 3, 7 son tres contactos.</p><div class="dl">${[["taller", "Preguntar en reparaciones"], ["venta", "Preguntar en ventas"], ["archivo", "Archivar si no contesta"], ["valeTaller", "Mantener precio, reparaciones"], ["valeVenta", "Mantener precio, ventas"]].map(x => `<label>${x[1]}<input class="num" inputmode="numeric" data-seg="${x[0]}" value="${[].concat(A.seguimiento[x[0]]).join(", ")}"></label>`).join("")}</div>
       <h2 style="font-size:1rem;margin-top:18px">Mensajes de WhatsApp</h2><p class="sub">Entre llaves va lo que se rellena solo: {nombre}, {texto}, {importe}, {pendiente}, {fecha}, {tienda}. En los presupuestos, {lineas}, {total} y {validez}; en «Contarle cómo va», {avance}. En lo que ha salido después, {nuevas} y {suma}. {enlace} es la página donde contesta el cliente.</p>${Object.keys(n).map(k => `<label style="margin-top:10px">${n[k]}<textarea rows="3" data-plantilla="${k}">${esc(D.st.plantillas[k] || R.PLANTILLAS[k])}</textarea></label>`).join("")}
@@ -791,11 +806,12 @@
       <p class="sub" style="margin-top:16px">Tu jornada: <a class="enl" href="jornada.html${consulta()}">fichar, vacaciones y documentos</a>${D.admin ? ` · <a class="enl" href="panel.html${consulta()}#tienda">Panel de administración</a>` : ""}</p>
       <div class="pie"><button type="button" class="b t" data-r="salir">Salir de este dispositivo</button><button type="button" class="b" data-r="ok">Guardar</button></div>`, (r, d) => {
       // Lo cambiado aquí se guarda antes de pasar a otra ventana.
-      if (/^(tirar|equipo|web|tarifa)/.test(r) && !guarda(d)) return false;
+      if (/^(tirar|equipo|web|tarifa|pasos)/.test(r) && !guarda(d)) return false;
       if (/^tirar/.test(r)) { D.descartar(+r.slice(5)); return; }
       if (r === "equipo") { setTimeout(equipo, 0); return; }
       if (r === "web") { setTimeout(conectaWeb, 0); return; }
       if (r === "tarifa") { setTimeout(editaTarifa, 0); return; }
+      if (r === "pasos") { setTimeout(editaPasos, 0); return; }
       if (r === "salir") { if (D.estado.pendientes && !confirm("Hay " + plural(D.estado.pendientes, "cambio", "cambios") + " sin subir y se perderían. ¿Salir de todos modos?")) return false; P.almacen.set("tiendaSalio", 1); P.almacen.set("tiendaSinSubir", 0); D.salir().then(() => location.reload()); return; }
       if (!guarda(d)) return false; di("Ajustes guardados");
     }).classList.add("larga");
@@ -815,6 +831,21 @@
     z.addEventListener("toggle", e => { if (e.target.open) g = e.target.dataset.g; else if (g === e.target.dataset.g) g = ""; }, true);
     z.addEventListener("click", e => { const b = e.target.closest("[data-tq]"); if (!b) return; const i = b.dataset.tq, n = pro.findIndex(x => x.id === i); if (n >= 0) pro.splice(n, 1); else { const x = base.find(y => y.id === i), v = cam[i] || [x.p, x.m, 0]; cam[i] = [v[0], v[1], v[2] ? 0 : 1]; } pinta(); });
     z.addEventListener("change", e => { const t = e.target, i = t.dataset.tp || t.dataset.tm; if (!i) return; const p = pro.find(x => x.id === i), x = base.find(y => y.id === i), v = t.dataset.tp ? cent(t.value) : /^\d{1,4}$/.test(t.value.trim()) && +t.value <= 2880 ? +t.value : null; t.setAttribute("aria-invalid", v === null); if (v !== null) { if (p) p[t.dataset.tp ? "p" : "m"] = v; else { const w = (cam[i] || [x.p, x.m, 0]).slice(); w[t.dataset.tp ? 0 : 1] = v; cam[i] = w; } } mal = !!z.querySelector("[aria-invalid=true]"); });
+  }
+
+  /** Lo que lleva cada trabajo por dentro: una línea por cosa. Se guarda solo lo que la tienda cambia sobre las listas de serie. */
+  function editaPasos() {
+    const V = Object.assign({}, D.st.ajustes.pasos), T = tarifa(), con = id => TF.lineas(id, V).length, limpia = v => v.split("\n").map(x => x.trim()).filter(Boolean);
+    let id = "rev-completa"; if (!T.some(t => t.id === id)) id = T[0].id;
+    const op = () => { const g = TF.grupos.concat([["propios", "Vuestros"]]), o = t => `<option value="${esc(t.id)}" ${t.id === id ? "selected" : ""}>${esc(t.n)}</option>`; return `<optgroup label="Con lista">${T.filter(t => con(t.id)).map(o).join("")}</optgroup>` + g.map(y => { const l = T.filter(t => t.g === y[0] && !con(t.id)); return l.length ? `<optgroup label="${esc(y[1])}, sin lista">${l.map(o).join("")}</optgroup>` : ""; }).join(""); };
+    const d = dialogo(`<h2>Lo que lleva cada trabajo</h2><p class="sub">Es la lista que va marcando el mecánico dentro de la ficha. El cliente no la ve.</p><label>Trabajo<select data-cual></select></label><label>Una cosa por línea<textarea rows="14" data-lineas maxlength="12000"></textarea></label><p class="sub">Si una línea acaba en dos puntos, es un título. Si empieza por «Solo doble:» o «Solo eléctrica:», sale solo en esas bicis.</p><p><button type="button" class="b s" data-r="serie">Volver a la lista de serie</button></p><div class="pie"><button type="button" class="b t" data-r="no">Cancelar</button><button type="button" class="b" data-r="si">Guardar</button></div>`, a => {
+      if (a === "serie") { delete V[id]; pinta(); return false; }
+      coge(); const mal = Object.keys(V).find(k => V[k].length > 80 || V[k].some(x => x.length > 160)); if (mal) { di("Caben 80 líneas por trabajo y 160 letras en cada una."); id = mal; pinta(); return false; }
+      if (!haz({ op: "ajuste", clave: "pasos", valor: V })) return false; di("Listas guardadas");
+    }), c = d.querySelector("[data-cual]"), z = d.querySelector("[data-lineas]");
+    function coge() { const l = limpia(z.value); if (JSON.stringify(l) === JSON.stringify(TF.serie(id))) delete V[id]; else V[id] = l; }
+    function pinta() { c.innerHTML = op(); z.value = TF.lineas(id, V).join("\n"); d.querySelector("[data-r=serie]").hidden = !TF.serie(id).length; }
+    c.onchange = () => { const n = c.value; coge(); id = n; pinta(); }; d.classList.add("larga"); pinta();
   }
 
   async function conectaWeb() {
@@ -904,13 +935,20 @@
     if (t.name === "x" && S.ficha && t.closest("[data-nota]")) { S.nota[S.ficha] = t.value; return; }
     if (t.id === "frase") { S.q = t.value; if (!S.q.trim()) S.cambios = {}; pintaEntendido(); } else if (t.id === "cq") { S.cq = t.value; pintaClientes(); } else if (t.id === "fq") { S.fq = t.value; pintaFotos(); }
   });
-  document.addEventListener("toggle", e => { if (e.target.id === "luego") S.luego = e.target.open; else if (e.target.id === "diam") S.diam = e.target.open; }, true);
+  document.addEventListener("toggle", e => { if (e.target.dataset && e.target.dataset.pasos) S.pasos[e.target.dataset.pasos] = e.target.open; else if (e.target.id === "luego") S.luego = e.target.open; else if (e.target.id === "diam") S.diam = e.target.open; }, true);
   document.addEventListener("change", e => {
     const t = e.target, d = t.dataset;
     if ($("#dlg").contains(t)) return;
     if (d.otrodia !== undefined) { if (t.value >= hoy()) { S.dia = t.value; pintaAgenda(); } return; }
     if (d.tiempo !== undefined) { const f = f0(), v = Math.round(+t.value); if (!haz({ op: "campos", ficha: f.id, campos: { minutos: v }, antes: { minutos: f.minutos } })) t.value = f.minutos; return; }
-    if (d.hecho) { const f = f0(), x = f.trabajos.find(y => y.k === d.hecho); t.blur(); if (haz({ op: "hecho", ficha: f.id, k: d.hecho, quitar: !t.checked }) && t.checked) di("Hecho: " + (x ? x.n : "")); return; }
+    if (d.hecho) { const f = f0(), x = f.trabajos.find(y => y.k === d.hecho); t.blur(); if (haz({ op: "hecho", ficha: f.id, k: d.hecho, quitar: !t.checked }) && t.checked) { const q = x && (x.s || []).length ? faltanPasos(f0(), x) : 0; di("Hecho: " + (x ? x.n : "") + (q ? `. Ojo, ${q === 1 ? "queda una cosa" : "quedan " + q + " cosas"} de su lista sin marcar` : "")); } return; }
+    if (d.paso) {
+      // Al marcar lo último se da por hecho el trabajo; al desmarcar algo, deja de estarlo.
+      const f = f0(), k = d.de, x0 = f.trabajos.find(y => y.k === k); t.blur(); if (!haz({ op: "paso", ficha: f.id, k, paso: d.paso, quitar: !t.checked })) { t.checked = !t.checked; return; }
+      const g = f0(), x = g.trabajos.find(y => y.k === k); if (!x || !x0) return;
+      if (t.checked && !x.h && !faltanPasos(g, x)) { if (haz({ op: "hecho", ficha: g.id, k })) di("Hecho todo: " + x.n); } else if (!t.checked && x.h) haz({ op: "hecho", ficha: g.id, k, quitar: true });
+      return;
+    }
     if (d.e) { const v = d.e === "importe" ? cent(t.value) : t.value; if (v === null) { S.cambios.importeMal = true; return di("El importe no se entiende. Escríbelo como 45 o 45,50."); } delete S.cambios.importeMal; S.cambios[d.e] = v; if (d.e === "tipo") S.cambios.estado = R.TIPOS[v].inicio; pintaEntendido(); }
     else if (d.campo) {
       const f = f0(); if (!f) return; let v = t.value; if (d.campo === "importe") { if (!v.trim()) { t.value = enCaja(f.importe); return; } v = cent(v); if (v === null) { t.value = enCaja(f.importe); return di("El importe no se entiende. Escríbelo como 45 o 45,50."); } }

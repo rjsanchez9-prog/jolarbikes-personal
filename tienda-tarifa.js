@@ -106,6 +106,32 @@ window.TiendaTarifa = (function () {
     {"id": "rosca", "g": "otros", "n": "Reparar una rosca", "p": 1800, "m": 10, "t": 9},
     {"id": "hora", "g": "otros", "n": "Una hora de taller", "p": 4300, "m": 60, "t": 24, "inc": "Para lo que no esté en la lista.", "v": {"elec": [6200, 60, 2]}}
   ];
+  /* Lo que lleva por dentro cada trabajo, para que el mecánico lo vaya marcando. Una línea que acaba en dos puntos es un título.
+     «Solo doble:» y «Solo eléctrica:» salen solo en esas bicis. La tienda cambia lo que quiera en Ajustes. */
+  const FRENOS = ["Frenos:", "Comprobar el desgaste de pastillas o zapatas", "Comprobar los discos o las llantas", "Ajustar y centrar los frenos"],
+    TRANSM = ["Transmisión:", "Medir el desgaste de la cadena", "Comprobar cassette, platos y roldanas", "Comprobar que la patilla está recta", "Ajustar el cambio y el desviador", "Engrasar la cadena"],
+    RUEDAS = ["Ruedas:", "Comprobar cubiertas y válvulas", "Comprobar radios y que giran rectas", "Comprobar los ejes o los cierres", "Poner las ruedas a su presión"],
+    APRIETES = ["Aprietes, con la dinamométrica:", "Potencia y manillar", "Tija y sillín", "Bielas y pedales", "Pinzas y discos", "Solo doble: basculante y amortiguador"],
+    ELEC = ["Solo eléctrica: comprobar batería, conexiones y luces", "Solo eléctrica: mirar si hay avisos en la pantalla"],
+    FINAL = ["Antes de entregarla:", "Buscar golpes o fisuras en el cuadro y la horquilla", "Probar la bici", "Apuntar en la ficha lo que haya que decirle al cliente"],
+    MEDIA = ["Limpieza:", "Lavar la bici", "Desengrasar la transmisión"], HOLG = ["Holguras y engrase:", "Quitar la holgura de la dirección", "Quitar la holgura de los bujes", "Comprobar la holgura del pedalier", "Sacar, limpiar y engrasar la tija", "Limpiar y engrasar la potencia"],
+    FONDO = ["Desmontar, limpiar y engrasar:", "Dirección", "Pedalier", "Buje delantero", "Buje trasero y núcleo", "Comprobar los rodamientos y avisar si hay que cambiarlos"], RUEDAS2 = RUEDAS.concat("Centrar la rueda delantera", "Centrar la rueda trasera");
+  const PASOS = {
+    "rev-basica": [].concat(FRENOS, TRANSM, RUEDAS, APRIETES, ELEC, FINAL),
+    "rev-media": [].concat(MEDIA, FRENOS, TRANSM, RUEDAS2, HOLG, APRIETES, ELEC, FINAL),
+    "rev-completa": [].concat(MEDIA, FONDO, FRENOS, TRANSM, RUEDAS2, HOLG, APRIETES, ELEC, FINAL),
+    "rep-completa": [].concat("Desmontaje:", "Desmontar la bici entera", "Limpiar el cuadro y las piezas", FONDO, "Solo doble: basculante y bieletas", "Cables y purgado:", "Purgar el freno delantero", "Purgar el freno trasero", "Cambiar cables y fundas", FRENOS, TRANSM, RUEDAS2, "Sacar, limpiar y engrasar la tija", "Limpiar y engrasar la potencia", APRIETES, ELEC, "Solo eléctrica: pasar el diagnóstico del motor", FINAL),
+    "freno-completo": ["Desmontar la pinza y la maneta", "Limpiar los pistones", "Cambiar los retenes", "Montar y purgar", "Limpiar el disco y las pastillas", "Centrar la pinza y apretar", "Comprobar que no pierde líquido", "Probar la frenada"],
+    "transmision-completa": ["Quitar cadena, cassette y platos", "Limpiar el núcleo y las bielas", "Comprobar que la patilla está recta", "Montar los platos y las bielas", "Montar el cassette", "Montar el cambio", "Poner la cadena a su medida", "Ajustar el cambio", "Probar todas las marchas"],
+    "grupo": ["Quitar el grupo anterior", "Limpiar las roscas y el pedalier", "Montar el pedalier y las bielas", "Montar cambio y desviador", "Montar las manetas", "Montar los frenos", "Pasar cables y latiguillos", "Montar cassette y cadena", "Ajustar el cambio", "Purgar o ajustar los frenos", "Repasar los aprietes con la dinamométrica", "Probar la bici"],
+    "horquilla-retenes": ["Apuntar presión y ajustes del cliente", "Sacar la horquilla y quitarle el aire", "Desmontar las botellas y vaciar el aceite", "Limpiar barras y botellas", "Comprobar el desgaste de barras y casquillos", "Cambiar retenes y espumas", "Poner el aceite nuevo en su cantidad", "Montar y apretar a su par", "Dejar la presión y los ajustes como estaban", "Comprobar que no pierde aceite ni aire"],
+    "horquilla-completa": ["Apuntar presión y ajustes del cliente", "Sacar la horquilla y quitarle el aire", "Desmontar las botellas y vaciar el aceite", "Desmontar la cámara de aire y cambiar sus juntas", "Desmontar el cartucho y cambiar sus juntas", "Poner aceite nuevo y purgar el cartucho", "Limpiar barras y botellas", "Comprobar el desgaste de barras y casquillos", "Cambiar retenes y espumas", "Poner el aceite de las botellas en su cantidad", "Montar y apretar a su par", "Dejar la presión y los ajustes como estaban", "Comprobar que no pierde aceite ni aire"],
+    "amortiguador-aire": ["Apuntar presión y ajustes del cliente", "Quitarle todo el aire y desmontarlo de la bici", "Abrir la cámara de aire y limpiarla", "Cambiar retenes y juntas", "Engrasar y cerrar", "Comprobar casquillos y tornillos", "Montarlo y apretar a su par", "Dejar la presión y los ajustes como estaban", "Comprobar que no pierde aire"],
+    "amortiguador-completo": ["Apuntar presión y ajustes del cliente", "Quitarle todo el aire y desmontarlo de la bici", "Abrir la cámara de aire y limpiarla", "Desmontar el cuerpo y vaciar el aceite", "Cambiar retenes y juntas", "Poner aceite nuevo y purgarlo", "Cargar el depósito a su presión", "Comprobar casquillos y tornillos", "Montarlo y apretar a su par", "Dejar la presión y los ajustes como estaban", "Comprobar que no pierde aceite ni aire"],
+    "basculante-engrase": ["Quitar la rueda y el amortiguador", "Desmontar las bieletas y el basculante", "Limpiar ejes y rodamientos", "Comprobar los rodamientos y avisar si hay que cambiarlos", "Engrasar y montar", "Apretar a su par", "Comprobar que se mueve suave y sin holgura"],
+    "montaje-caja": ["Comprobar que no viene golpeada y que no falta nada", "Montar manillar, tija, sillín, rueda y pedales", "Comprobar que las ruedas giran rectas", "Ajustar los frenos", "Ajustar el cambio", "Quitar la holgura de la dirección", "Repasar los aprietes con la dinamométrica", "Poner las ruedas a su presión", "Solo doble: poner la suspensión a su presión", "Solo eléctrica: cargar la batería y comprobar el motor", "Apuntar el número de serie", "Probar la bici"],
+    "montaje-completo": ["Preparar roscas, pedalier y dirección", "Montar horquilla y dirección", "Montar pedalier y bielas", "Montar las ruedas y las cubiertas", "Montar cambio, desviador y manetas", "Montar los frenos", "Pasar cables y latiguillos", "Montar cassette y cadena", "Montar manillar, tija y sillín", "Ajustar el cambio", "Purgar o ajustar los frenos", "Repasar los aprietes con la dinamométrica", "Probar la bici"]
+  };
   const NV = { carretera: "Carretera", rigida: "Montaña rígida", doble: "Doble suspensión", infantil: "Infantil", elec: "Eléctrica" };
   const llano = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const PALABRAS = {"pinchazo": "parche rueda camara", "camara": "pinchazo rueda", "centrado": "alabeo descentrada llanta", "cambio-radio": "radios roto", "enradiar": "radios montar", "sangrado": "purgar purgado liquido hidraulico", "pastillas": "chirria frenar", "cambio-ajuste": "marchas saltan velocidades", "cadena": "eslabon", "cassette": "pinones casete", "bielas": "eje", "direccion-engrase": "holgura rodamientos", "basculante-engrase": "bieletas doble suspension rodamientos", "basculante-rodamientos": "bieletas doble suspension", "cinta": "encintar", "tubelizar": "tubeless liquido antipinchazos", "rep-completa": "desmontar entera premium general", "rev-basica": "puesta punto general", "rev-completa": "puesta punto general", "rev-media": "puesta punto general", "motor": "bosch shimano", "software": "bosch shimano diagnostico", "lavado": "limpieza limpiar", "lavado-engrase": "limpieza limpiar", "pedalier-engrase": "crujido ruido eje", "pedalier-cambio": "crujido ruido eje", "hora": "mano de obra", "buje-engrase": "rueda eje", "cubierta": "neumatico rueda", "cubierta-tubeless": "neumatico rueda", "roldanas": "cambio poleas", "calas": "zapatillas", "tija-mantenimiento": "telescopica dropper", "tija-telescopica": "dropper", "horquilla-retenes": "suspension delantera pierde", "horquilla-completa": "suspension delantera cartucho", "amortiguador-aire": "suspension trasera pierde retenes", "amortiguador-completo": "suspension trasera", "diagnosis": "fallo error motor bateria", "cambio-actualizar": "di2 axs diagnostico software", "grupo-electronico": "di2 axs", "diagnostico": "revisar ver mirar"};
@@ -131,5 +157,17 @@ window.TiendaTarifa = (function () {
   }
   /** Todas las filas para cambiar precios: cada trabajo y cada tipo de bici. */
   function filas() { const r = [], de = n => "media de " + n + (n === 1 ? " taller" : " talleres"); TODO.forEach(t => { r.push({ id: t.id, base: t.id, g: t.g, n: t.n, p: t.p, m: t.m, f: de(t.t) }); Object.keys(t.v || {}).forEach(k => r.push({ id: t.id + "-" + k, base: t.id, g: t.g, n: t.n + ", " + NV[k].toLowerCase(), p: t.v[k][0], m: t.v[k][1], f: de(t.v[k][2]) })); }); return r; }
-  return { grupos: GRUPOS, lista, precio, vale, busca, filas };
+  /** Las líneas de un trabajo tal como se escriben en Ajustes: las de la tienda o, si no las ha cambiado, las de serie. */
+  function lineas(id, aj) { return id && aj && Array.isArray(aj[id]) ? aj[id] : Object.prototype.hasOwnProperty.call(PASOS, id) ? PASOS[id] : []; }
+  /** Lo que hay que hacer en esa bici: [{ t: texto, cab: es un título }]. Si no se sabe el tipo de bici, se enseña todo tal cual. */
+  function pasos(id, aj, tb, elec) {
+    const r = [], ya = {};
+    lineas(id, aj).forEach(x => {
+      const m = /^solo (doble|el[eé]ctrica)\s*:\s*(.+)$/i.exec(x); let t = x;
+      if (m) { const doble = llano(m[1]) === "doble"; if (doble ? tb === "doble" : elec) t = m[2].charAt(0).toUpperCase() + m[2].slice(1); else if (tb) return; }
+      const cab = /:$/.test(t); if (!cab) { if (ya[t]) return; ya[t] = 1; } r.push({ t: cab ? t.slice(0, -1) : t, cab });
+    });
+    return r.filter((x, i) => !x.cab || (r[i + 1] && !r[i + 1].cab));
+  }
+  return { lineas, pasos, serie: id => PASOS[id] || [], grupos: GRUPOS, lista, precio, vale, busca, filas };
 })();

@@ -251,6 +251,8 @@ var TiendaReglas = (function () {
     for (i = 0; i < l.length; i++) {
       x = l[i] || {}; k = String(x.k || ''); y = { k: k, id: limpio(x.id, 40), n: limpio(x.n, 120), p: centimos(x.p || 0), m: Number(x.m || 0), c: Number(x.c || 1), h: (v[k] && v[k].h) || '' };
       if (x.z || (v[k] && v[k].z)) { y.z = 1; y.m = 0; }
+      // Lo que el mecánico ha ido marcando dentro del trabajo no se pierde al cambiar precios u otros trabajos.
+      if (v[k] && v[k].s && v[k].id === y.id) y.s = v[k].s;
       // Lo que no quiso no se cambia desde aquí. Si se encarece o cambia algo que ya había aceptado, vuelve a estar sin contestar.
       if (v[k] && v[k].a === 'N') continue;
       if (v[k] && v[k].a) y.a = v[k].a === 'S' && (v[k].n !== y.n || y.p * y.c > v[k].p * v[k].c) ? 'P' : v[k].a;
@@ -721,6 +723,18 @@ var TiendaReglas = (function () {
         if (!!tr.h === !o.quitar) return { ok: true, tocados: [] };
         tr.h = o.quitar ? '' : ahora; if (presuNo(f) && !entregada(f)) f.importe = importeDe(f, f.trabajos); apunta(o.quitar ? 'HECHO_NO' : 'HECHO', f.id, f.cliente, '', tr.n); toca1('fichas', f); break;
       }
+      case 'paso': {
+        // Lo que lleva por dentro un trabajo, como una revisión: s: [[texto, cuándo, quién], ...]. Es interno y no cambia ni el precio ni el tiempo.
+        var tp = (f.trabajos || []).filter(function (x) { return x.k === o.k; })[0], pt = limpio(o.paso, 160), ps; if (!tp) return fallo('Ese trabajo ya no está en la ficha.');
+        if (f.tipo !== 'TALLER') return fallo('La lista de cosas por hacer es de las reparaciones.');
+        if (tp.a === 'N' && !o.quitar) return fallo('El cliente no lo quiso.');
+        if (!pt) return fallo('Falta decir qué se ha hecho.');
+        ps = (tp.s || []).filter(function (x) { return x[0] !== pt; });
+        if (o.quitar ? ps.length === (tp.s || []).length : ps.length < (tp.s || []).length) return { ok: true, tocados: [] };
+        if (!o.quitar) ps = ps.concat([[pt, ahora, limpio(o.por, 60)]]);
+        if (ps.length > 80 || JSON.stringify(f.trabajos).length > 30000) return fallo('Hay demasiadas cosas marcadas en esta ficha.');
+        if (ps.length) tp.s = ps; else delete tp.s; toca1('fichas', f); break;
+      }
       case 'presu': {
         if (['ENVIADO', 'ACEPTADO', 'RECHAZADO', 'ARCHIVADO', ''].indexOf(o.valor) < 0) return fallo('Cambio no válido.');
         if (o.no && !Object.prototype.hasOwnProperty.call(NOES, o.no)) return fallo('Ese motivo no existe.');
@@ -1073,10 +1087,16 @@ var TiendaReglas = (function () {
           pr = pr.map(function (x) { x = x || {}; if (!idBueno(x.id) || !limpio(x.n) || !bien(x.p, x.m)) mal = true; return { id: String(x.id), n: limpio(x.n, 80), p: x.p, m: x.m }; });
           if (mal || JSON.stringify([ct, pr]).length > 40000) return fallo('Hay un precio o un tiempo que no vale.');
           st.ajustes.tarifa = { cambios: ct, propios: pr };
+        } else if (o.clave === 'pasos') {
+          // Qué lleva cada trabajo por dentro. Solo se guarda lo que la tienda cambia: { id: [línea, ...] }; una lista vacía quita la de serie.
+          var vp = o.valor, np = {}, malP = !vp || typeof vp !== 'object' || Array.isArray(vp) || Object.keys(vp).length > 200;
+          if (!malP) Object.keys(vp).forEach(function (k) { if (!/^[A-Za-z0-9_-]{2,60}$/.test(k) || !Array.isArray(vp[k]) || vp[k].length > 80) malP = true; else np[k] = vp[k].map(function (x) { return limpio(x, 160); }).filter(Boolean); });
+          if (malP || JSON.stringify(np).length > 40000) return fallo('La lista no vale o es demasiado larga. Caben 80 líneas por trabajo.');
+          st.ajustes.pasos = np;
         } else if (PLANTILLAS[o.clave] !== undefined) { if ((o.clave === 'RECEPCION' || o.clave === 'EXTRA' || o.clave === 'ESTADO') && String(o.valor || '').indexOf('{enlace}') < 0) return fallo(o.clave === 'EXTRA' ? 'El mensaje de lo añadido tiene que llevar {enlace}.' : o.clave === 'ESTADO' ? 'El mensaje de cómo va tiene que llevar {enlace}.' : 'El mensaje de la recepción tiene que llevar {enlace}.'); st.plantillas[o.clave] = limpio(o.valor, 600); }
         else if (Array.isArray(AJUSTES[o.clave]) && Array.isArray(o.valor) && o.valor.length === 2 && o.valor.every(function (n) { return n >= 1 && n <= 365 && Math.floor(n) === n; }) && o.valor[0] <= o.valor[1]) { st.ajustes[o.clave] = o.valor; }
         else return fallo('Ese ajuste no es válido.');
-        apunta('AJUSTE', '', '', o.clave, o.clave === 'tarifa' ? 'Tarifa del taller' : JSON.stringify(o.valor)); tocados.push(['ajustes', o.clave]); break;
+        apunta('AJUSTE', '', '', o.clave, o.clave === 'tarifa' ? 'Tarifa del taller' : o.clave === 'pasos' ? 'Lo que lleva cada trabajo' : JSON.stringify(o.valor)); tocados.push(['ajustes', o.clave]); break;
       }
       default: return fallo('Cambio desconocido.');
     }
