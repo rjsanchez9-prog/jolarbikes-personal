@@ -65,9 +65,14 @@
 
   // ---------- Entrar ----------
   async function entrar(d) {
+    // En el ordenador compartido, lo que falta por subir se manda antes de cambiar de persona: el servidor lo firma con la sesión.
+    const cambio = "seguido" in d, antes = d.seguido, vieja = sesion; if (cambio) { d = Object.assign({}, d); delete d.seguido; }
+    if (DEMO) { info = Object.assign({}, info, { persona: d.email, admin: false }); sesion = "demo"; return; }
+    if (cola.length && sesion) { await enviar(); if (cola.length) throw new Error("Hay cambios sin subir. Prueba otra vez en unos segundos."); }
     if (d.sesionAdmin) d = Object.assign({ dispositivo: P.almacen.get("tiendaDispositivo", "") }, d);
     const r = await P.api("tiendaEntrar", d); if (!r.alquiler) throw new Error("El alquiler no está disponible.");
-    sesion = r.sesion; movil = !!r.movil; info = { persona: r.persona, equipo: r.equipo, tienda: r.tienda, admin: r.admin, whats: r.whats, zumi: r.zumi }; fallo = ""; await enviar(); if (!sesion) throw new Error(fallo);
+    sesion = r.sesion; movil = !!r.movil; info = { persona: r.persona, equipo: r.equipo, tienda: r.tienda, admin: r.admin, whats: r.whats, zumi: r.zumi }; fallo = ""; if (cambio && vieja && vieja !== sesion && antes !== info.persona) P.api("tiendaSalir", { sesion: vieja }).catch(() => {});
+    if (enviando) await enviando; await enviar(); if (!sesion) throw new Error(fallo);
   }
   /** Sesión que deja la tienda en esta pestaña al pulsar «Alquiler». */
   async function conPase() {

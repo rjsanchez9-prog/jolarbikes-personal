@@ -863,7 +863,7 @@
     avisaZumi(); marco(); pintaLista(); pintaPanel();
     document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.tab === S.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("#yo").innerHTML = `<span>${esc(D.yo)}</span>${ico("ajustes")}`; $("#yo").setAttribute("aria-label", "Ajustes de " + D.yo); $("#yo").title = "Ajustes";
-    const al = $("#alquiler"); al.hidden = !D.alquiler; al.href = "alquiler.html" + (D.DEMO ? "?demo=" + D.DEMO : P.consultaEnlace()); al.onclick = () => D.pase();
+    M.pinta(); const al = $("#alquiler"); al.hidden = !D.alquiler; al.href = "alquiler.html" + (D.DEMO ? "?demo=" + D.DEMO : P.consultaEnlace()); al.onclick = () => D.pase();
     const e = D.estado, n = $("#nube"), mal = e.rechazados.length || e.sinDisco;
     const act = D.nueva && !mal && !e.fallo && !e.pendientes; n.dataset.act = act ? "1" : ""; n.hidden = D.DEMO || !(mal || e.fallo || act); n.classList.toggle("mal", !!mal);
     n.textContent = act ? "Hay una versión nueva: actualizar" : e.sinDisco ? "Este navegador no guarda sin conexión" : e.rechazados.length ? plural(e.rechazados.length, "cambio no se guardó", "cambios no se guardaron") : "Sin conexión" + (e.pendientes ? ", " + plural(e.pendientes, "cambio", "cambios") + " por subir" : "");
@@ -932,6 +932,20 @@
     else if (e.key === "Enter" && a && a.dataset && a.dataset.campo === "texto" && !e.shiftKey) { e.preventDefault(); a.blur(); }
   });
 
+  // ---------- Ordenador compartido ----------
+  const M = window.Mostrador;
+  /** Aparta la ventana que estuviera abierta, con lo escrito, y deja una limpia. */
+  function apartaDlg() { const v = $("#dlg"), abierta = v.open, n = v.cloneNode(false); n.removeAttribute("open"); v.replaceWith(n); return abierta ? v : null; }
+  const turnos = {
+    dentro: () => D.dentro, quien: () => D.yo, movil: () => D.movil, admin: () => D.admin, equipo: () => D.equipo, di, entrar: x => D.entrar(x),
+    sinRed: () => !navigator.onLine || (D.dentro && !!D.estado.fallo), abre: () => { if ($("#app").hidden) dentro(); else pintaSiQuieto(); },
+    recoge: () => ({ q: S.q, cambios: S.cambios, nota: S.nota, hash: location.hash, sucio, dlg: apartaDlg() }),
+    pon: b => {
+      Object.assign(S, { q: b ? b.q : "", cambios: b ? b.cambios : {}, nota: b ? b.nota : {} }); delete $("#lista").dataset.tab; history.replaceState(null, "", location.pathname + location.search + (b ? b.hash : "#hoy")); if ($("#app").hidden) dentro(); else ruta();
+      if (b && b.dlg) { $("#dlg").replaceWith(b.dlg); b.dlg.removeAttribute("open"); sucio = b.sucio; setTimeout(() => b.dlg.showModal(), 0); }
+    }
+  };
+
   // ---------- Arranque ----------
   function acceso(msg) {
     avisaZumi(); $("#app").hidden = true; const z = $("#acceso"); z.hidden = false;
@@ -943,6 +957,7 @@
       z.innerHTML = `<div class="caja"><img src="assets/logo-claro.svg?v=1" alt="Zuuma"><h1>Tienda</h1>${msg ? `<p class="err">${esc(msg)}</p>` : ""}<p class="sub">En tu móvil se abre desde tu portal, con la entrada fichada en la tienda.</p>${n ? `<p class="sub">${n === 1 ? "Queda una foto o un cambio por subir. Se sube" : `Quedan ${n} fotos o cambios por subir. Se suben`} al volver a entrar.</p>` : ""}<a class="b" href="jornada.html${consulta()}">Ir a mi portal</a>${adm}<p class="sub" style="margin-top:22px">¿Es un ordenador de la tienda? Pide a administración el enlace para activarlo.</p></div>`;
       return porAdm();
     }
+    if (M.equipo()) return M.tapa(msg);
     z.innerHTML = `<form id="entra"><img src="assets/logo-claro.svg?v=1" alt="Zuuma"><h1>Tienda</h1><p class="sub">Entra con el correo y el PIN con los que fichas.</p><label>Correo<input name="email" type="email" required autocomplete="username" value="${esc(P.almacen.get("tiendaEmail", ""))}"></label><label>PIN<input name="pin" type="password" inputmode="numeric" maxlength="4" required autocomplete="off"></label><button class="b">Entrar</button>${adm}${msg ? `<p class="err">${esc(msg)}</p>` : ""}</form>`;
     porAdm();
     $("#entra").onsubmit = async e => { e.preventDefault(); e.stopPropagation(); const f = e.target, em = f.elements.email.value.trim(), b = f.querySelector("button"); b.disabled = true; b.textContent = "Entrando…"; try { await D.entrar({ dispositivo: P.almacen.get("tiendaDispositivo", ""), email: em, pin: f.elements.pin.value }); P.almacen.set("tiendaEmail", em); P.almacen.del("tiendaSalio"); dentro(); } catch (x) { acceso(x.message); } };
@@ -966,6 +981,7 @@
     if (D.dentro && (dePanel && !D.admin || m && D.admin) && s0 && s0.hasta > Date.now()) { try { await D.entrar({ sesionAdmin: s0.sesion }); } catch (e) {} }
     // Desde «Mi portal», en el móvil de cada uno: vale la sesión con la que ficha, mientras esté trabajando.
     const paso = /[?&]turno=1/.test(location.search) ? P.pasoFichar.hay() : null; if (/[?&]turno=1/.test(location.search)) { const q = new URLSearchParams(location.search); q.delete("turno"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
+    M.iniciar(turnos); if (M.toca()) return acceso("");
     if (D.dentro && !D.movil) return dentro();
     $("#acceso").hidden = false; $("#acceso").innerHTML = `<p class="sub" role="status">Abriendo la tienda…</p>`;
     const s = P.almacen.get("adminSesion", null);

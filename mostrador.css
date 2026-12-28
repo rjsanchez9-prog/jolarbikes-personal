@@ -1,0 +1,24 @@
+/* Ordenador compartido de la tienda: elegir nombre, poner el PIN y ver quién está dentro. */
+#mostrador { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--fondo); color: var(--tinta); overflow-y: auto; }
+#mostrador::backdrop { background: var(--fondo); }
+.mo { min-height: 100%; box-sizing: border-box; max-width: 860px; margin: 0 auto; padding: max(28px, 7vh) 20px 32px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.mo > img { height: 38px; margin-bottom: 34px; } .mo h1 { font-size: 1.9rem; margin: 0 0 6px; } .mo > .sub { font-size: 1rem; margin: 0; }
+.mo .err { color: #b3131f; font-weight: 600; margin: 14px 0 0; }
+.mo-l { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin: 32px 0 26px; width: 100%; }
+.mo-l button { flex: 0 1 220px; min-height: 178px; padding: 20px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; border: 1px solid #cfcad9; border-radius: 14px; background: #fff; }
+.mo-l button:hover { border-color: var(--rojo); } .mo-l b { font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
+.mo-i { display: grid; place-items: center; flex: none; width: 68px; height: 68px; border-radius: 50%; background: var(--rojo); color: #fff; font-size: 1.45rem; font-weight: 700; } .mo > .mo-i { margin-bottom: 14px; }
+.mo .enl { min-height: 44px; } .mo-x { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 26px; margin-top: 14px; }
+#mo-pin { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.mo-p { display: flex; gap: 18px; margin: 22px 0 4px; } .mo-p i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--tinta); box-sizing: border-box; } .mo-p i.si { background: var(--tinta); }
+.mo-t { display: grid; grid-template-columns: repeat(3, 84px); gap: 10px; margin-top: 20px; } .mo-t button { height: 62px; border: 1px solid #cfcad9; border-radius: 12px; background: #fff; font-size: 1.5rem; font-weight: 700; } .mo-t button:active { background: var(--crema); } .mo-t .mo-b { font-size: .95rem; }
+#mo-otra { width: 100%; max-width: 360px; text-align: left; margin: 20px 0 8px; } #mo-otra label + label { margin-top: 14px; } #mo-otra .b { width: 100%; min-height: 50px; margin-top: 20px; }
+.mo-demo { margin: 26px 0 0; padding: 10px 16px; border-radius: 10px; background: var(--crema); font-size: .9rem; font-weight: 600; max-width: 560px; }
+
+#cambia { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; margin-left: auto; padding: 0 14px 0 6px; border: 1px solid rgba(255,255,255,.35); border-radius: 24px; background: none; color: #fff; }
+#cambia:hover { background: rgba(255,255,255,.1); } #cambia .mo-i { width: 32px; height: 32px; font-size: .85rem; } #cambia b { font-size: 1.05rem; min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #cambia small { color: #fff; font-size: .82rem; text-decoration: underline; }
+/* El nombre ya está en su botón: al lado queda solo el de ajustes. */
+.de-varios #yo span { display: none; } .de-varios #yo { margin-left: 0; } .de-varios .barra { gap: 18px; } .de-varios .nube:not([hidden]) ~ #cambia, .de-varios .yo ~ #cambia { margin-left: 0; }
+@media (max-width: 1000px) { #cambia small { display: none; } #cambia { padding-right: 12px; } #cambia b { max-width: 120px; } }
+@media (max-width: 620px) { .de-varios .barra { gap: 8px; } .de-varios .barra .logo { display: none; } #cambia b { max-width: 130px; } .mo > img { margin-bottom: 24px; } .mo-l { gap: 10px; margin-top: 22px; } .mo-l button { flex: 1 1 100%; min-height: 84px; flex-direction: row; justify-content: flex-start; padding: 12px 18px; } .mo-l .mo-i { width: 52px; height: 52px; font-size: 1.1rem; } }
+@media (max-height: 760px) { .mo { padding-top: 20px; } .mo > img { margin-bottom: 18px; } .mo-t button { height: 52px; } }

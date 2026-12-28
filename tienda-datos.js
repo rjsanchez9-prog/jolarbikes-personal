@@ -178,7 +178,15 @@
 
   // ---------- Entrar y salir ----------
   function recibir(r) { sesion = r.sesion; yo = r.persona; equipo = r.equipo || []; tienda = r.tienda || ""; admin = !!r.admin; movil = !!r.movil; whats = !!r.whats; alquiler = !!r.alquiler; zumi = !!r.zumi; hasta = Date.now() + (r.resta || 0); visto = Date.now(); fallo = ""; tapada = false; epoca++; if (movil) disco(() => borrar(["base"])); }
-  async function entrar(datos) { if (datos.sesionAdmin) datos = Object.assign({ dispositivo: P.almacen.get("tiendaDispositivo", "") }, datos); const r = await P.api("tiendaEntrar", datos); if (yo && yo !== r.persona && cola.length) cola.forEach(o => { o.por = o.por || yo; }); recibir(r); await guardar(); if (subiendo) await subiendo; await sincronizar(); }
+  async function entrar(datos) {
+    // En el ordenador compartido se cambia de persona sin vaciar nada: los datos son los mismos y lo que falta por subir va a nombre de quien lo hizo.
+    const cambio = "seguido" in datos, antes = datos.seguido, vieja = sesion; if (cambio) { datos = Object.assign({}, datos); delete datos.seguido; }
+    if (DEMO) { yo = datos.email; admin = false; sesion = "demo-" + yo; avisar(); return; }
+    if (datos.sesionAdmin) datos = Object.assign({ dispositivo: P.almacen.get("tiendaDispositivo", "") }, datos); const r = await P.api("tiendaEntrar", datos); if (yo && yo !== r.persona && cola.length) cola.forEach(o => { o.por = o.por || yo; }); recibir(r); await guardar();
+    if (cambio && vieja && vieja !== sesion && antes !== yo) P.api("tiendaSalir", { sesion: vieja }).catch(() => {});
+    if (cambio && rev) return programar(50);
+    if (subiendo) await subiendo; await sincronizar();
+  }
   async function salir() { const s = sesion; sesion = ""; base = R.vacio(); vista = R.vacio(); cola = []; rechazados = []; porSubir = {}; apartadas = {}; minis = {}; enteras = {}; rev = 0; yo = ""; movil = false; if (!DEMO) { await guardado; await vaciar(); if (s) P.api("tiendaSalir", { sesion: s }).catch(() => {}); } }
   async function iniciar(alCambiar) {
     avisar = alCambiar;

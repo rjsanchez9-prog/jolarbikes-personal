@@ -285,7 +285,7 @@
   function pinta() {
     if (!D.dentro) return; avisaZumi(); const q = S.tab === "bicis" && S.modelo && st().modelos[S.modelo] ? pintaModelo : { hoy: pintaHoy, calendario: pintaCalendario, bicis: pintaBicis, ajustes: pintaAjustes }[S.tab];
     q(); pintaPanel(); document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.tab === S.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-    const y = $("#yo"); y.innerHTML = `<span>${esc(D.info.persona)}</span>${ico("ajustes")}`; y.setAttribute("aria-label", "Ajustes de " + D.info.persona); $("#atienda").href = "tienda.html" + consulta();
+    const y = $("#yo"); y.innerHTML = `<span>${esc(D.info.persona)}</span>${ico("ajustes")}`; y.setAttribute("aria-label", "Ajustes de " + D.info.persona); $("#atienda").href = "tienda.html" + consulta(); M.pinta();
     const n = $("#nube"), num = v => String(v || "").split(".").reduce((s, x) => s * 1000 + (Number(x) || 0), 0), act = !D.fallo && !D.pendientes && num(D.info.v) > num(window.CONFIG.VERSION); n.hidden = D.DEMO || !(D.fallo || act); n.dataset.act = act ? "1" : ""; n.classList.toggle("mal", !!D.fallo); n.textContent = act ? "Hay una versión nueva: actualizar" : D.fallo + (D.pendientes ? ", " + plural(D.pendientes, "cambio", "cambios") + " por subir" : "");
     const fs = S.tab === "bicis" ? Object.values(st().modelos).filter(m => !pide[m.id] && m.fotos.some(f => /^foto:/.test(f) && !D.mini(f.slice(5)))).map(m => m.id) : []; if (fs.length) { fs.forEach(k => { pide[k] = 1; }); D.verMinis(fs).catch(() => {}); }
   }
@@ -296,10 +296,23 @@
     if (!S.vuelve) S.vuelve = "hoy"; pinta(); const k = S.tab + S.modelo + (S.tab === "bicis" ? S.fam : ""); if (pintado && pintado !== k) scrollTo(0, 0); pintado = k;
   }
 
+  // ---------- Ordenador compartido ----------
+  const M = window.Mostrador;
+  const turnos = {
+    dentro: () => D.dentro, quien: () => D.info.persona || "", movil: () => D.movil, admin: () => !!D.info.admin, equipo: () => D.info.equipo || [], di, entrar: x => D.entrar(x),
+    sinRed: () => !navigator.onLine || (D.dentro && !!D.fallo), abre: () => { if ($("#app").hidden) dentro(); else if (!escribe()) pinta(); },
+    recoge: () => { const v = $("#dlg"), abierta = v.open, n = v.cloneNode(false); n.removeAttribute("open"); v.replaceWith(n); return { hash: location.hash, sucio, dlg: abierta ? v : null }; },
+    pon: b => {
+      S.mias = null; history.replaceState(null, "", location.pathname + location.search + (b ? b.hash : "#hoy")); if ($("#app").hidden) dentro(); else ruta();
+      if (b && b.dlg) { $("#dlg").replaceWith(b.dlg); b.dlg.removeAttribute("open"); sucio = b.sucio; setTimeout(() => b.dlg.showModal(), 0); }
+    }
+  };
+
   // ---------- Entrar ----------
   function acceso(msg) {
     avisaZumi(); $("#app").hidden = true; const z = $("#acceso"), s = P.almacen.get("adminSesion", null), adm = s && s.hasta > Date.now(), disp = P.almacen.get("tiendaDispositivo", ""); z.hidden = false; document.body.classList.remove("con-panel"); if ($("#dlg").open) $("#dlg").close();
     const bAdm = adm ? `<button type="button" class="b s" id="entraAdm">Entrar como administración</button>` : "";
+    if (M.equipo()) return M.tapa(msg);
     z.innerHTML = disp ? `<form id="entra"><img src="assets/logo-claro.svg?v=1" alt="Zuuma"><h1>Alquiler</h1><p class="sub">Entra con el correo y el PIN con los que fichas.</p><label>Correo<input name="email" type="email" required autocomplete="username" value="${esc(P.almacen.get("tiendaEmail", ""))}"></label><label>PIN<input name="pin" type="password" inputmode="numeric" required autocomplete="current-password"></label>${msg ? `<p class="err" role="alert">${esc(msg)}</p>` : ""}<button class="b">Entrar</button>${bAdm}</form>`
       : `<div class="caja"><img src="assets/logo-claro.svg?v=1" alt="Zuuma"><h1>Alquiler</h1>${msg ? `<p class="err" role="alert">${esc(msg)}</p>` : ""}<p class="sub">En tu móvil se abre desde tu portal, con la entrada fichada en la tienda. En un ordenador, entra en Administración o usa un dispositivo de la tienda.</p>${bAdm || `<a class="b" href="panel.html${consulta()}">Ir a Administración</a>`} <a class="b s" href="jornada.html${consulta()}">Ir a mi portal</a></div>`;
     if ($("#entraAdm")) $("#entraAdm").onclick = async e => { e.target.disabled = true; try { await D.entrar({ sesionAdmin: s.sesion }); P.almacen.del("tiendaSalio"); dentro(); } catch (x) { acceso(x.message); } };
@@ -312,10 +325,12 @@
   window.addEventListener("hashchange", () => { if (!$("#app").hidden) ruta(); });
   let ancho = innerWidth; window.addEventListener("resize", () => { if ((ancho < 760) !== (innerWidth < 760) && S.tab === "calendario") pinta(); ancho = innerWidth; });
   (async function () {
-    await D.iniciar(cambio); if (D.dentro) dentro();
+    await D.iniciar(cambio);
+    // El pase de la tienda pone ya la sesión de quien está; los datos llegan por detrás.
+    const pase = D.conPase(); M.iniciar(turnos); const cerrada = M.toca(); if (cerrada) acceso(""); else if (D.dentro) dentro();
     if (D.DEMO && window.BPDemo) return; if (D.DEMO) { const f = document.createElement("div"); f.className = "demo-f"; f.textContent = "Demostración con datos inventados. Aquí no se guarda nada."; document.body.prepend(f); const m = () => document.documentElement.style.setProperty("--franja", f.offsetHeight + "px"); m(); addEventListener("resize", m); return; }
     const q = new URLSearchParams(location.search), panel = q.get("panel"), turno = q.get("turno"); if (panel || turno) { q.delete("panel"); q.delete("turno"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
-    if (await D.conPase() || D.dentro) return dentro(); $("#acceso").hidden = false; $("#acceso").innerHTML = `<p class="sub" role="status">Abriendo el alquiler…</p>`;
+    if (cerrada) return; if (await pase || D.dentro) return dentro(); $("#acceso").hidden = false; $("#acceso").innerHTML = `<p class="sub" role="status">Abriendo el alquiler…</p>`;
     const s = P.almacen.get("adminSesion", null), paso = turno && P.pasoFichar ? P.pasoFichar.hay() : null; let msg = "";
     if (s && s.hasta > Date.now() && (panel || !P.almacen.get("tiendaSalio", 0))) { try { await D.entrar({ sesionAdmin: s.sesion }); P.almacen.del("tiendaSalio"); return dentro(); } catch (e) { msg = e.message; } }
     if (paso && !P.almacen.get("tiendaDispositivo", "")) { try { await D.entrar({ sesionJornada: paso.sesion }); return dentro(); } catch (e) { msg = e.message; } }
