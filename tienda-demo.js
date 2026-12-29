@@ -74,6 +74,7 @@ window.TiendaDemo = function (R) {
   const ap2 = o => { const r = R.aplicar(st, Object.assign({ opId: "d" + n++ }, o)); if (r.error) throw new Error("Demo: " + r.error); };
   ap2({ op: "crear", id: "ficha-190", por: "Carmen", hecho: hace(1, 10), datos: { tipo: "TALLER", cliente: C[14], texto: "Cambiar la cadena", bici: "Cube Nuroad", tbici: "gravel", entrega: prox2, trabajos: [{ k: "e1", id: "", n: "Cambiar la cadena", p: 1200, m: 30, c: 1 }, { k: "e2", id: "", n: "Cadena de 12 velocidades", p: 3800, m: 0, c: 1, z: 1 }] } });
   ap2({ op: "estado", ficha: "ficha-190", por: "Pablo", hecho: hace(0, 9), estado: "EN_MARCHA" });
+  ap2({ op: "reloj", ficha: "ficha-102", por: "Pablo", min: 25 }); ap2({ op: "reloj", ficha: "ficha-102", por: "Pablo", hecho: new Date(Date.now() - 12 * 60000).toISOString(), poner: true });
   ap2({ op: "extra", ficha: "ficha-190", por: "Pablo", hecho: hace(0, 10), nota: "El cassette está muy gastado y con la cadena nueva saltaría.", lista: [{ k: "e3", id: "", n: "Cambiar el cassette", p: 1500, m: 30, c: 1 }, { k: "e4", id: "", n: "Cassette de 12 velocidades", p: 6200, m: 0, c: 1, z: 1 }] });
   // El reto del mes: reparaciones ya cobradas de este mes y de los dos anteriores, repartidas por días. En la de Bike Philosophy no sale.
   if (!BP) {
@@ -84,6 +85,7 @@ window.TiendaDemo = function (R) {
         const t = T[(d * 3 + j * 2) % T.length], id = "ficha-t" + d + "-" + j, tr = [{ k: "a1", id: "", n: t[0], p: t[1], m: 45, c: 1 }].concat(t[3] ? [{ k: "a2", id: "", n: "Piezas", p: t[3], m: 0, c: 1, z: 1 }] : []);
         ap2({ op: "crear", id, por: "Pablo", hecho: hace(d + 2, 10), datos: { tipo: "TALLER", cliente: C[(d + j * 5) % C.length], texto: t[0], entrega: R.sumar(k, d % 9 ? 0 : -1), trabajos: tr }, forzar: true });
         ap2({ op: "estado", ficha: id, por: "Pablo", hecho: hace(d, 12), estado: "ENTREGADA" });
+        ap2({ op: "reloj", ficha: id, por: "Pablo", hecho: hace(d, 12), min: [55, 70, 40, 95, 38, 150, 30][(d * 3 + j * 2) % T.length] + (d % 5) * 3 });
         ap2({ op: "dinero", id: "mov-t" + d + "-" + j, ficha: id, por: "Carmen", hecho: hace(d, 13), cent: t[1] + t[3], clase: "COBRO", medio: j % 2 ? "TARJETA" : "EFECTIVO" });
       }
     }

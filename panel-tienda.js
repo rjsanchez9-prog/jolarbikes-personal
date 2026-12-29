@@ -69,6 +69,14 @@
         el("p", { class: "peq", text: "Mano de obra con IVA, sin piezas, de reparaciones entregadas y cobradas enteras ese mes. «Os debían» es a fin de mes e incluye lo dado por perdido." + (sin ? " Hay " + plural(sin, "reparación que solo tiene", "reparaciones que solo tienen") + " el total, sin los trabajos: no " + (sin === 1 ? "suma" : "suman") + " en mano de obra." : "") }),
         el("p", { class: "peq", text: !u.meta ? "Este mes no hay reto. Se pone en el gestor de tareas, en Ajustes." : "Reto: " + eur(u.meta) + " al mes" + (u.premio ? ", " + eur(u.premio) + " para cada persona" : "") + ", " + u.presu + " % de presupuestos aceptados con un mínimo de " + u.min + " enviados" + (u.varia ? " y " + u.varia.meta + " reseñas nuevas en Google (van " + Math.max(0, u.resenas || 0) + ")" : "") + ". " + (u.ver ? "Lo ve todo el equipo." : "De momento solo lo ve administración.") })], enlace("Abrir el gestor", "hoy")));
     }
+    // Desde la 2.29.0: lo que se tarda de verdad en cada trabajo.
+    if (r.tiempos) {
+      const T = r.tiempos, dur = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + " min" : ""), num = t => ({ text: t, class: "num" });
+      c.appendChild(tarjeta("Lo que se tarda en cada trabajo", [
+        T.n ? el("p", { text: "De media, la hora de taller sale a " + eur(T.hora) + " con IVA, en " + plural(T.n, "reparación medida", "reparaciones medidas") + "." }) : null,
+        tablaDe(["Trabajo", num("Veces"), num("Previsto"), num("De verdad"), num("Sale la hora a")], T.lista.map(x => [x.n + (x.veces < 3 ? " (pocos datos)" : ""), num(String(x.veces)), num(x.prev ? dur(x.prev) : "Sin tiempo"), num(dur(x.real)), num(x.hora === null ? "Sin datos" : eur(x.hora))]), "Todavía no hay tiempos. Salen solos cuando en el taller se pulsa «Empezar» y «Parar» en cada bici."),
+        el("p", { class: "peq", text: "Último año, en reparaciones terminadas, de lo que menos deja por hora a lo que más. Mano de obra sin piezas. Si una bici lleva varios trabajos, su tiempo se reparte según lo previsto. No se guarda quién hizo cada una." + (T.revisar ? " Hay " + plural(T.revisar, "reparación que se quedó", "reparaciones que se quedaron") + " con el tiempo en marcha: no cuentan hasta que se corrijan en su ficha." : "") })].filter(Boolean), enlace("Abrir el tablero", "tablero")));
+    }
     if ((r.sinTaller || []).length) c.appendChild(el("div", { class: "nota-cajon error" }, ["Sin nadie en el taller y con la agenda abierta: " + lista(r.sinTaller.map(F.diaLargo)) + ". ", enlace("Abrir la agenda", "agenda")]));
 
     c.appendChild(tarjeta("Atrasado", [tablaDe(["De quién", "Qué", "Por qué", "Quién lo lleva", ""], r.urgentes.lista.map(x => [x.quien || "Sin cliente", x.que, x.motivo, x.lleva || "Nadie", el("td", {}, [enlace("Abrir", "f/" + x.ficha)])]), "Nada atrasado.")]));

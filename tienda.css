@@ -1,5 +1,6 @@
 /* Tienda: tareas, taller, cobros, pedidos y clientes. Se carga después de styles.css y usa sus colores de marca. */
 [hidden] { display: none !important; }
+html { background: #fff; } /* que no dependa del fondo del navegador en modo oscuro */
 body.tienda { font-size: 15px; background: #fff; overflow-x: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -285,3 +286,19 @@ button { cursor: pointer; }
 .resena .estre { display: flex; justify-content: center; gap: 4px; margin: 4px 0 12px; } .resena .estre svg { width: 34px; height: 34px; fill: #f5b301; }
 .resena label { text-align: left; margin-bottom: 14px; } .resena .b { width: 100%; } .resena .b.wa { min-height: 56px; font-size: 1.05rem; } .resena .b.t { margin-top: 6px; }
 #dlg .ya-r { font-weight: 700; color: #8a4b00; } #dlg .ya-r:empty { display: none; }
+
+/* Tablero del taller y tiempo de cada bici */
+.vistas { display: inline-flex; margin: 16px 0 4px; border: 1px solid #cfcad9; border-radius: 8px; overflow: hidden; }
+.vistas button { border: 0; background: #fff; min-height: 40px; padding: 0 16px; font-weight: 600; font-size: .9rem; } .vistas button[aria-pressed=true] { background: var(--tinta); color: #fff; }
+.tablero { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0 8px; align-items: start; }
+.tablero section { background: var(--fondo); border: 2px solid transparent; border-radius: 12px; padding: 10px 8px; min-height: 180px; min-width: 0; height: 100%; } .tablero section.encima { border-color: var(--rojo); background: var(--crema); }
+.tablero section > h2 { font-size: .95rem !important; letter-spacing: 0; font-weight: 800; margin: 2px 4px 10px; display: flex; justify-content: space-between; gap: 8px; } .tablero h2 .num { color: var(--gris); }
+.tablero ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .tablero .nada { color: var(--gris); font-size: .87rem; padding: 6px 4px; margin: 0; }
+.tb { background: #fff; border: 1px solid var(--gris-claro); border-left: 4px solid #cfcad9; border-radius: 10px; padding: 10px; position: relative; cursor: grab; } .tb:hover { border-color: #b9b2cc; }
+.tb.tarde { border-left-color: #b3131f; } .tb.corre { border-left-color: #0b7a3e; } .tb.aqui { background: var(--crema); } .tb.arr { opacity: .45; }
+.tb .abre { border: 0; background: none; padding: 0; text-align: left; width: 100%; } .tb .abre::after { content: ""; position: absolute; inset: 0; } .tb .abre b, .tb .abre span { display: block; overflow-wrap: anywhere; } .tb .abre b { font-size: .95rem; } .tb .abre span { font-size: .9rem; } .tb .abre .por { color: var(--gris); font-size: .84rem; }
+.tb .pie-t { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; margin: 8px 0 0; font-size: .82rem; color: var(--gris); } .tb .pie-t b { color: var(--tinta); }
+.tb .bts { display: grid; gap: 6px; margin-top: 10px; } .tb .bts .b { position: relative; z-index: 1; min-height: 40px; padding: 4px 8px; font-size: .87rem; white-space: normal; line-height: 1.2; }
+.b.rel { border-color: #0b7a3e; color: #0b7a3e !important; } .b.rel.on { background: #0b7a3e; color: #fff !important; } .b.rel.on:hover { background: #086131; } .b.rel i { width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
+.tpo { margin: 0 0 10px; } .tpo b { font-size: 1.3rem; margin-right: 8px; } .ver-t { margin-top: 10px; }
+@media (max-width: 760px) { .tablero { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78%; overflow-x: auto; scroll-snap-type: x proximity; margin-right: -16px; padding-right: 16px; } .tablero section { scroll-snap-align: start; } }
