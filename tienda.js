@@ -159,7 +159,7 @@
     if (li.length) H.push(["taller", `${plural(li.length, "bici lista", "bicis listas")} por entregar y cobrar`, mano ? `Suman ${R.euros(mano)} de mano de obra` : "Avisad para que vengan a por ellas"]);
     if (r.tocan) H.push(["presu", r.tocan === 1 ? "Toca preguntar por 1 presupuesto" : `Toca preguntar por ${r.tocan} presupuestos`, "Cada sí sube el porcentaje de aceptados"]);
     if (de.length) H.push(["cobros", `${plural(de.length, "cobro pendiente", "cobros pendientes")}`, `Os deben ${R.euros(de.reduce((a, x) => a + R.debe(x), 0))}`]);
-    if (rv && gR && gR.u) H.push(["resena", "Pedir una reseña a un cliente", D.whats ? "Elige el cliente y se abre WhatsApp" : "Copia el enlace de Google para mandárselo"]);
+    if (rv && urlResena()) H.push(["resena", "Pedir una reseña a un cliente", "Elige el cliente y se abre WhatsApp"]);
     const sin = ob ? r.sin.slice(0, 5).map(id => D.st.fichas[id]).filter(Boolean) : [];
     const ant = aj.l.length ? [1, 2, 3, 4, 5, 6].map(n => { const d = new Date(+mes.slice(0, 4), +mes.slice(5) - 1 - n, 1); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); }).filter(m => R.retoEn(D.st, m)).map(retoMes) : [];
     z.innerHTML = `${solo}<section class="reto" aria-label="Reto del mes">${anillos(v)}<div><p class="sub">Reto de ${mesNom(ob ? mes : o.d)}</p><h2>${tot}</h2><p>${frase}</p></div></section>
@@ -983,6 +983,7 @@
   /** Le dice a Zumi con qué sesión pregunta, o que se cierre. */
   const avisaZumi = () => document.dispatchEvent(new CustomEvent("zuuma:sesion", { detail: { sesion: D.zumi, zumi: !!D.zumi } }));
   function pintaTodo() {
+    { const u = !D.DEMO && urlResena(); if (u && u !== P.almacen.get("resenaEnlace", "")) P.almacen.set("resenaEnlace", u); } // lo usa el alquiler en este mismo terminal
     avisaZumi(); if (S.tab === "incentivos" && !hayReto()) S.tab = "hoy"; marco(); pintaLista(); pintaPanel(); $("#tab-inc").hidden = !hayReto();
     document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.tab === S.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("#yo").innerHTML = `<span>${esc(D.yo)}</span>${ico("ajustes")}`; $("#yo").setAttribute("aria-label", "Ajustes de " + D.yo); $("#yo").title = "Ajustes";
@@ -1008,7 +1009,7 @@
     if (d.guia !== undefined) return guia(+d.guia);
     if (d.dia) { S.dia = d.dia; return pintaAgenda(); } if (d.citar) return formulario("cita", { dia: S.dia, hora: d.citar }); if (d.cierra) return cierra(d.cierra); if (d.abrir) return cierra(d.abrir, true);
     if (d.montaje !== undefined) return montaje(S.dia);
-    if (d.hacer) hacer(d.hacer); else if (d.f) abre(d.f); else if (d.c) location.hash = "#c/" + d.c; else if (d.ir === "resena" && D.whats) resenaDe(); else if (d.ir === "resena") { const u = D.st.ajustes.resenas.u, no = () => di("Cópialo de aquí: " + u); try { navigator.clipboard.writeText(u).then(() => di("Enlace copiado. Pégalo en el mensaje al cliente."), no); } catch (e) { no(); } } else if (d.ir) { S.filtro = d.ir; location.hash = "#hoy"; scrollTo(0, 0); } else if (d.fil) { S.filtro = d.fil; pintaLista(); }
+    if (d.hacer) hacer(d.hacer); else if (d.f) abre(d.f); else if (d.c) location.hash = "#c/" + d.c; else if (d.ir === "resena") resenaDe(); else if (d.ir) { S.filtro = d.ir; location.hash = "#hoy"; scrollTo(0, 0); } else if (d.fil) { S.filtro = d.fil; pintaLista(); }
     else if (d.paso) { const f = f0(); if (f && f.estado !== d.paso) mover(f, d.paso); }
     else if (d.seguir) sigue(f0(), d.seguir);
     else if (d.foto) verFoto(f0(), d.foto); else if (d.camara) pideFoto(d.camara, true); else if (d.galeria) pideFoto(d.galeria);
