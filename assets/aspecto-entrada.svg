@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="f" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1B1530"/>
+      <stop offset=".55" stop-color="#3A22B8"/>
+      <stop offset="1" stop-color="#5B3DF5"/>
+    </linearGradient>
+    <radialGradient id="l1" cx=".82" cy=".86" r=".5">
+      <stop offset="0" stop-color="#FF6A4D" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#FF6A4D" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="l2" cx=".18" cy=".1" r=".45">
+      <stop offset="0" stop-color="#8E78FF" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#8E78FF" stop-opacity="0"/>
+    </radialGradient>
+    <g id="rueda" fill="none" stroke="#fff">
+      <circle r="250" stroke-width="22" stroke-opacity=".9"/>
+      <circle r="226" stroke-width="3" stroke-opacity=".45"/>
+      <circle r="26" stroke-width="10" stroke-opacity=".9"/>
+      <g stroke-width="2.4" stroke-opacity=".55">
+        <path d="M0-224V224M-224 0H224M-158-158 158 158M158-158-158 158"/>
+        <path d="M-86-207 86 207M86-207-86 207M-207-86 207 86M207-86-207 86"/>
+      </g>
+    </g>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#f)"/>
+  <rect width="1600" height="1000" fill="url(#l2)"/>
+  <rect width="1600" height="1000" fill="url(#l1)"/>
+  <g opacity=".22">
+    <use href="#rueda" x="470" y="720"/>
+    <use href="#rueda" x="1210" y="720"/>
+    <path fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" d="M470 720 690 330H1080L1210 720M690 330 840 720H470M840 720 1080 330M1080 330 1050 230H1150"/>
+  </g>
+  <g fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="2">
+    <circle cx="1210" cy="720" r="420"/><circle cx="1210" cy="720" r="560"/><circle cx="1210" cy="720" r="700"/>
+  </g>
+</svg>

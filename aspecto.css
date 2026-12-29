@@ -1,0 +1,1217 @@
+/* Aspecto de prueba (29/12/2026). Todo cuelga de una clase en <html> que pone aspecto.js:
+   a-tipo, a-rejilla, a-jerarquia, a-luz, a-vidrio, a-imagen. Sin esas clases no cambia nada.
+   Las partes 1 y 2 se generan con herramientas/aspecto_generar.py; el resto se escribe a mano. */
+
+html.aspecto {
+  /* Escala tipográfica: 12 14 16 18 22 28 36 px (cada escalón, unas 1,2 veces el anterior) */
+  --t1: .75rem; --t2: .875rem; --t3: 1rem; --t4: 1.125rem; --t5: 1.375rem; --t6: 1.75rem; --t7: 2.25rem;
+  /* Rejilla de 8 (con medio paso de 4) */
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px; --e7: 48px;
+}
+
+/* ---------- Etiqueta «Aspecto de prueba» ---------- */
+.aspecto-etiqueta { position: fixed; left: 12px; bottom: 12px; z-index: 2147483000; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 999px;
+  background: rgba(27, 21, 48, .86); color: #fff; font: 600 12px/1.2 Montserrat, system-ui, sans-serif; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); }
+.aspecto-etiqueta button { border: 0; border-radius: 999px; padding: 6px 10px; background: #fff; color: #1B1530; font: inherit; cursor: pointer; }
+@media (max-width: 620px) { body.tienda .aspecto-etiqueta { bottom: calc(70px + env(safe-area-inset-bottom)); } }
+
+/* ---------- 1. Escala tipográfica (generada) y 2. Rejilla de 8 (generada) ---------- */
+/* === GENERADO: no editar a mano (herramientas/aspecto_generar.py) === */
+/* a-tipo: 302 reglas */
+html.a-tipo body { font-size: var(--t3); }
+html.a-tipo h1 { font-size: var(--t6); }
+html.a-tipo h2 { font-size: var(--t5); }
+html.a-tipo h3 { font-size: var(--t3); }
+html.a-tipo small, html.a-tipo .peq { font-size: var(--t2); }
+html.a-tipo .cab .titulo { font-size: var(--t3); }
+html.a-tipo .btn.grande { font-size: var(--t3); }
+html.a-tipo .btn.peq { font-size: var(--t2); }
+html.a-tipo label { font-size: var(--t2); }
+html.a-tipo .campo .ayuda { font-size: var(--t2); }
+html.a-tipo .codigo { font-size: var(--t6); }
+html.a-tipo .aviso-caja { font-size: var(--t3); }
+html.a-tipo .chip { font-size: var(--t1); }
+html.a-tipo .doc-texto { font-size: var(--t3); }
+html.a-tipo .doc-texto h1 { font-size: var(--t4); }
+html.a-tipo .doc-texto h2 { font-size: var(--t3); }
+html.a-tipo .doc-texto table { font-size: var(--t2); }
+html.a-tipo .firma-caja .pista { font-size: var(--t2); }
+html.a-tipo .alq-lista small { font-size: var(--t2); }
+html.a-tipo .tabla { font-size: var(--t2); }
+html.a-tipo .tabla th { font-size: var(--t1); }
+html.a-tipo .pestanas button { font-size: var(--t2); }
+html.a-tipo .estado-jornada .grande { font-size: var(--t7); }
+html.a-tipo .botones-fichaje .btn { font-size: var(--t3); }
+html.a-tipo .acceso p { font-size: var(--t2); }
+html.a-tipo .pie { font-size: var(--t1); }
+html.a-tipo #toast { font-size: var(--t2); }
+@media (max-width: 560px) {
+  html.a-tipo h1 { font-size: var(--t5); }
+  html.a-tipo .cab .titulo { font-size: var(--t2); }
+}
+html.a-tipo .kpi .v { font-size: var(--t6); }
+html.a-tipo .kpi .l { font-size: var(--t1); }
+html.a-tipo .kpi .s { font-size: var(--t2); }
+html.a-tipo .mapeo table { font-size: var(--t2); }
+html.a-tipo .subpestanas button { font-size: var(--t2); }
+html.a-tipo .cal-cab { font-size: var(--t1); }
+html.a-tipo .cal-dia { font-size: var(--t1); }
+html.a-tipo .cal-dia .n { font-size: var(--t2); }
+html.a-tipo .calendario-aus { font-size: var(--t1); }
+html.a-tipo #ho-rejilla input { font-size: var(--t2); }
+html.a-tipo #ho-rejilla th { font-size: var(--t2); }
+@media (max-width: 560px) {
+  html.a-tipo .cal-dia { font-size: 0.68rem; }
+}
+html.a-tipo .tarjeta-interior h3 { font-size: var(--t3); }
+html.a-tipo .tabla.plan th, html.a-tipo .tabla.plan td { font-size: var(--t2); }
+html.a-tipo .marca-texto { font-size: var(--t3); }
+html.a-tipo .cal-cab { font-size: var(--t1); }
+html.a-tipo .cal-celda .n { font-size: var(--t2); }
+html.a-tipo .cal-celda .t { font-size: 0.66rem; }
+html.a-tipo .cal-dia h3 { font-size: var(--t3); }
+html.a-tipo .cal-datos { font-size: var(--t2); }
+html.a-tipo .pack-opcion span { font-size: .88em; }
+html.a-tipo .btn.mini { font-size: .85em; }
+html.a-tipo body.tienda { font-size: var(--t3); }
+html.a-tipo .buscador input { font-size: var(--t2); }
+html.a-tipo .sub { font-size: var(--t2); }
+html.a-tipo .nube, html.a-tipo .yo { font-size: var(--t2); }
+html.a-tipo .escribe input.frase { font-size: var(--t3); }
+html.a-tipo .pastillas select, html.a-tipo .pastillas input, html.a-tipo .pastillas button { font-size: var(--t2); }
+html.a-tipo .quienes button > span { font-size: var(--t2); }
+html.a-tipo .ojo { font-size: var(--t2); }
+html.a-tipo .grande { font-size: var(--t4); }
+html.a-tipo .tit { font-size: var(--t5); }
+html.a-tipo .dias button span { font-size: var(--t2); }
+html.a-tipo #guia h2 { font-size: var(--t4); }
+html.a-tipo .reparto legend { font-size: var(--t2); }
+html.a-tipo .para legend { font-size: var(--t2); }
+html.a-tipo .fichitas button span { font-size: var(--t2); }
+html.a-tipo .fichitas.chicas button { font-size: var(--t2); }
+html.a-tipo .bloque > h2, html.a-tipo .bloque > summary { font-size: var(--t3); }
+html.a-tipo .fila .abre .por { font-size: var(--t2); }
+html.a-tipo .fila .cuanto { font-size: var(--t2); }
+html.a-tipo .fila .cuanto b { font-size: var(--t3); }
+html.a-tipo .fila .b { font-size: var(--t2); }
+html.a-tipo .cuentas dt { font-size: var(--t2); }
+html.a-tipo .cuentas dd { font-size: var(--t5); }
+html.a-tipo .cuentas dd small { font-size: var(--t2); }
+html.a-tipo .cab-p .que { font-size: var(--t2); }
+html.a-tipo #panel h1 { font-size: var(--t5); }
+html.a-tipo .campo-t { font-size: var(--t3) !important; }
+html.a-tipo .pasos button { font-size: var(--t2); }
+html.a-tipo .sec h2 { font-size: var(--t3); }
+html.a-tipo .tienda label { font-size: var(--t2); }
+html.a-tipo .tienda label input, html.a-tipo .tienda label select, html.a-tipo .tienda label textarea { font-size: var(--t3); }
+html.a-tipo .hist li { font-size: var(--t2); }
+html.a-tipo .hist li small { font-size: var(--t2); }
+html.a-tipo .saldo { font-size: var(--t3); }
+html.a-tipo .busca input { font-size: var(--t3); }
+html.a-tipo .per .der { font-size: var(--t2); }
+html.a-tipo #dlg h2 { font-size: var(--t4); }
+html.a-tipo #dlg input.cant { font-size: var(--t6); }
+@media (max-width: 620px) {
+  html.a-tipo .tabs a { font-size: var(--t1); }
+  html.a-tipo .escribe input.frase { font-size: var(--t3); }
+  html.a-tipo .cuentas dd { font-size: var(--t4); }
+}
+html.a-tipo .tj-h { font-size: var(--t3); }
+html.a-tipo .tj-l small, html.a-tipo .tj-p small { font-size: var(--t2); }
+html.a-tipo .tj-pz legend { font-size: var(--t3); }
+html.a-tipo .tienda .tj-p label { font-size: var(--t1); }
+html.a-tipo .tienda .tareas label { font-size: var(--t3); }
+html.a-tipo .pasos summary { font-size: var(--t2); }
+html.a-tipo .tareas .pasos li.grupo-p { font-size: var(--t2); }
+html.a-tipo .pasos small { font-size: var(--t1); }
+html.a-tipo .tienda .tf label { font-size: var(--t1); }
+html.a-tipo .fotos small { font-size: var(--t1); }
+html.a-tipo .para-foto .cual small { font-size: var(--t2); }
+html.a-tipo .tit-b { font-size: var(--t3); }
+@media (max-width: 1080px) {
+  html.a-tipo .dia-m h1 { font-size: var(--t3); }
+}
+html.a-tipo .eti { font-size: var(--t1); }
+html.a-tipo .alq h1 { font-size: var(--t6); }
+html.a-tipo .hoy-g h2 { font-size: var(--t3); }
+html.a-tipo .linea-r .fechas { font-size: var(--t3); }
+html.a-tipo .vacio-g h2 { font-size: var(--t4); }
+html.a-tipo .menu-f a span { font-size: var(--t2); }
+html.a-tipo .modelo h3 { font-size: var(--t3); }
+html.a-tipo .modelo .marca { font-size: var(--t2); }
+html.a-tipo .modelo .precio b { font-size: var(--t3); }
+html.a-tipo .talla { font-size: var(--t2); }
+html.a-tipo .tarifa div { font-size: var(--t2); }
+html.a-tipo .tarifa b { font-size: var(--t5); }
+html.a-tipo .unidad header b { font-size: var(--t3); }
+html.a-tipo .unidad header .enl { font-size: var(--t2); }
+html.a-tipo .unidad .rev { font-size: var(--t2); }
+html.a-tipo .unidad .rev .b { font-size: var(--t2); }
+html.a-tipo .mes > span { font-size: var(--t1); }
+html.a-tipo .mes button { font-size: var(--t2); }
+html.a-tipo .leyenda { font-size: var(--t2); }
+html.a-tipo .cf > .nom { font-size: var(--t2); }
+html.a-tipo .cf.cf-dias > * { font-size: var(--t2); }
+html.a-tipo .cf.cf-dias b { font-size: var(--t3); }
+html.a-tipo .barra-r { font-size: var(--t2); }
+html.a-tipo .estado-r { font-size: var(--t2); }
+html.a-tipo .pares .total dt, html.a-tipo .pares .total dd { font-size: var(--t3); }
+html.a-tipo .seccion h2 { font-size: var(--t3); }
+html.a-tipo .botones.uno .b { font-size: var(--t3); }
+html.a-tipo .hist-r li { font-size: var(--t3); }
+html.a-tipo .resumen-p b { font-size: var(--t4); }
+html.a-tipo .resumen-p span { font-size: var(--t2); }
+html.a-tipo .extras legend { font-size: var(--t3); }
+html.a-tipo .ajuste h2 { font-size: var(--t3); }
+html.a-tipo .ajuste textarea { font-size: var(--t3); }
+html.a-tipo .pasos-a h2 { font-size: var(--t3); }
+html.a-tipo .pasos-a li.ok::after { font-size: var(--t2); }
+html.a-tipo .pasos-a > .b { font-size: var(--t3); }
+html.a-tipo .firma-r figcaption { font-size: var(--t2); }
+html.a-tipo .firma-t { font-size: var(--t3); }
+@media (max-width: 760px) {
+  html.a-tipo .cf > .nom { font-size: var(--t2); }
+}
+html.a-tipo .mo h1 { font-size: var(--t6); }
+html.a-tipo .mo > .sub { font-size: var(--t3); }
+html.a-tipo .mo-l b { font-size: var(--t4); }
+html.a-tipo .mo-i { font-size: var(--t5); }
+html.a-tipo .mo-t button { font-size: var(--t6); }
+html.a-tipo .mo-t .mo-b { font-size: var(--t3); }
+html.a-tipo .mo-demo { font-size: var(--t2); }
+html.a-tipo #cambia .mo-i { font-size: var(--t2); }
+html.a-tipo #cambia b { font-size: var(--t3); }
+html.a-tipo #cambia small { font-size: var(--t2); }
+@media (max-width: 620px) {
+  html.a-tipo .mo-l .mo-i { font-size: var(--t4); }
+}
+html.a-tipo body.panel { font-size: var(--t3); }
+html.a-tipo .acceso-caja h1 { font-size: var(--t5); }
+html.a-tipo .acceso-nota { font-size: var(--t2); }
+html.a-tipo .lateral nav a, html.a-tipo .lateral nav button { font-size: var(--t3); }
+html.a-tipo .insignia { font-size: var(--t1); }
+html.a-tipo .lateral .version { font-size: var(--t1); }
+html.a-tipo .superior .empresa { font-size: var(--t3); }
+html.a-tipo .superior .empresa small { font-size: var(--t1); }
+html.a-tipo .superior .filtros-sup select { font-size: var(--t2); }
+html.a-tipo .btn-icono { font-size: var(--t2); }
+html.a-tipo .quien .avatar { font-size: var(--t2); }
+html.a-tipo .quien .nombre { font-size: var(--t2); }
+html.a-tipo .cab-vista h1 { font-size: var(--t5); }
+html.a-tipo .cab-vista .sub { font-size: var(--t2); }
+html.a-tipo .btn.medio { font-size: var(--t2); }
+html.a-tipo .tarjeta h2 { font-size: var(--t3); }
+html.a-tipo .tarjeta .enlace-ver { font-size: var(--t2); }
+html.a-tipo .ayuda-ico { font-size: var(--t1); }
+html.a-tipo .ayuda-ico::after { font-size: var(--t1); }
+html.a-tipo .kpi-tarjeta .cifra { font-size: var(--t7); }
+html.a-tipo .kpi-tarjeta .etiqueta { font-size: var(--t1); }
+html.a-tipo .bandeja .que { font-size: var(--t2); }
+html.a-tipo .bandeja .que .peq { font-size: var(--t1); }
+html.a-tipo .bandeja .cuando { font-size: var(--t1); }
+html.a-tipo .btn.mini { font-size: var(--t1); }
+html.a-tipo .vacio { font-size: var(--t2); }
+html.a-tipo .hoy-compacto li { font-size: var(--t2); }
+html.a-tipo .hoy-compacto .nombre small { font-size: var(--t1); }
+html.a-tipo .escala-hoy { font-size: var(--t1); }
+html.a-tipo .semana .dia { font-size: var(--t1); }
+html.a-tipo .semana .dia .n { font-size: var(--t2); }
+html.a-tipo .semana .dia .n small { font-size: 0.68rem; }
+html.a-tipo .semana .nada { font-size: var(--t1); }
+html.a-tipo .mes-dato .v { font-size: var(--t5); }
+html.a-tipo .mes-dato .l { font-size: var(--t1); }
+html.a-tipo .mes-dato .s { font-size: var(--t1); }
+html.a-tipo .lista-simple { font-size: var(--t2); }
+html.a-tipo .tabla { font-size: var(--t2); }
+html.a-tipo .tabla td .peq { font-size: var(--t1); }
+html.a-tipo .avatar-peq { font-size: var(--t1); }
+html.a-tipo .barra-herramientas input, html.a-tipo .barra-herramientas select { font-size: var(--t2); }
+html.a-tipo .leyenda { font-size: var(--t1); }
+html.a-tipo .nav-mes strong { font-size: var(--t3); }
+html.a-tipo .resumen-mes { font-size: var(--t2); }
+html.a-tipo .resumen-mes strong { font-size: var(--t3); }
+html.a-tipo label.chk { font-size: var(--t2); }
+html.a-tipo .rejilla-horario input { font-size: var(--t2); }
+html.a-tipo .marcas-dep legend { font-size: var(--t2); }
+html.a-tipo .datos-empresa { font-size: var(--t2); }
+html.a-tipo .informe h3 { font-size: var(--t3); }
+html.a-tipo .informe p { font-size: var(--t2); }
+html.a-tipo .cajon .cab-cajon h2 { font-size: var(--t4); }
+html.a-tipo .cajon .cab-cajon .sub { font-size: var(--t2); }
+html.a-tipo .cajon .pestanas-cajon button { font-size: var(--t2); }
+html.a-tipo .cajon label { font-size: var(--t2); }
+html.a-tipo .cajon h3 { font-size: var(--t3); }
+html.a-tipo .cajon details.avanzado summary { font-size: var(--t2); }
+html.a-tipo .cajon .cal-dia { font-size: var(--t1); }
+html.a-tipo .nota-cajon { font-size: var(--t2); }
+html.a-tipo .lista-docs li { font-size: var(--t2); }
+html.a-tipo .resumen-persona .mes-dato .v { font-size: var(--t4); }
+html.a-tipo .menu-emergente .titulo { font-size: var(--t1); }
+html.a-tipo .menu-emergente button, html.a-tipo .menu-emergente a { font-size: var(--t2); }
+html.a-tipo dialog.dialogo h2 { font-size: var(--t3); }
+html.a-tipo dialog.dialogo p { font-size: var(--t2); }
+html.a-tipo .cargando-caja { font-size: var(--t2); }
+@media (max-width: 980px) {
+  html.a-tipo .lateral .insignia { font-size: 0.66rem; }
+}
+@media (max-width: 700px) {
+  html.a-tipo .lateral nav a { font-size: 0.6rem; }
+  html.a-tipo .kpi-tarjeta .cifra { font-size: var(--t6); }
+  html.a-tipo .semana .dia { font-size: var(--t1); }
+  html.a-tipo .cab-vista h1 { font-size: var(--t4); }
+  html.a-tipo .tabla { font-size: var(--t2); }
+}
+html.a-tipo .lateral .grupo-sub a { font-size: var(--t2); }
+html.a-tipo .lateral .grupo-sub a .insignia { font-size: 0.66rem; }
+html.a-tipo .lateral .grupo-sub a.clasica { font-size: var(--t1); }
+html.a-tipo .cab-vista .trimestre { font-size: var(--t2); }
+html.a-tipo .conta-kpis .kpi-tarjeta .cifra { font-size: var(--t5); }
+html.a-tipo .conta-kpis .kpi-tarjeta .cifra small { font-size: var(--t2); }
+html.a-tipo .conta-kpis .kpi-tarjeta .etiqueta { font-size: var(--t2); }
+html.a-tipo .conta-kpis .kpi-tarjeta .peq { font-size: var(--t1); }
+html.a-tipo .plazos li { font-size: var(--t2); }
+html.a-tipo .plazos li .peq { font-size: var(--t1); }
+html.a-tipo .zona-doc p { font-size: var(--t2); }
+html.a-tipo .calculo { font-size: var(--t2); }
+html.a-tipo .sugerencias-casar label { font-size: var(--t2); }
+html.a-tipo .mov-resumen { font-size: var(--t2); }
+html.a-tipo .mov-resumen .importe { font-size: var(--t4); }
+html.a-tipo .mapeo-tabla { font-size: var(--t2); }
+html.a-tipo .mapeo-tabla select { font-size: var(--t2); }
+html.a-tipo .modelo h3 { font-size: var(--t3); }
+html.a-tipo .modelo h3 small { font-size: var(--t1); }
+html.a-tipo .modelo .cifra { font-size: var(--t6); }
+html.a-tipo .modelo .cifra small { font-size: var(--t1); }
+html.a-tipo .modelo details { font-size: var(--t2); }
+html.a-tipo .conta-inicio .mes-dato .v { font-size: var(--t5); }
+html.a-tipo .conta-inicio .plazo { font-size: var(--t2); }
+html.a-tipo .tabla td .nif { font-size: var(--t1); }
+@media (max-width: 700px) {
+  html.a-tipo .conta-kpis .kpi-tarjeta .cifra { font-size: var(--t4); }
+}
+html.a-tipo .calendario-equipo tr.grupo-cab th { font-size: var(--t2); }
+html.a-tipo .aviso-solapes { font-size: var(--t2); }
+html.a-tipo .comp-fila { font-size: var(--t1); }
+html.a-tipo .lista-avisos { font-size: var(--t2); }
+html.a-tipo .fichero-a3 { font-size: var(--t1); }
+html.a-tipo .pasos-alta li { font-size: var(--t2); }
+html.a-tipo .pasos-alta li .num { font-size: var(--t1); }
+html.a-tipo .paso-alta .cuerpo-paso h3 { font-size: var(--t3); }
+html.a-tipo .resumen-alta { font-size: var(--t2); }
+html.a-tipo .vm-item { font-size: var(--t2); }
+html.a-tipo .vm-titulo { font-size: var(--t4); }
+html.a-tipo .lista-comprobacion li { font-size: var(--t2); }
+html.a-tipo .hoja-entrega { font-size: var(--t2); }
+html.a-tipo .hoy-grupos li { font-size: var(--t2); }
+html.a-tipo .hoy-orden { font-size: var(--t1); }
+@media (max-width: 700px) {
+  html.a-tipo .hoy-unico #v-hoy .cab-vista .acciones .btn { font-size: var(--t1); }
+}
+html.a-tipo .tienda-dias li { font-size: var(--t2); }
+html.a-tipo .tareas-gente legend { font-size: var(--t2); }
+html.a-tipo.nuevo .superior .empresa small { font-size: var(--t1); }
+html.a-tipo.nuevo .cab-vista h1 { font-size: clamp(1.5rem, 2.4vw, 2rem); }
+html.a-tipo.nuevo .kpi-tarjeta .etiqueta { font-size: var(--t2); }
+html.a-tipo.nuevo .tarjeta h2 { font-size: var(--t3); }
+html.a-tipo.nuevo .hoy-orden { font-size: var(--t3); }
+html.a-tipo.nuevo .tabla th { font-size: var(--t2); }
+html.a-tipo.nuevo .conta-kpis .kpi-tarjeta .cifra { font-size: clamp(1.05rem, 1.7vw, 1.45rem); }
+html.a-tipo .pn-cuatro .cifra { font-size: clamp(1.4rem, 2.2vw, 1.9rem); }
+html.a-tipo .pn-seg button { font-size: var(--t2); }
+html.a-tipo .pn-barras b { font-size: var(--t2); }
+html.a-tipo .pn-meses span { font-size: var(--t2); }
+html.a-tipo .pn-rueda strong { font-size: var(--t7); }
+html.a-tipo .pn-leyenda { font-size: var(--t2); }
+@media (max-width: 700px) {
+  html.a-tipo.nuevo .lateral #menu .insignia { font-size: .56rem; }
+}
+html.a-tipo .zumi-n { font-size: var(--t2); }
+html.a-tipo #zumi { font-size: var(--t3); }
+html.a-tipo #zumi .zumi-cab h2 { font-size: var(--t3); }
+html.a-tipo #zumi .zumi-cab p { font-size: var(--t1); }
+html.a-tipo .zumi-enlace, html.a-tipo .zumi-ir { font-size: var(--t2); }
+html.a-tipo .zumi-cerrar { font-size: var(--t6); }
+html.a-tipo #zumi h3 { font-size: var(--t3); }
+html.a-tipo #zumi h4 { font-size: var(--t3); }
+html.a-tipo .zumi-gris { font-size: var(--t2); }
+html.a-tipo .zumi-chip { font-size: var(--t2); }
+html.a-tipo .zumi-g li > span { font-size: var(--t2); }
+html.a-tipo .zumi-ir { font-size: var(--t3); }
+html.a-tipo .zumi-idea { font-size: var(--t2); }
+html.a-tipo .zumi-pie textarea { font-size: var(--t3); }
+html.a-tipo #zumi .zumi-nota { font-size: var(--t1); }
+html.a-tipo .zumi-si span span { font-size: var(--t2); }
+html.a-tipo .zumi-cifra { font-size: var(--t6); }
+html.a-tipo .zumi-tope input { font-size: var(--t3); }
+/* a-rejilla: 717 reglas */
+html.a-rejilla body { margin: 0; }
+html.a-rejilla h1, html.a-rejilla h2, html.a-rejilla h3 { margin: 0 0 0.5em; }
+html.a-rejilla p { margin: 0 0 1em; }
+html.a-rejilla .cab { padding: 16px 20px; gap: 12px; }
+html.a-rejilla .contenedor { margin: 0 auto; padding: 24px 16px 60px; }
+html.a-rejilla .tarjeta { padding: 24px 20px; margin-bottom: 20px; }
+html.a-rejilla .tarjeta.sin-relleno { padding: 0; }
+html.a-rejilla .fila { gap: 12px; }
+html.a-rejilla .btn { gap: 8px; padding: 12px 20px; }
+html.a-rejilla .btn.grande { padding: 16px; }
+html.a-rejilla .btn.peq { padding: 8px 12px; }
+html.a-rejilla label { margin-bottom: 4px; }
+html.a-rejilla .campo { margin-bottom: 16px; }
+html.a-rejilla .campo .ayuda { margin-top: 4px; }
+html.a-rejilla input[type="text"], html.a-rejilla input[type="email"], html.a-rejilla input[type="number"], html.a-rejilla input[type="date"], html.a-rejilla input[type="tel"], html.a-rejilla input[type="url"], html.a-rejilla input[type="password"], html.a-rejilla input[type="month"], html.a-rejilla input[type="time"], html.a-rejilla select, html.a-rejilla textarea { padding: 12px 12px; }
+html.a-rejilla .check { gap: 12px; margin: 12px 0; }
+html.a-rejilla .check input { margin: 1px 0 0; }
+html.a-rejilla .radio-grupo .check { margin: 8px 0; }
+html.a-rejilla .aviso-caja { padding: 12px 16px; margin: 12px 0; }
+html.a-rejilla .chip { padding: 4px 12px; }
+html.a-rejilla .doc-texto { padding: 16px 20px; }
+html.a-rejilla .doc-texto h2 { margin-top: 1.2em; }
+html.a-rejilla .doc-texto td, html.a-rejilla .doc-texto th { padding: 8px 8px; }
+html.a-rejilla .doc-texto ul, html.a-rejilla .doc-texto ol { padding-left: 1.3em; }
+html.a-rejilla .alq-lista { margin: 8px 0 16px; padding: 0; }
+html.a-rejilla .alq-lista a, html.a-rejilla .alq-lista li > div { padding: 12px 0; }
+html.a-rejilla .tar-detalle { margin: 8px 0 0; }
+html.a-rejilla #tar-lista .fila { margin-top: 12px; }
+html.a-rejilla #tar-lista input { margin-top: 12px; }
+html.a-rejilla .progreso { gap: 8px; margin: 12px 0 20px; }
+html.a-rejilla .tabla th, html.a-rejilla .tabla td { padding: 8px 12px; }
+html.a-rejilla .rejilla-checks { gap: 0 16px; }
+html.a-rejilla .pestanas { gap: 4px; margin-bottom: 16px; }
+html.a-rejilla .pestanas button { padding: 12px 16px; }
+html.a-rejilla .estado-jornada { padding: 12px 0 8px; }
+html.a-rejilla .botones-fichaje { gap: 12px; margin-top: 16px; }
+html.a-rejilla .hero { padding: 28px 0 12px; }
+html.a-rejilla .accesos { gap: 16px; }
+html.a-rejilla .acceso { padding: 24px 20px; }
+html.a-rejilla .acceso h2 { margin-bottom: 8px; }
+html.a-rejilla .acceso p { margin: 0; }
+html.a-rejilla .pie { padding: 20px 16px; }
+html.a-rejilla #toast { padding: 12px 20px; }
+@media (max-width: 560px) {
+  html.a-rejilla .contenedor { padding: 16px 12px 52px; }
+  html.a-rejilla .tarjeta { padding: 20px 16px; }
+}
+html.a-rejilla .kpis { gap: 12px; }
+html.a-rejilla .kpi { padding: 16px 16px; }
+html.a-rejilla .kpi .s { margin-top: 2px; }
+html.a-rejilla .preview { margin-top: 8px; }
+html.a-rejilla .mapeo th, html.a-rejilla .mapeo td { padding: 8px 8px; }
+html.a-rejilla .mapeo select { padding: 8px 8px; }
+html.a-rejilla .sug { padding: 12px 12px; margin: 8px 0; gap: 12px; }
+html.a-rejilla .tabla .acc button { margin: 1px 2px; }
+html.a-rejilla .ex-dos { gap: 20px; }
+html.a-rejilla .filtros { margin: -6px 0 16px; }
+html.a-rejilla .filtros select { padding: 8px 12px; }
+html.a-rejilla .subpestanas { gap: 8px; margin-bottom: 16px; }
+html.a-rejilla .subpestanas button { padding: 8px 16px; }
+html.a-rejilla .pestanas .chip { margin-left: 4px; padding: 1px 8px; }
+html.a-rejilla .calendario { gap: 4px; margin-top: 12px; }
+html.a-rejilla .cal-dia { padding: 4px 8px; }
+html.a-rejilla .cal-dia .f { margin-top: 2px; }
+html.a-rejilla .calendario-aus th, html.a-rejilla .calendario-aus td { padding: 4px 2px; }
+html.a-rejilla .calendario-aus td.nombre, html.a-rejilla .calendario-aus th:first-child { padding: 4px 8px; }
+html.a-rejilla #au-leyenda span { margin-right: 12px; }
+html.a-rejilla #ho-rejilla input { padding: 8px 8px; }
+@media (max-width: 560px) {
+  html.a-rejilla .cal-dia { padding: 4px; }
+}
+html.a-rejilla .tarjeta-interior { padding: 16px 16px; margin-top: 16px; }
+html.a-rejilla .tarjeta-interior h3 { margin: 0 0 8px; }
+html.a-rejilla .tabla.plan th, html.a-rejilla .tabla.plan td { padding: 8px 4px; }
+html.a-rejilla .cal-mes { gap: 4px; margin-top: 12px; }
+html.a-rejilla .cal-cab { padding: 2px 0; }
+html.a-rejilla .cal-celda { padding: 4px 4px; gap: 2px; }
+html.a-rejilla .cal-celda .marcas { gap: 4px; }
+html.a-rejilla .cal-leyenda { gap: 8px 16px; margin-top: 12px; }
+html.a-rejilla .cal-leyenda > span { gap: 8px; }
+html.a-rejilla .cal-dia { margin-top: 12px; padding: 12px 16px; }
+html.a-rejilla .cal-dia h3 { margin: 0 0 8px; }
+html.a-rejilla .cal-datos { gap: 4px 12px; margin: 0 0 12px; }
+html.a-rejilla .cal-datos dd { margin: 0; }
+html.a-rejilla .corr-otro { margin-top: 16px; }
+@media (max-width: 420px) {
+  html.a-rejilla .cal-celda { padding: 4px; }
+}
+html.a-rejilla .selector-pack { gap: 12px; }
+html.a-rejilla .pack-opciones { gap: 12px; }
+html.a-rejilla .pack-opcion { gap: 4px; padding: 12px 16px; }
+html.a-rejilla .pack-modulos { gap: 8px; padding: 12px; }
+html.a-rejilla .pack-modulo { gap: 12px; padding: 8px 12px; }
+html.a-rejilla .pack-etiqueta { margin-top: 4px; }
+html.a-rejilla .btn.mini { padding: 4px 12px; }
+html.a-rejilla .atajos { gap: 8px; margin-top: 16px; }
+html.a-rejilla .hero img[src*="logo-claro.svg"] { margin-bottom: 16px; }
+html.a-rejilla .firmar-aviso ul { margin: 0 0 12px; padding-left: 20px; }
+html.a-rejilla .firmar-aviso .btn { margin-bottom: 8px; }
+@media (max-width: 700px) {
+  html.a-rejilla #aus-caja .tabla th, html.a-rejilla #aus-caja .tabla td { padding: 8px 4px; }
+}
+html.a-rejilla .b { gap: 8px; padding: 0 16px; }
+html.a-rejilla .b.t { padding: 0 8px; }
+html.a-rejilla .linea .b.t { padding: 0; margin-right: 12px; }
+html.a-rejilla .enl { padding: 0; }
+html.a-rejilla .barra { gap: 28px; padding: 0 24px; }
+html.a-rejilla .tabs { gap: 4px; }
+html.a-rejilla .tabs a { gap: 8px; padding: 0 16px; }
+html.a-rejilla .yo { margin-left: auto; }
+html.a-rejilla .yo + .yo { margin-left: 0 !important; }
+html.a-rejilla .nube { margin-left: auto; }
+html.a-rejilla .nube:not([hidden]) + .yo { margin-left: 0; }
+html.a-rejilla #lista { padding: 24px 32px 80px; }
+html.a-rejilla #panel { padding: 20px 24px 60px; }
+html.a-rejilla .escribe input.frase { padding: 0 112px 0 16px; }
+html.a-rejilla .entendido { margin: -6px 8px 0; padding: 20px 12px 12px; }
+html.a-rejilla .pastillas { gap: 8px; }
+html.a-rejilla .pastillas select, html.a-rejilla .pastillas input, html.a-rejilla .pastillas button { padding: 0 12px; }
+html.a-rejilla .pastillas select { padding-right: 28px; }
+html.a-rejilla .quienes { margin: 12px 0 0; padding: 0; }
+html.a-rejilla .quienes button { gap: 12px; padding: 8px 4px; }
+html.a-rejilla .ojo { margin: 12px 0 0; }
+html.a-rejilla .grande + .escribe { margin-top: 12px; }
+html.a-rejilla .cosas { margin: 12px 0 0; padding: 0; }
+html.a-rejilla .cosas button { gap: 16px; padding: 4px 2px; }
+html.a-rejilla #dlg .cli-z + label, html.a-rejilla #dlg label + .dl, html.a-rejilla #dlg .cli-z label + label { margin-top: 12px; }
+html.a-rejilla .elegido { gap: 12px; padding: 8px 16px; margin-top: 8px; }
+html.a-rejilla .tit { margin: 0; }
+html.a-rejilla .dias { gap: 8px; margin-top: 16px; padding: 4px 4px 8px; }
+html.a-rejilla .dias button { padding: 8px 12px; }
+html.a-rejilla .huecos { margin: 16px 0 0; padding: 0; }
+html.a-rejilla .huecos li { gap: 12px; padding: 8px 0; }
+html.a-rejilla .huecos .bs { gap: 8px; }
+html.a-rejilla .huecos .qs button { padding: 4px 0; }
+html.a-rejilla #guia { padding: 20px 20px; }
+html.a-rejilla #guia h2 { margin: 2px 0 4px; }
+html.a-rejilla #guia p { margin: 0 0 16px; }
+html.a-rejilla #guia > div { gap: 8px; }
+html.a-rejilla #guia .b.t { margin-right: auto; padding-left: 0; }
+html.a-rejilla .reparto { margin: 8px 0 0; padding: 8px 0 0; }
+html.a-rejilla .tienda .reparto label { gap: 8px; margin: 0 16px 0 0 !important; }
+html.a-rejilla .tienda .reparto input { margin: 0; }
+html.a-rejilla #dlg .dl label { margin-top: 12px; }
+html.a-rejilla .para { margin: 16px 0 0; padding: 0; }
+html.a-rejilla .para legend { padding: 0; }
+html.a-rejilla .fichitas { gap: 8px; margin: 8px 0 2px; }
+html.a-rejilla .fichitas button { padding: 8px 12px; }
+html.a-rejilla #dlg .fichitas + label, html.a-rejilla #dlg .dl + label, html.a-rejilla #dlg label + label { margin-top: 16px; }
+html.a-rejilla #dlg.larga .pie { margin: 16px 0 -22px; padding: 12px 0 16px; }
+html.a-rejilla .filtros { gap: 24px; margin: 24px 0 4px; }
+html.a-rejilla .filtros button { padding: 0 0 12px; }
+html.a-rejilla .filtros .num { margin-left: 4px; }
+html.a-rejilla .bloque { margin-top: 28px; }
+html.a-rejilla .bloque > h2, html.a-rejilla .bloque > summary { margin: 0 0 2px; }
+html.a-rejilla .bloque > summary { gap: 8px; }
+html.a-rejilla .bloque h2 .num, html.a-rejilla .bloque summary .num { margin-left: 4px; }
+html.a-rejilla .fichas { margin: 0; padding: 0; }
+html.a-rejilla .fila { gap: 16px; padding: 12px 8px; }
+html.a-rejilla .fila .abre { padding: 0; }
+html.a-rejilla .fila .b { padding: 0 12px; }
+html.a-rejilla .nada { padding: 28px 0; }
+html.a-rejilla .cuentas { gap: 8px 36px; margin: 20px 0 0; }
+html.a-rejilla .cuentas dd { margin: 0; }
+html.a-rejilla .cab-p { gap: 12px; margin-bottom: 12px; }
+html.a-rejilla .cab-p .que { gap: 8px; }
+html.a-rejilla .x { margin-right: -10px; }
+html.a-rejilla #panel h1 { margin: 0; }
+html.a-rejilla .linea { gap: 8px; margin-top: 12px; }
+html.a-rejilla .campo-t { padding: 8px 12px; margin: 12px -10px 0; }
+html.a-rejilla .pasos { margin: 16px 0 0; padding: 0; }
+html.a-rejilla .pasos button { padding: 8px 8px 0 0; }
+html.a-rejilla .hacer { gap: 8px; margin-top: 16px; }
+html.a-rejilla .motivo { margin: 16px 0 0; }
+html.a-rejilla .sec { margin-top: 20px; padding-top: 16px; }
+html.a-rejilla .sec h2 { margin: 0 0 8px; }
+html.a-rejilla .dl { gap: 12px; }
+html.a-rejilla .tienda label input, html.a-rejilla .tienda label select, html.a-rejilla .tienda label textarea { margin-top: 4px; padding: 8px 12px; }
+html.a-rejilla .din { gap: 12px; padding: 4px 0; }
+html.a-rejilla .din.total { margin-top: 4px; padding-top: 8px; }
+html.a-rejilla .hist { margin: 12px 0 0; padding: 0; }
+html.a-rejilla .hist li { padding: 8px 0; }
+html.a-rejilla .hist .nota { padding: 8px 12px; margin: 4px 0; }
+html.a-rejilla .una { gap: 8px; }
+html.a-rejilla .una input { padding: 0 12px; }
+html.a-rejilla .saldo { margin: 12px 0 0; }
+html.a-rejilla #panel .fila { padding: 8px 0; }
+html.a-rejilla .busca input { padding: 0 16px 0 44px; }
+html.a-rejilla .per { gap: 12px; padding: 12px 8px; }
+html.a-rejilla #dlg { padding: 24px; }
+html.a-rejilla #dlg h2 { margin: 0 0 4px; }
+html.a-rejilla #dlg p { margin: 0 0 12px; }
+html.a-rejilla #dlg .medios { gap: 8px; margin-top: 16px; }
+html.a-rejilla #dlg input.cant { padding: 0 16px; }
+html.a-rejilla #dlg label + label { margin-top: 12px; }
+html.a-rejilla #dlg .pie { gap: 8px; margin-top: 16px; padding: 0; }
+html.a-rejilla #aviso div { gap: 16px; padding: 4px 8px 4px 20px; }
+html.a-rejilla #aviso button { padding: 0 12px; }
+html.a-rejilla .tienda .acceso { padding: 12vh 20px 40px; }
+html.a-rejilla .acceso form, html.a-rejilla .acceso .caja { margin: 0 auto; }
+html.a-rejilla .acceso img { margin-bottom: 28px; }
+html.a-rejilla .acceso label { margin-top: 16px; }
+html.a-rejilla .acceso .b { margin-top: 20px; }
+html.a-rejilla .acceso .err { margin-top: 12px; }
+@media (max-width: 1080px) {
+  html.a-rejilla #lista { padding: 20px 20px 100px; margin: 0 auto; }
+  html.a-rejilla #panel { padding: 12px max(20px, calc(50vw - 300px)) 92px; }
+}
+@media (max-width: 620px) {
+  html.a-rejilla .barra { padding: 0 16px; gap: 12px; }
+  html.a-rejilla .tabs { padding-bottom: env(safe-area-inset-bottom); gap: 0; }
+  html.a-rejilla .tabs a { gap: 2px; }
+  html.a-rejilla #lista { padding: 16px 16px 112px; }
+  html.a-rejilla .fila { gap: 4px 12px; padding: 12px 0; }
+  html.a-rejilla .fila > .ico { margin-top: 2px; }
+  html.a-rejilla .fila .b { margin-top: 2px; }
+  html.a-rejilla .filtros { gap: 20px; margin-right: -16px; padding-right: 16px; }
+  html.a-rejilla .escribe input.frase { padding-right: 100px; }
+  html.a-rejilla .escribe > .b { padding: 0 12px; }
+  html.a-rejilla .cuentas { gap: 12px 28px; }
+}
+html.a-rejilla .tj-h { margin: 16px 0 8px !important; }
+html.a-rejilla .tj-tipo { margin: 0 0 12px; }
+html.a-rejilla .tj-q { padding: 0 12px; }
+html.a-rejilla .tj-l summary::after { margin: 0 8px 4px; }
+html.a-rejilla .tj-l details[open] > summary::after { margin-bottom: -4px; }
+html.a-rejilla .tj-l ul, html.a-rejilla .tj-p, html.a-rejilla .tareas { margin: 0; padding: 0; }
+html.a-rejilla .tj-l li > button { gap: 16px; padding: 8px 4px; }
+html.a-rejilla .tj-pz { margin: 16px 0 0; padding: 0; gap: 8px; }
+html.a-rejilla .tj-pz legend { padding: 0; margin-bottom: 4px; }
+html.a-rejilla #dlg .tj-pz label { margin: 0; }
+html.a-rejilla .sec .linea + .resp { margin-top: 12px; }
+html.a-rejilla .sec h2.pz { margin-top: 16px; }
+html.a-rejilla .tj-m:not(:empty) { margin-top: 16px; padding: 4px 12px 12px; }
+html.a-rejilla .tj-p li { gap: 8px; padding: 8px 0; }
+html.a-rejilla .tienda .tj-p label { margin: 0 !important; }
+html.a-rejilla .tj-p input { padding: 8px 8px !important; }
+html.a-rejilla .tj-p .x { margin: 0; }
+html.a-rejilla #dlg .tj-t { margin-top: 8px; }
+html.a-rejilla .tj-f { margin: 8px 0 0 !important; }
+html.a-rejilla #dlg .tj + label { margin-top: 16px; }
+html.a-rejilla #dlg .pie .b { padding: 0 12px; }
+html.a-rejilla .tj-s .para { margin-top: 16px; }
+html.a-rejilla .tareas li { gap: 12px; }
+html.a-rejilla .tienda .tareas label { gap: 12px; }
+html.a-rejilla .tienda .tareas input { margin: 0; }
+html.a-rejilla .tareas li.pasos { padding: 0; }
+html.a-rejilla .pasos summary { padding-left: 32px; }
+html.a-rejilla .pasos ul { margin: 0 0 12px; padding: 0 0 0 12px; }
+html.a-rejilla .tareas .pasos ul li { gap: 0 12px; }
+html.a-rejilla .tareas .pasos li.grupo-p { padding: 12px 0 4px; }
+html.a-rejilla .falta { margin: 8px 0; padding-left: 20px; }
+html.a-rejilla .falta li { margin-bottom: 8px; }
+html.a-rejilla .tf li { gap: 8px; padding: 8px 0; }
+html.a-rejilla .tienda .tf label { margin: 0 !important; }
+html.a-rejilla .tf-n .dl label { margin: 0 !important; }
+html.a-rejilla .fotos { gap: 8px; }
+html.a-rejilla .fotos button { padding: 0; }
+html.a-rejilla .fotos small { margin-top: 4px; }
+html.a-rejilla .huecos .ocupado { padding-left: 8px; }
+html.a-rejilla .demo-f { padding: 8px 24px; }
+html.a-rejilla .resp { gap: 8px; }
+html.a-rejilla .resp + .sub { margin-top: 12px; }
+html.a-rejilla .presu-r { margin: 12px 8px 0; }
+html.a-rejilla .dias .otro-d { gap: 4px; padding: 0 4px; }
+html.a-rejilla .dias .otro-d input { padding: 0 8px; }
+@media (max-width: 480px) {
+  html.a-rejilla .hacer .b, html.a-rejilla .resp .b { padding: 0 12px; }
+}
+html.a-rejilla .mas-d { margin-top: 12px; }
+html.a-rejilla #dlg .mas { margin-top: 12px; }
+html.a-rejilla #dlg .cas { gap: 12px; margin-top: 12px; }
+html.a-rejilla #dlg .cas input { margin: 0; }
+html.a-rejilla.nuevo-c { margin-top: 12px; }
+html.a-rejilla .falta-p { margin: 12px 0 0; padding: 12px 16px; }
+html.a-rejilla .quedan { margin: 0 0 8px; padding-left: 20px; }
+html.a-rejilla .quedan li { margin: 4px 0; }
+html.a-rejilla .tit + .busca { margin-top: 12px; }
+html.a-rejilla .para-foto { margin: 16px 0 0; padding: 0; }
+html.a-rejilla .para-foto li { gap: 16px; padding: 12px 0; }
+html.a-rejilla .para-foto .cual { padding: 0; }
+html.a-rejilla .para-foto .cual small { margin-top: 2px; }
+html.a-rejilla .yo .ico { margin-left: 8px; }
+@media (min-width: 621px) and (max-width: 900px) {
+  html.a-rejilla .barra { gap: 12px; padding: 0 16px; }
+  html.a-rejilla .tabs { gap: 0; }
+  html.a-rejilla .tabs a { gap: 8px; padding: 0 8px; }
+}
+@media (max-width: 400px) {
+  html.a-rejilla .barra { gap: 8px; padding: 0 12px; }
+}
+html.a-rejilla .tit-b { margin: 24px 8px 8px; }
+@media (max-width: 1080px) {
+  html.a-rejilla .dia-m { margin-top: 16px; }
+  html.a-rejilla .dia-m h1 { margin: 12px 0 0; }
+}
+html.a-rejilla .etis { gap: 4px 8px; margin-top: 4px; }
+html.a-rejilla .eti { padding: 1px 8px; }
+html.a-rejilla .otra { gap: 8px; padding: 0 12px; }
+html.a-rejilla .otra .ico { margin: 0; }
+html.a-rejilla .otra[hidden] + .yo { margin-left: auto !important; }
+html.a-rejilla .nube:not([hidden]) ~ .otra[hidden] + .yo { margin-left: 0 !important; }
+html.a-rejilla .alq h1 { margin: 0; }
+html.a-rejilla .cabeza { gap: 12px 20px; margin-bottom: 20px; }
+html.a-rejilla .cabeza > .b:last-child, html.a-rejilla .cabeza > .der { margin-left: auto; }
+html.a-rejilla .cabeza p { margin: 2px 0 0; }
+html.a-rejilla .hoy-g { margin: 0 0 28px; }
+html.a-rejilla .hoy-g h2 { margin: 0 0 2px; }
+html.a-rejilla .hoy-g h2 span { margin-left: 4px; }
+html.a-rejilla .linea-r { gap: 16px; padding: 12px 8px; }
+html.a-rejilla .linea-r .abre { padding: 0; }
+html.a-rejilla .vacio-g { padding: 36px 0; }
+html.a-rejilla .vacio-g h2 { margin: 0 0 8px; }
+html.a-rejilla .vacio-g .b { margin-top: 12px; }
+html.a-rejilla .catalogo { gap: 36px; }
+html.a-rejilla .menu-f ul { margin: 0; padding: 0; }
+html.a-rejilla .menu-f ul ul { margin: 0 0 8px 16px; }
+html.a-rejilla .menu-f a { padding: 0 12px; }
+html.a-rejilla .modelos { gap: 28px 24px; }
+html.a-rejilla .modelo .foto { padding: 12px; }
+html.a-rejilla .modelo h3 { margin: 12px 0 0; }
+html.a-rejilla .modelo .precio { margin: 4px 0 0; }
+html.a-rejilla .tallas { gap: 8px; margin-top: 8px; }
+html.a-rejilla .talla { padding: 4px 8px; }
+html.a-rejilla .volver { gap: 4px; margin-bottom: 8px; }
+html.a-rejilla .ficha-m { gap: 36px; margin-bottom: 36px; }
+html.a-rejilla .galeria .grande { padding: 16px; }
+html.a-rejilla .galeria div { gap: 8px; margin-top: 12px; }
+html.a-rejilla .galeria button { padding: 4px; }
+html.a-rejilla .tarifa { gap: 28px; margin: 16px 0; padding: 16px 0; }
+html.a-rejilla .datos-m { margin: 0; padding: 0; }
+html.a-rejilla .datos-m li { padding: 8px 0; }
+html.a-rejilla .unidades { gap: 24px; margin-top: 16px; }
+html.a-rejilla .unidad { padding: 16px; }
+html.a-rejilla .unidad header { gap: 8px; margin-bottom: 8px; }
+html.a-rejilla .unidad header .enl { margin-left: auto; }
+html.a-rejilla .unidad .rev { padding: 8px 12px; margin: 0 0 12px; gap: 8px; }
+html.a-rejilla .unidad .rev .b { padding: 0 12px; }
+html.a-rejilla .mes { gap: 4px; }
+html.a-rejilla .mes > span { padding-bottom: 2px; }
+html.a-rejilla .mes button { padding: 0; }
+html.a-rejilla .nav-mes { gap: 4px; }
+html.a-rejilla .nav-mes button.txt { padding: 0 16px; }
+html.a-rejilla .leyenda { gap: 8px 20px; margin: 16px 0 0; padding: 0; }
+html.a-rejilla .leyenda i { margin-right: 8px; }
+html.a-rejilla .filtros-f { gap: 8px; }
+html.a-rejilla .filtros-f button { padding: 0 16px; }
+html.a-rejilla .cuadro { margin-top: 16px; }
+html.a-rejilla .cf > .nom { padding: 8px 12px; }
+html.a-rejilla .cf.cf-dias > * { padding: 8px 0; }
+html.a-rejilla .cf.cf-dias .hoy b { margin: 0 4px; }
+html.a-rejilla .cf.cf-dias .nom { padding-left: 12px; }
+html.a-rejilla .cf .hueco { padding: 0; }
+html.a-rejilla .barra-r { margin: 8px 2px; padding: 0 8px; }
+html.a-rejilla .alq #panel .foto-r { padding: 8px; margin: 12px 0; }
+html.a-rejilla .arriba { gap: 12px; }
+html.a-rejilla .arriba .x { margin-left: auto; }
+html.a-rejilla .estado-r { padding: 4px 12px; }
+html.a-rejilla .pares { margin: 0; }
+html.a-rejilla .pares > div { gap: 16px; padding: 8px 0; }
+html.a-rejilla .pares dd { margin: 0; }
+html.a-rejilla .seccion { margin-top: 24px; }
+html.a-rejilla .seccion h2 { margin: 0 0 8px; }
+html.a-rejilla .seccion .sub { margin: 0 0 8px; }
+html.a-rejilla .botones { gap: 8px; margin-top: 12px; }
+html.a-rejilla .fotos-r { gap: 8px; margin-top: 8px; }
+html.a-rejilla .fotos-r button { padding: 0; }
+html.a-rejilla .hist-r { margin: 0; padding: 0; }
+html.a-rejilla .hist-r li { padding: 8px 0; }
+html.a-rejilla .dos { gap: 12px; margin-top: 12px; }
+html.a-rejilla #dlg .dos label { margin-top: 0 !important; }
+html.a-rejilla .resumen-p { padding: 12px 16px; margin-top: 16px; }
+html.a-rejilla .extras { margin: 16px 0 0; padding: 0; }
+html.a-rejilla .extras legend { padding: 0; margin-bottom: 4px; }
+html.a-rejilla #dlg .extras label { gap: 12px; margin: 0; }
+html.a-rejilla .alq .extras input[type=checkbox], html.a-rejilla .alq .extras input[type=radio] { margin: 0; }
+html.a-rejilla .extras label span:last-child { margin-left: auto; }
+html.a-rejilla .ajuste { padding: 20px 0; }
+html.a-rejilla .ajuste h2 { margin: 0 0 4px; }
+html.a-rejilla .ajuste .extras label { gap: 12px; margin: 0; }
+html.a-rejilla .ex-f { gap: 8px; margin-top: 8px; }
+html.a-rejilla .ex-f input:not([type=checkbox]), html.a-rejilla .ex-f select { padding: 8px 12px; }
+html.a-rejilla .ex-f label { gap: 8px; margin: 0; }
+html.a-rejilla .alq .ex-f input[type=checkbox] { margin: 0; }
+html.a-rejilla .pasos-a { padding: 16px 16px 16px; margin: 16px 0 20px; }
+html.a-rejilla .pasos-a h2 { margin: 0 0 4px; }
+html.a-rejilla .pasos-a ol { margin: 0; padding: 0; }
+html.a-rejilla .pasos-a li { gap: 12px; }
+html.a-rejilla .pasos-a > .b { margin-top: 16px; }
+html.a-rejilla .firma-r { margin: 12px 0 0; }
+html.a-rejilla .firma-r button { padding: 4px; }
+html.a-rejilla .firma-r figcaption { margin-top: 4px; }
+html.a-rejilla .firma-t { margin: 16px 0 8px; }
+html.a-rejilla #dlg .firma-caja + .sub { margin: 4px 0 0; }
+@media (max-width: 1080px) {
+  html.a-rejilla .ficha-m { gap: 20px; }
+}
+@media (max-width: 760px) {
+  html.a-rejilla .catalogo { gap: 16px; }
+  html.a-rejilla .menu-f > ul { gap: 0 8px; }
+  html.a-rejilla .linea-r { gap: 4px 12px; padding: 12px 0; }
+  html.a-rejilla .linea-r .b { margin-top: 4px; }
+  html.a-rejilla .cf > .nom { padding: 8px 8px; }
+  html.a-rejilla .cabeza > .b:last-child { margin-left: 0; }
+  html.a-rejilla .ex-f { padding-bottom: 8px; }
+}
+@media (max-width: 620px) {
+  html.a-rejilla .alq #lista { padding-left: 16px; padding-right: 16px; }
+}
+html.a-rejilla #mostrador { margin: 0; padding: 0; }
+html.a-rejilla .mo { margin: 0 auto; padding: max(28px, 7vh) 20px 32px; }
+html.a-rejilla .mo > img { margin-bottom: 36px; }
+html.a-rejilla .mo h1 { margin: 0 0 8px; }
+html.a-rejilla .mo > .sub { margin: 0; }
+html.a-rejilla .mo .err { margin: 16px 0 0; }
+html.a-rejilla .mo-l { gap: 16px; margin: 32px 0 28px; }
+html.a-rejilla .mo-l button { padding: 20px 16px; gap: 16px; }
+html.a-rejilla .mo > .mo-i { margin-bottom: 16px; }
+html.a-rejilla .mo-x { gap: 4px 28px; margin-top: 16px; }
+html.a-rejilla .mo-p { gap: 20px; margin: 24px 0 4px; }
+html.a-rejilla .mo-t { gap: 12px; margin-top: 20px; }
+html.a-rejilla #mo-otra { margin: 20px 0 8px; }
+html.a-rejilla #mo-otra label + label { margin-top: 16px; }
+html.a-rejilla #mo-otra .b { margin-top: 20px; }
+html.a-rejilla .mo-demo { margin: 28px 0 0; padding: 12px 16px; }
+html.a-rejilla #cambia { gap: 12px; margin-left: auto; padding: 0 16px 0 8px; }
+html.a-rejilla .de-varios #yo { margin-left: 0; }
+html.a-rejilla .de-varios .barra { gap: 20px; }
+html.a-rejilla .de-varios .nube:not([hidden]) ~ #cambia, html.a-rejilla .de-varios .yo ~ #cambia { margin-left: 0; }
+@media (max-width: 1000px) {
+  html.a-rejilla #cambia { padding-right: 12px; }
+}
+@media (max-width: 620px) {
+  html.a-rejilla .de-varios .barra { gap: 8px; }
+  html.a-rejilla .mo > img { margin-bottom: 24px; }
+  html.a-rejilla .mo-l { gap: 12px; margin-top: 24px; }
+  html.a-rejilla .mo-l button { padding: 12px 20px; }
+}
+@media (max-height: 760px) {
+  html.a-rejilla .mo { padding-top: 20px; }
+  html.a-rejilla .mo > img { margin-bottom: 20px; }
+}
+html.a-rejilla .acceso-fondo { padding: 24px; }
+html.a-rejilla .acceso-caja { padding: 32px 32px 24px; }
+html.a-rejilla .acceso-caja .logo { margin-bottom: 20px; }
+html.a-rejilla .acceso-caja h1 { margin-bottom: 4px; }
+html.a-rejilla .acceso-caja .btn.grande { margin-top: 4px; }
+html.a-rejilla .acceso-nota { margin-top: 16px; }
+html.a-rejilla .lateral .logo { padding: 20px 24px 16px; }
+html.a-rejilla .lateral nav { padding: 8px 0; }
+html.a-rejilla .lateral nav.pie-menu { margin-top: auto; padding-bottom: 16px; }
+html.a-rejilla .lateral nav a, html.a-rejilla .lateral nav button { gap: 12px; padding: 12px 20px; margin: 1px 12px; }
+html.a-rejilla .insignia { padding: 0 8px; }
+html.a-rejilla .lateral .version { padding: 8px 24px 0; }
+html.a-rejilla .superior { gap: 12px; padding: 0 24px; }
+html.a-rejilla .buscador input { padding: 8px 12px 8px 40px; }
+html.a-rejilla .buscador .sugerencias { padding: 8px; }
+html.a-rejilla .buscador .sugerencias button { gap: 12px; padding: 8px 12px; }
+html.a-rejilla .superior .filtros-sup { gap: 8px; }
+html.a-rejilla .superior .filtros-sup select { padding: 8px 28px 8px 12px; }
+html.a-rejilla .btn-icono { gap: 8px; padding: 0 12px; }
+html.a-rejilla .btn-icono.redondo { padding: 0; }
+html.a-rejilla .quien { gap: 8px; }
+html.a-rejilla .contenido { padding: 20px 24px 60px; }
+html.a-rejilla .cab-vista { gap: 16px; margin-bottom: 16px; }
+html.a-rejilla .cab-vista h1 { margin: 0; }
+html.a-rejilla .cab-vista .sub { margin: 2px 0 0; }
+html.a-rejilla .cab-vista .acciones { gap: 8px; }
+html.a-rejilla .btn.medio { padding: 8px 16px; }
+html.a-rejilla .tarjeta { margin-bottom: 16px; padding: 20px 20px; }
+html.a-rejilla .tarjeta.sin-relleno { padding: 0; }
+html.a-rejilla .tarjeta h2 { margin: 0 0 12px; gap: 8px; }
+html.a-rejilla .tarjeta .cab-tarjeta { gap: 12px; margin-bottom: 12px; }
+html.a-rejilla .tarjeta .cab-tarjeta h2 { margin: 0; }
+html.a-rejilla .ayuda-ico::after { padding: 8px 12px; }
+html.a-rejilla .kpis-inicio { gap: 12px; margin-bottom: 16px; }
+html.a-rejilla .kpi-tarjeta { gap: 16px; padding: 12px 16px; }
+html.a-rejilla .kpi-tarjeta .etiqueta { margin-top: 4px; }
+html.a-rejilla .inicio-rejilla { gap: 16px; }
+html.a-rejilla .inicio-rejilla .tarjeta { margin-bottom: 0; }
+html.a-rejilla .lista-scroll { margin: 0 -8px; padding: 0 8px; }
+html.a-rejilla .bandeja { margin: 0; padding: 0; }
+html.a-rejilla .bandeja li { gap: 12px; padding: 8px 0; }
+html.a-rejilla .bandeja .acciones { gap: 8px; }
+html.a-rejilla .btn.mini { padding: 8px 12px; gap: 4px; }
+html.a-rejilla .vacio { gap: 12px; padding: 20px 8px; }
+html.a-rejilla .hoy-compacto { margin: 0; padding: 0; }
+html.a-rejilla .hoy-compacto li { gap: 12px; padding: 8px 0; }
+html.a-rejilla .punto { margin-right: 8px; }
+html.a-rejilla .escala-hoy { margin-top: 4px; }
+html.a-rejilla .semana { gap: 8px; }
+html.a-rejilla .semana .dia { padding: 8px 8px 8px; }
+html.a-rejilla .semana .etq { margin-top: 4px; padding: 2px 8px; }
+html.a-rejilla .semana .nada { margin-top: 8px; }
+html.a-rejilla .mes-rejilla { gap: 12px; }
+html.a-rejilla .mes-dato { padding: 12px 12px; }
+html.a-rejilla .mes-dato .l { margin-top: 2px; }
+html.a-rejilla .mes-dato .s { margin-top: 4px; }
+html.a-rejilla .barra-h { margin-top: 8px; }
+html.a-rejilla .lista-simple { margin: 8px 0 0; padding: 0; }
+html.a-rejilla .lista-simple li { gap: 8px; padding: 4px 0; }
+html.a-rejilla .persona-celda { gap: 12px; }
+html.a-rejilla .chips { gap: 8px; }
+html.a-rejilla .chip.punto::before { margin-right: 8px; }
+html.a-rejilla .barra-herramientas { gap: 12px; margin-bottom: 12px; }
+html.a-rejilla .barra-herramientas input, html.a-rejilla .barra-herramientas select { padding: 8px 12px; }
+html.a-rejilla .subpestanas { margin-bottom: 16px; }
+html.a-rejilla .subpestanas button .insignia { margin-left: 8px; }
+html.a-rejilla .leyenda { gap: 16px; padding: 12px 20px; }
+html.a-rejilla .leyenda span { gap: 8px; }
+html.a-rejilla .nav-mes { gap: 4px; }
+html.a-rejilla .tabla-mes td, html.a-rejilla .tabla-mes th { padding: 8px 12px; }
+html.a-rejilla .tabla-mes .dia-col small { margin-left: 4px; }
+html.a-rejilla .resumen-mes { gap: 20px; padding: 12px 20px; }
+html.a-rejilla .enlace-plano { padding: 0; }
+html.a-rejilla .dos-columnas { gap: 16px; }
+html.a-rejilla .dos-columnas .tabla td, html.a-rejilla .dos-columnas .tabla th { padding-left: 8px; padding-right: 8px; }
+html.a-rejilla label.chk { gap: 8px; }
+html.a-rejilla label.chk input { margin: 0; }
+html.a-rejilla .tabla th .ayuda-ico { margin-left: 4px; }
+html.a-rejilla .tabla td input[type=checkbox], html.a-rejilla .tabla th input[type=checkbox] { margin: 0; }
+html.a-rejilla .rejilla-horario th, html.a-rejilla .rejilla-horario td { padding: 4px; }
+html.a-rejilla .rejilla-horario input { padding: 8px 8px; }
+html.a-rejilla .lista-marcas { gap: 8px 16px; }
+html.a-rejilla fieldset.marcas-dep { padding: 0; margin-left: 0; margin-right: 0; }
+html.a-rejilla .marcas-dep legend { gap: 8px; padding: 0; margin-bottom: 8px; }
+html.a-rejilla label.chk.bloque { gap: 12px; padding: 8px 0; }
+html.a-rejilla label.chk.bloque input { margin-top: 4px; }
+html.a-rejilla .tarjeta .dos { gap: 0 20px; }
+html.a-rejilla .tarjeta .campo { margin-bottom: 12px; }
+html.a-rejilla .datos-empresa { gap: 8px 20px; margin: 0; }
+html.a-rejilla .datos-empresa dd { margin: 0; }
+html.a-rejilla .festivos { gap: 16px; }
+html.a-rejilla .festivos .tarjeta { margin: 0; }
+html.a-rejilla .informes { gap: 16px; }
+html.a-rejilla .informe { padding: 20px; gap: 8px; }
+html.a-rejilla .informe .cab-informe { gap: 12px; }
+html.a-rejilla .informe h3 { margin: 0; }
+html.a-rejilla .informe p { margin: 0; }
+html.a-rejilla .informe .acciones { gap: 8px; margin-top: 8px; }
+html.a-rejilla .cajon .cab-cajon { gap: 12px; padding: 16px 20px; }
+html.a-rejilla .cajon .cab-cajon h2 { margin: 0; }
+html.a-rejilla .cajon .pestanas-cajon { gap: 2px; padding: 0 12px; }
+html.a-rejilla .cajon .pestanas-cajon button { padding: 12px 12px; }
+html.a-rejilla .cajon .cuerpo { padding: 20px 20px; }
+html.a-rejilla .cajon .pie-cajon { gap: 12px; padding: 12px 20px; }
+html.a-rejilla .cajon .pie-cajon .izq { margin-right: auto; gap: 8px; }
+html.a-rejilla .cajon .campo { margin-bottom: 12px; }
+html.a-rejilla .cajon input, html.a-rejilla .cajon select, html.a-rejilla .cajon textarea { padding: 8px 12px; }
+html.a-rejilla .cajon .dos { gap: 0 12px; }
+html.a-rejilla .cajon .tres { gap: 0 12px; }
+html.a-rejilla .cajon h3 { margin: 16px 0 8px; }
+html.a-rejilla .cajon details.avanzado { padding: 12px 16px; margin: 8px 0 16px; }
+html.a-rejilla .cajon .calendario { gap: 4px; }
+html.a-rejilla .cajon .cal-dia { padding: 4px 4px; }
+html.a-rejilla .nota-cajon { padding: 12px 12px; margin-bottom: 12px; }
+html.a-rejilla .lista-docs { padding: 0; margin: 0; }
+html.a-rejilla .lista-docs li { gap: 12px; padding: 8px 0; }
+html.a-rejilla .resumen-persona { gap: 8px; margin-bottom: 16px; }
+html.a-rejilla .menu-emergente { padding: 8px; }
+html.a-rejilla .menu-emergente .titulo { padding: 8px 12px 4px; }
+html.a-rejilla .menu-emergente button, html.a-rejilla .menu-emergente a { gap: 12px; padding: 8px 12px; }
+html.a-rejilla .menu-emergente .sep { margin: 4px 0; }
+html.a-rejilla dialog.dialogo { padding: 24px 24px; }
+html.a-rejilla dialog.dialogo h2 { margin-bottom: 8px; }
+html.a-rejilla dialog.dialogo p { margin-bottom: 16px; }
+html.a-rejilla dialog.dialogo .botones { gap: 12px; margin-top: 16px; }
+html.a-rejilla .cargando-caja { gap: 12px; padding: 16px 0; }
+html.a-rejilla .esqueleto { margin: 8px 0; }
+@media (max-width: 980px) {
+  html.a-rejilla .lateral .logo { padding: 16px 12px 12px; }
+  html.a-rejilla .lateral nav a, html.a-rejilla .lateral nav button { padding: 12px 0; margin: 2px 12px; }
+}
+@media (max-width: 700px) {
+  html.a-rejilla .datos-empresa { gap: 2px 0; }
+  html.a-rejilla .datos-empresa dd { margin-bottom: 8px; }
+  html.a-rejilla .lateral { padding-bottom: env(safe-area-inset-bottom); }
+  html.a-rejilla .lateral nav { padding: 0; }
+  html.a-rejilla .lateral nav a { gap: 2px; padding: 8px 0 8px; margin: 0; }
+  html.a-rejilla .superior { padding: 0 12px; gap: 8px; }
+  html.a-rejilla .contenido { padding: 16px 12px 92px; }
+  html.a-rejilla .kpis-inicio { gap: 8px; }
+  html.a-rejilla .kpi-tarjeta { padding: 12px; gap: 12px; }
+  html.a-rejilla .semana { gap: 4px; }
+  html.a-rejilla .semana .dia { gap: 8px; padding: 8px 12px; }
+  html.a-rejilla .semana .dia .n { gap: 4px; }
+  html.a-rejilla .semana .etq { margin: 0; }
+  html.a-rejilla .semana .nada { margin: 0; }
+  html.a-rejilla .cajon .cuerpo { padding: 16px; }
+  html.a-rejilla .tabla th, html.a-rejilla .tabla td { padding: 8px 8px; }
+}
+html.a-rejilla .cajon .acciones-linea { gap: 8px; margin: 4px 0 12px; }
+html.a-rejilla .barra-herramientas .buscador input { padding-left: 40px; }
+html.a-rejilla .lateral .grupo-sub { padding: 2px 0 8px; }
+html.a-rejilla .lateral .grupo-sub a { padding: 8px 20px 8px 52px; margin: 0 12px; }
+html.a-rejilla .conta-nav .subpestanas { margin-bottom: 16px; }
+html.a-rejilla .cab-vista .trimestre { padding: 8px 32px 8px 12px; }
+html.a-rejilla .conta-kpis { gap: 12px; margin-bottom: 16px; }
+html.a-rejilla .conta-kpis .kpi-tarjeta .cifra small { margin-left: 4px; }
+html.a-rejilla .conta-kpis .kpi-tarjeta .peq { margin-top: 2px; }
+html.a-rejilla .plazos { margin: 0; padding: 0; }
+html.a-rejilla .plazos li { gap: 12px; padding: 8px 0; }
+html.a-rejilla .conta-doc-form { gap: 24px; }
+html.a-rejilla .zona-doc { padding: 16px 16px; }
+html.a-rejilla .zona-doc .icono-circulo { margin: 0 auto 8px; }
+html.a-rejilla .zona-doc p { margin: 0 0 12px; }
+html.a-rejilla .zona-doc .botones-doc { gap: 8px; }
+html.a-rejilla .conta-preview { margin-top: 12px; }
+html.a-rejilla .conta-lectura { margin-top: 12px; }
+html.a-rejilla .conta-lectura .chips { margin-top: 8px; }
+html.a-rejilla .calculo { margin: -4px 0 12px; }
+html.a-rejilla .sugerencias-casar { margin: 0; padding: 0; }
+html.a-rejilla .sugerencias-casar li { margin: 8px 0; }
+html.a-rejilla .sugerencias-casar label { gap: 12px; padding: 12px 12px; }
+html.a-rejilla .sugerencias-casar label input { margin: 2px 0 0; }
+html.a-rejilla .mov-resumen { gap: 4px 16px; margin-bottom: 16px; padding: 12px 16px; }
+html.a-rejilla .mov-resumen dd { margin: 0; }
+html.a-rejilla .mapeo-tabla { margin: 12px 0; }
+html.a-rejilla .mapeo-tabla td { padding: 8px 4px; }
+html.a-rejilla .mapeo-tabla select { padding: 8px 28px 8px 8px; }
+html.a-rejilla .modelos { gap: 16px; margin-bottom: 16px; }
+html.a-rejilla .modelo { padding: 20px; gap: 8px; }
+html.a-rejilla .modelo .cab-informe { gap: 12px; }
+html.a-rejilla .modelo h3 { margin: 0; }
+html.a-rejilla .modelo .cifra small { margin-top: 2px; }
+html.a-rejilla .modelo .lista-simple { margin-top: 2px; }
+html.a-rejilla .modelo details .lista-simple { margin-top: 8px; }
+html.a-rejilla .conta-inicio .plazo { margin: 12px 0 0; }
+html.a-rejilla .conta-rejilla { gap: 16px; }
+html.a-rejilla .conta-rejilla .tarjeta { margin-bottom: 0; }
+html.a-rejilla .conta-rejilla .columna { gap: 16px; }
+@media (max-width: 700px) {
+  html.a-rejilla .conta-kpis { gap: 8px; }
+  html.a-rejilla .conta-kpis .kpi-tarjeta { padding: 12px 12px; }
+  html.a-rejilla .mov-resumen { gap: 2px; }
+  html.a-rejilla .mov-resumen dd { margin-bottom: 8px; }
+}
+html.a-rejilla .cab-tarjeta .acciones-cab { gap: 12px; }
+html.a-rejilla .calendario-equipo tr.grupo-cab th { padding: 8px 12px; }
+html.a-rejilla .aviso-solapes { margin: 0 20px 12px; padding: 12px 16px; }
+html.a-rejilla .aviso-solapes ul { margin: 8px 0 0; padding-left: 20px; }
+html.a-rejilla .comparacion { gap: 4px; margin: 8px 0 2px; }
+html.a-rejilla .comp-fila { gap: 8px; }
+html.a-rejilla .lista-avisos { margin: 8px 0 0; padding-left: 20px; }
+html.a-rejilla .lista-avisos li { margin: 2px 0; }
+html.a-rejilla .fichero-a3 { padding: 12px 12px; }
+html.a-rejilla .rejilla-datos { gap: 12px; margin-bottom: 16px; }
+html.a-rejilla .pasos-alta { gap: 8px; padding: 0; margin: 0 0 16px; }
+html.a-rejilla .pasos-alta li { gap: 8px; padding: 8px 12px 8px 8px; }
+html.a-rejilla .paso-alta .cuerpo-paso { padding: 0 20px 8px; }
+html.a-rejilla .paso-alta .cuerpo-paso h3 { margin: 16px 0 8px; }
+html.a-rejilla .paso-alta .pie-paso { gap: 8px; padding: 12px 20px 16px; }
+html.a-rejilla .resumen-alta { gap: 8px 16px; margin: 0 0 12px; }
+html.a-rejilla .resumen-alta dd { margin: 0; }
+html.a-rejilla .fila-color { gap: 8px; }
+html.a-rejilla .fila-color input[type="color"] { padding: 2px; }
+html.a-rejilla .vista-marca { margin: 8px 0; }
+html.a-rejilla .vm-lateral { padding: 12px 8px; gap: 4px; }
+html.a-rejilla .vm-logo { padding: 4px 8px 12px; }
+html.a-rejilla .vm-logo img { padding: 4px; }
+html.a-rejilla .vm-item { padding: 8px 12px; }
+html.a-rejilla .vm-cuerpo { padding: 16px; gap: 8px; }
+html.a-rejilla .lista-comprobacion { padding: 0; margin: 0 0 8px; gap: 8px; }
+html.a-rejilla .lista-comprobacion li { gap: 8px; }
+html.a-rejilla .hoja-entrega { padding: 12px 12px; }
+html.a-rejilla .opciones-horario { gap: 8px; margin: 8px 0; }
+html.a-rejilla .lateral .logo img.marca-logo-empresa { padding: 4px; }
+html.a-rejilla .acceso-caja .logo[src*="logo-claro.svg"] { margin-bottom: 24px; }
+html.a-rejilla .hoy-grupos { margin: 0; padding: 0; gap: 8px; }
+html.a-rejilla .hoy-grupos li { gap: 4px 12px; }
+html.a-rejilla .hoy-orden { margin: 16px 0 2px; }
+@media (max-width: 700px) {
+  html.a-rejilla .hoy-unico #v-hoy .cab-vista .acciones { gap: 8px; }
+  html.a-rejilla .hoy-unico #v-hoy .cab-vista .acciones .btn { gap: 4px; padding: 8px 4px; }
+}
+html.a-rejilla .tienda-dias { margin: 12px 0; }
+html.a-rejilla .tienda-dias summary { padding: 8px 0; }
+html.a-rejilla .tienda-dias ul { margin: 0; padding: 0; }
+html.a-rejilla .tienda-dias li { gap: 12px; padding: 4px 0; }
+html.a-rejilla .tienda-carga { margin-right: 8px; }
+html.a-rejilla .tareas-gente { padding: 4px 12px 8px; margin: 0 0 16px; }
+html.a-rejilla #v-tareas .que .chip { margin-left: 8px; }
+html.a-rejilla .tareas-gente legend { padding: 0 4px; }
+html.a-rejilla .cajon .check.tarea-marca { gap: 12px; }
+html.a-rejilla .cajon .check.tarea-marca input { margin: 0; }
+html.a-rejilla.nuevo .app { gap: 0 var(--aire); padding: 0 var(--aire); }
+html.a-rejilla.nuevo .lateral { margin: var(--aire) 0; }
+html.a-rejilla.nuevo .superior { margin-top: var(--aire); }
+html.a-rejilla.nuevo .contenido { margin: var(--aire) 0; padding: 24px 24px 40px; }
+html.a-rejilla.nuevo .kpi-tarjeta { padding: 16px 20px; }
+html.a-rejilla.nuevo .conta-kpis .kpi-tarjeta { gap: 12px; }
+html.a-rejilla.nuevo .btn.mini { padding: 8px 16px; }
+html.a-rejilla.nuevo .subpestanas { gap: 2px; padding: 4px; }
+html.a-rejilla.nuevo .contenido input:is([type=search], :not([type])) { padding: 8px 16px; }
+html.a-rejilla.nuevo .contenido .buscador input[type=search] { padding-left: 40px; }
+html.a-rejilla.nuevo #toast { padding: 12px 24px; }
+html.a-rejilla .pn-dos { gap: 16px; margin-bottom: 16px; }
+html.a-rejilla .pn-dos .tarjeta { margin: 0; }
+html.a-rejilla .pn-cuatro { gap: 16px; margin-bottom: 16px; }
+html.a-rejilla .pn-cuatro .icono-circulo { margin-bottom: 12px; }
+html.a-rejilla .pn-seg { padding: 4px; }
+html.a-rejilla .pn-seg button { padding: 0 12px; }
+html.a-rejilla .pn-barras { gap: clamp(4px, 2vw, 28px); margin: 16px 0 0; padding: 0; }
+html.a-rejilla .pn-barras b { margin-bottom: 4px; }
+html.a-rejilla .pn-meses { gap: clamp(4px, 2vw, 28px); margin-top: 8px; }
+html.a-rejilla .pn-rueda { margin: 12px auto; }
+html.a-rejilla .pn-leyenda { gap: 8px 16px; margin: 0; padding: 0; }
+html.a-rejilla .pn-leyenda li { gap: 8px; }
+@media (max-width: 700px) {
+  html.a-rejilla.nuevo .lateral { margin: 0; padding: 0; }
+  html.a-rejilla.nuevo .lateral #menu { padding: 4px; }
+  html.a-rejilla.nuevo .lateral nav a { padding: 8px 0 4px; }
+  html.a-rejilla.nuevo .lateral #menu .insignia { padding: 0 4px; }
+  html.a-rejilla.nuevo .contenido { padding: 16px 12px 32px; margin-bottom: 84px; }
+  html.a-rejilla .pn-cuatro, html.a-rejilla .pn-dos { gap: 12px; }
+}
+html.a-rejilla #zumi-burbuja { gap: 8px; padding: 8px 20px 8px 8px; }
+html.a-rejilla .zumi-saludo, html.a-rejilla .zumi-libre, html.a-rejilla .zumi-pensando { gap: 12px; }
+html.a-rejilla .zumi-saludo { margin-bottom: 12px; }
+html.a-rejilla .zumi-tarjeta > .zumi-pose { margin: 0 0 8px 12px; }
+html.a-rejilla .zumi-n { padding: 0 8px; }
+html.a-rejilla #zumi p, html.a-rejilla #zumi ul, html.a-rejilla #zumi ol { margin: 0 0 .55em; }
+html.a-rejilla #zumi ul, html.a-rejilla #zumi ol { padding-left: 1.25em; }
+html.a-rejilla #zumi p:last-child { margin-bottom: 0; }
+html.a-rejilla .zumi-cab { gap: 12px; padding: 12px 16px; }
+html.a-rejilla #zumi .zumi-cab h2 { margin: 0; }
+html.a-rejilla #zumi .zumi-cab p { margin: 0; }
+html.a-rejilla .zumi-enlace, html.a-rejilla .zumi-ir { padding: 8px 4px; }
+html.a-rejilla .zumi-cerrar { margin: -6px -8px -6px 0; }
+html.a-rejilla .zumi-cuerpo, html.a-rejilla .zumi-otra { padding: 16px; }
+html.a-rejilla .zumi-hoy, html.a-rejilla .zumi-otra section { padding: 12px 16px; margin-bottom: 12px; }
+html.a-rejilla .zumi-fila { gap: 8px; }
+html.a-rejilla #zumi h3 { margin: 0 0 4px; }
+html.a-rejilla #zumi h4 { margin: 0 0 8px; }
+html.a-rejilla .zumi-g summary span:first-child::after { margin: 0 0 4px 8px; }
+html.a-rejilla .zumi-g[open] summary span:first-child::after { margin-bottom: -1px; }
+html.a-rejilla .zumi-chip { padding: 1px 8px; }
+html.a-rejilla #zumi .zumi-g ul { padding: 0; }
+html.a-rejilla .zumi-g li { padding: 4px 0 8px; }
+html.a-rejilla .zumi-ir { padding: 4px 0; }
+html.a-rejilla .zumi-m { margin: 0 0 12px; padding: 12px 12px; }
+html.a-rejilla .zumi-m.yo { margin-left: auto; }
+html.a-rejilla .zumi-m li { margin-bottom: 4px; }
+html.a-rejilla .zumi-tarjeta { margin-top: 12px; padding: 12px; }
+html.a-rejilla .zumi-botones { gap: 8px; margin-top: 12px; }
+html.a-rejilla .zumi-ideas { gap: 8px; padding: 12px 16px 2px; }
+html.a-rejilla .zumi-idea { padding: 8px 12px; }
+html.a-rejilla .zumi-pie { gap: 8px; margin: 0; padding: 12px 16px 8px; }
+html.a-rejilla .zumi-pie textarea { margin: 0; padding: 12px 12px; }
+html.a-rejilla .zumi-pie .btn { padding: 12px 16px; }
+html.a-rejilla #zumi .zumi-nota { margin: 0; padding: 0 16px calc(8px + env(safe-area-inset-bottom, 0px)); }
+html.a-rejilla .zumi-si { gap: 12px; padding: 8px 0; }
+html.a-rejilla .zumi-si input { margin: 1px 0 0; }
+html.a-rejilla .zumi-tope label { margin: 8px 0 4px; }
+html.a-rejilla .zumi-tope div { gap: 8px; }
+html.a-rejilla .zumi-tope input { margin: 0; padding: 8px 12px; }
+html.a-rejilla .barra #zumi-burbuja { gap: 8px; padding: 0 12px 0 4px; }
+html.a-rejilla body:has(#zumi-burbuja:not(.oculto)) > .pie { padding-bottom: 88px; }
+@media (max-width: 620px) {
+  html.a-rejilla .barra #zumi-burbuja { padding: 0 4px; }
+}
+/* === FIN GENERADO === */
+
+/* Escala: títulos y cuerpo con altura de línea según el tamaño */
+html.a-tipo body { line-height: 1.5; }
+html.a-tipo h1 { font-size: var(--t6); line-height: 1.15; letter-spacing: -.02em; }
+html.a-tipo h2 { font-size: var(--t5); line-height: 1.2; letter-spacing: -.01em; }
+html.a-tipo h3 { font-size: var(--t4); line-height: 1.25; }
+html.a-tipo body.tienda { font-size: var(--t3); }
+html.a-tipo .buscador input { font-size: var(--t2); }
+html.a-tipo .num, html.a-tipo .reloj, html.a-tipo .cifra, html.a-tipo .kpi .v, html.a-tipo .fila .cuanto b { font-variant-numeric: tabular-nums; }
+
+/* Rejilla: tarjetas y contenedores con medidas de la rejilla */
+html.a-rejilla .tarjeta { padding: var(--e5); margin-bottom: var(--e4); }
+html.a-rejilla .contenedor { padding: var(--e5) var(--e4) var(--e7); }
+html.a-rejilla .campo { margin-bottom: var(--e4); }
+@media (max-width: 620px) { html.a-rejilla .tarjeta { padding: var(--e5) var(--e4); } }
+
+/* ---------- 3. Jerarquía visual ---------- */
+/* Un dato manda en cada pantalla; lo demás acompaña en gris y más pequeño. */
+html.a-jerarquia .peq, html.a-jerarquia small { color: color-mix(in srgb, var(--tinta) 62%, #fff); }
+
+/* Fichar: primero cuánto llevas, luego el botón; el resto, discreto */
+html.a-jerarquia #fichar-caja > .fila:first-child { align-items: flex-start; flex-wrap: nowrap; }
+html.a-jerarquia #fichar-caja > .fila:first-child > * { flex: 0 1 auto; }
+html.a-jerarquia #f-nombre { font-size: var(--t4, 1.125rem); }
+html.a-jerarquia #f-fecha { font-size: var(--t2, .875rem); }
+html.a-jerarquia #btn-salir { background: none; padding: 4px 0; min-height: 0; color: var(--rojo); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+html.a-jerarquia .estado-jornada { padding: var(--e5, 24px) 0 var(--e2, 8px); }
+html.a-jerarquia .estado-jornada .sub { order: -1; display: inline-block; margin-bottom: var(--e2, 8px); padding: 4px 12px; border-radius: 999px; background: var(--crema); color: var(--rojo-oscuro); font-size: var(--t2, .875rem); font-weight: 700; }
+html.a-jerarquia .estado-jornada { display: flex; flex-direction: column; align-items: center; }
+html.a-jerarquia .estado-jornada .grande { font-size: clamp(2.5rem, 12vw, 4rem); line-height: 1; letter-spacing: -.04em; }
+html.a-jerarquia #f-horario { margin-top: var(--e2, 8px); font-size: var(--t2, .875rem); color: color-mix(in srgb, var(--tinta) 62%, #fff); }
+html.a-jerarquia .botones-fichaje { margin-top: var(--e5, 24px); gap: var(--e3, 12px); }
+html.a-jerarquia .botones-fichaje .btn { min-height: 72px; font-size: var(--t5, 1.375rem); border-radius: 18px; box-shadow: 0 10px 24px color-mix(in srgb, var(--rojo) 28%, transparent); }
+html.a-jerarquia .botones-fichaje .btn:only-child { grid-column: 1 / -1; }
+html.a-jerarquia .botones-fichaje .btn.ok { box-shadow: 0 10px 24px color-mix(in srgb, var(--ok) 30%, transparent); }
+html.a-jerarquia .atajos { gap: var(--e2, 8px); margin-top: var(--e4, 16px); }
+html.a-jerarquia .atajos .btn.secundario { background: transparent; border: 1px solid var(--gris-claro); color: var(--tinta); font-weight: 600; }
+html.a-jerarquia #f-geo { font-size: var(--t1, .75rem); }
+html.a-jerarquia #f-saldo .kpi { box-shadow: none; background: var(--fondo); }
+html.a-jerarquia #f-saldo .kpi .l { text-transform: none; letter-spacing: 0; font-size: var(--t2, .875rem); font-weight: 600; color: var(--tinta); }
+html.a-jerarquia #f-saldo .kpi .v { font-size: var(--t6, 1.75rem); }
+html.a-jerarquia #f-saldo-ayuda { font-size: var(--t1, .75rem); }
+html.a-jerarquia .kpi .l { text-transform: none; letter-spacing: 0; }
+
+/* Tienda: el cliente manda, el trabajo acompaña y quién/cuándo queda en gris */
+html.a-jerarquia .bloque > h2 { font-size: var(--t5, 1.375rem); letter-spacing: -.01em; margin-bottom: var(--e2, 8px); }
+html.a-jerarquia .bloque > summary { font-size: var(--t4, 1.125rem); }
+html.a-jerarquia .bloque h2 .num, html.a-jerarquia .bloque summary .num { display: inline-grid; place-items: center; min-width: 28px; height: 24px; padding: 0 8px; margin-left: 4px; border-radius: 999px; background: var(--crema); color: var(--rojo-oscuro); font-size: var(--t2, .875rem); vertical-align: 3px; }
+html.a-jerarquia .fila .abre b { font-size: var(--t3, 1rem); }
+html.a-jerarquia .fila .abre > span { font-size: var(--t2, .875rem); color: color-mix(in srgb, var(--tinta) 80%, #fff); }
+html.a-jerarquia .fila .abre .por { font-size: var(--t1, .75rem); }
+html.a-jerarquia .fila .cuanto b { font-size: var(--t4, 1.125rem); font-weight: 800; }
+html.a-jerarquia .filtros button { font-size: var(--t2, .875rem); }
+html.a-jerarquia .filtros button[aria-pressed=true] { font-weight: 800; }
+html.a-jerarquia .escribe ~ details > summary, html.a-jerarquia .cuentas dt { color: color-mix(in srgb, var(--tinta) 62%, #fff); }
+
+/* Panel: el título del día y las cifras, más grandes */
+html.a-jerarquia .cab-vista h1 { font-size: clamp(1.75rem, 3vw, 2.25rem); }
+html.a-jerarquia .kpi-tarjeta .cifra { font-size: var(--t6, 1.75rem); font-weight: 800; letter-spacing: -.02em; }
+
+/* Ordenador compartido: los nombres, grandes; lo demás, discreto */
+html.a-jerarquia .mo h1 { font-size: var(--t7, 2.25rem); letter-spacing: -.02em; }
+html.a-jerarquia .mo-l b { font-size: var(--t5, 1.375rem); }
+
+/* ---------- 6. Luz ambiental ---------- */
+/* Manchas suaves de los colores de marca detrás de todo. Un solo dibujo fijo: no pesa. */
+html.a-luz body:not(.panel) { background: var(--fondo); }
+html.a-luz body:not(.panel)::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background:
+  radial-gradient(42% 38% at 8% 0%, color-mix(in srgb, var(--naranja) 30%, transparent) 0, transparent 70%),
+  radial-gradient(38% 34% at 100% 22%, color-mix(in srgb, var(--amarillo) 16%, transparent) 0, transparent 70%),
+  radial-gradient(50% 40% at 70% 100%, color-mix(in srgb, var(--rojo) 16%, transparent) 0, transparent 72%); }
+html.a-luz body.tienda { background: transparent; }
+html.a-luz body.tienda #panel { background: color-mix(in srgb, var(--fondo) 70%, transparent); }
+html.a-luz .tarjeta, html.a-luz .kpi { box-shadow: 0 1px 2px rgba(27, 21, 48, .05), 0 12px 32px color-mix(in srgb, var(--rojo) 10%, transparent); }
+html.a-luz .btn:not(.secundario):not(.fantasma), html.a-luz .b:not(.s):not(.t) { background-image: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0)); }
+html.a-luz #mostrador, html.a-luz #mostrador::backdrop { background:
+  radial-gradient(45% 40% at 10% 0%, color-mix(in srgb, var(--naranja) 30%, transparent) 0, transparent 70%),
+  radial-gradient(50% 40% at 90% 100%, color-mix(in srgb, var(--amarillo) 18%, transparent) 0, transparent 72%), var(--fondo); }
+
+/* ---------- 5. Vidrio en capas ---------- */
+/* Solo en lo que flota sobre el contenido (barras, menús, ventanas). aspecto.js no lo enciende en equipos flojos. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html.a-vidrio .cab { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--negro) 92%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .12); }
+  /* En la barra de la tienda el cristal va en una capa aparte: puesto en la barra, las pestañas de abajo (que van dentro) se irían arriba */
+  html.a-vidrio .barra { background: transparent; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .12); }
+  html.a-vidrio .barra::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--negro) 92%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
+  html.a-vidrio #dlg, html.a-vidrio dialog.dialogo { background: rgba(255, 255, 255, .9); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, .7); }
+  html.a-vidrio #dlg::backdrop, html.a-vidrio dialog.dialogo::backdrop { background: rgba(27, 21, 48, .32); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  html.a-vidrio .mo-l button, html.a-vidrio .mo-t button { background: rgba(255, 255, 255, .72); border-color: rgba(255, 255, 255, .9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 8px 24px rgba(27, 21, 48, .08); }
+  @media (max-width: 620px) {
+    html.a-vidrio .tabs { background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); border-top-color: rgba(27, 21, 48, .08); }
+  }
+}
+
+/* ---------- 4. Imagen a pantalla completa ---------- */
+/* Solo en las pantallas de entrada: la imagen de fondo y la caja de entrar flotando encima. */
+html.a-imagen body:has(#p-identificar:not(.oculto)), html.a-imagen body:has(#acceso:not([hidden])), html.a-imagen body:has(.hero) {
+  background: #1B1530 url("assets/aspecto-entrada.svg") center / cover no-repeat fixed; }
+html.a-imagen body:has(#p-identificar:not(.oculto))::before, html.a-imagen body:has(#acceso:not([hidden]))::before, html.a-imagen body:has(.hero)::before { display: none; }
+html.a-imagen body:has(#p-identificar:not(.oculto)) .cab, html.a-imagen body:has(.hero) .cab { background: transparent; box-shadow: none; }
+html.a-imagen #p-identificar { margin-top: 8vh; border-radius: 24px; box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
+html.a-imagen.a-vidrio #p-identificar, html.a-imagen.a-vidrio body:has(.hero) .tarjeta, html.a-imagen.a-vidrio body:has(.hero) .acceso { background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+html.a-imagen body:has(.hero) .hero { color: #fff; } html.a-imagen body:has(.hero) .hero .peq { color: rgba(255, 255, 255, .8); }
+html.a-imagen body:has(.hero) .hero img { content: url("assets/logo-oscuro.svg?v=1"); }
+html.a-imagen body:has(.hero) .pie, html.a-imagen body:has(.hero) .pie a { color: rgba(255, 255, 255, .78); }
+html.a-imagen body.tienda:has(#acceso:not([hidden])) .acceso { background: transparent; }
+html.a-imagen body.tienda .acceso .caja, html.a-imagen body.tienda .acceso form { padding: var(--e5, 24px); border-radius: 24px; background: #fff; box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
+html.a-imagen.a-vidrio body.tienda .acceso .caja, html.a-imagen.a-vidrio body.tienda .acceso form { background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+html.a-imagen .acceso-fondo { background: #1B1530 url("assets/aspecto-entrada.svg") center / cover no-repeat; }

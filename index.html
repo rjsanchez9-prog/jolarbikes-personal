@@ -15,6 +15,8 @@
   <meta name="apple-mobile-web-app-title" content="Zuuma">
   <meta name="theme-color" content="#1B1530">
   <link rel="apple-touch-icon" href="assets/icono-180.png">
+  <!-- Aspecto de prueba: solo si este navegador lo ha encendido con ?aspecto=nuevo (ver aspecto.js). Sin eso no descarga nada. -->
+  <script>try{var q=new URLSearchParams(location.search).get("aspecto");if(q!==null){if(q==="no")localStorage.removeItem("zuuma-aspecto");else localStorage.setItem("zuuma-aspecto",q);}if(localStorage.getItem("zuuma-aspecto"))document.write('<script src="aspecto.js?v=7"><\/script>');}catch(e){}</script>
 </head>
 <body>
   <header class="cab">

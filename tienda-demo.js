@@ -58,7 +58,7 @@ window.TiendaDemo = function (R) {
     // Bike Philosophy no tiene citas por internet: sus citas las apunta la tienda y los pedidos web no salen.
     if (BP) { if (x[2].tipo === "ENVIO") return; if (x[2].origen) { x[1] = "Carmen"; delete x[2].origen; } }
     const id = "ficha-" + (100 + i), ap = o => { const r = R.aplicar(st, Object.assign({ opId: "d" + n++ }, o)); if (r.error) throw new Error("Demo: " + r.error + " " + x[2].texto); };
-    ap({ op: "crear", id, por: x[1], hecho: hace(x[0], 10), datos: x[2] });
+    ap({ op: "crear", id, por: x[1], hecho: hace(x[0], 10), datos: x[2], forzar: true }); // forzar: la cita de ejemplo no debe tumbar la demo si ese día la agenda está llena o cerrada
     (x[3] || []).forEach((h, j) => ap(Object.assign({ ficha: id, por: h[1], hecho: hace(h[0], 11 + j), id: "mov-" + i + "-" + j }, h[2])));
   });
   // Dos clientes ya han contestado desde su enlace.

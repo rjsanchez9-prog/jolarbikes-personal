@@ -18,6 +18,8 @@
     window.DISENO_NUEVO = new URLSearchParams(location.search).get("diseno") !== "antiguo";
     if (window.DISENO_NUEVO) { document.documentElement.classList.add("nuevo"); document.write('<link rel="stylesheet" href="panel-nuevo.css?v=2230">'); }
   })();</script>
+  <!-- Aspecto de prueba: solo si este navegador lo ha encendido con ?aspecto=nuevo (ver aspecto.js). Sin eso no descarga nada. -->
+  <script>try{var q=new URLSearchParams(location.search).get("aspecto");if(q!==null){if(q==="no")localStorage.removeItem("zuuma-aspecto");else localStorage.setItem("zuuma-aspecto",q);}if(localStorage.getItem("zuuma-aspecto"))document.write('<script src="aspecto.js?v=7"><\/script>');}catch(e){}</script>
 </head>
 <body class="panel">
   <!-- Iconos de línea propios (SVG), sin librerías externas -->
@@ -192,7 +194,7 @@
   </dialog>
 
   <script src="config.js?v=2261"></script>
-  <script>if (/[?&]demo=/.test(location.search)) ["panel-demo.js?v=2230", "panel-demo-bikephy.js?v=2230", "panel-demo-24.js?v=2230", "panel-demo-25.js?v=2230", "tienda-reglas.js?v=2261", "tienda-demo.js?v=2261", "panel-demo-tienda.js?v=2261", "panel-demo-tareas.js?v=2230"].forEach(function (s) { document.write('<script src="' + s + '"><\/script>'); });</script>
+  <script>if (/[?&]demo=/.test(location.search)) ["panel-demo.js?v=2230", "panel-demo-bikephy.js?v=2230", "panel-demo-24.js?v=2230", "panel-demo-25.js?v=2230", "tienda-reglas.js?v=2261", "tienda-demo.js?v=2263", "panel-demo-tienda.js?v=2261", "panel-demo-tareas.js?v=2230"].forEach(function (s) { document.write('<script src="' + s + '"><\/script>'); });</script>
   <script src="common.js?v=2240"></script>
   <script src="extraccion.js?v=2230"></script>
   <script src="panel.js?v=2240"></script>
