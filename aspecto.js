@@ -1,28 +1,22 @@
-/* Aspecto de prueba (29/12/2026). Solo se carga si este navegador lo tiene encendido: cada página lleva
-   una línea en <head> que lo mira y, si no, no descarga nada. Así el personal sigue viendo lo de siempre.
-   Encender:  ?aspecto=nuevo            (las seis mejoras)
-              ?aspecto=tipo,rejilla      (solo las que se nombren: tipo, rejilla, jerarquia, luz, vidrio, imagen)
-   Apagar:    ?aspecto=no  o el botón «Quitar» de la etiqueta de abajo.
+/* Aspecto visual de Zuuma (seis mejoras). Encendido para todo el mundo desde el 29/12/2026, con el sí de José Mari.
+   Este archivo pone las clases en <html>; los estilos están en aspecto.css, que sin esas clases no cambia nada.
+   APAGARLO PARA TODOS: ENCENDIDO = false y subir el número de versión (?v=) en las páginas y la caché de sw.js.
+   Apagarlo solo en un navegador: ?aspecto=no   Volver a encenderlo ahí: ?aspecto=nuevo
+   Ver solo algunas, sin que se quede guardado: ?aspecto=tipo,luz  (tipo, rejilla, jerarquia, luz, vidrio, imagen)
    El vidrio no se enciende en equipos con poca memoria o pocos núcleos, ni si el sistema pide menos transparencias. */
 (function () {
-  var TODAS = ["tipo", "rejilla", "jerarquia", "luz", "vidrio", "imagen"];
-  var v = ""; try { v = localStorage.getItem("zuuma-aspecto") || ""; } catch (e) {}
-  if (!v) return;
-  var pide = v === "nuevo" ? TODAS : v.split(",").filter(function (x) { return TODAS.indexOf(x) >= 0; });
-  if (!pide.length) return;
+  var ENCENDIDO = true;
+  var TODAS = ["tipo", "rejilla", "jerarquia", "luz", "vidrio", "imagen"], pide = TODAS, no = false, q = null;
+  try { q = new URLSearchParams(location.search).get("aspecto"); } catch (e) {}
+  try {
+    if (q === "no") localStorage.setItem("zuuma-aspecto", "no"); else if (q === "nuevo") localStorage.removeItem("zuuma-aspecto");
+    no = localStorage.getItem("zuuma-aspecto") === "no";
+  } catch (e) { no = q === "no"; }
+  if (q && q !== "no" && q !== "nuevo") { pide = q.split(",").filter(function (x) { return TODAS.indexOf(x) >= 0; }); no = false; }
+  if (!ENCENDIDO || no || !pide.length) return;
   var flojo = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.deviceMemory && navigator.deviceMemory <= 2) ||
     (window.matchMedia && matchMedia("(prefers-reduced-transparency: reduce)").matches);
   var h = document.documentElement;
   h.classList.add("aspecto");
-  pide.forEach(function (x) { if (x === "vidrio" && flojo) return; h.classList.add("a-" + x); });
-  document.write('<link rel="stylesheet" href="aspecto.css?v=7">');
-  window.ZuumaAspecto = { mejoras: pide, vidrioApagado: pide.indexOf("vidrio") >= 0 && !!flojo };
-  // Etiqueta para saber que se está viendo el aspecto de prueba y poder quitarlo
-  document.addEventListener("DOMContentLoaded", function () {
-    if (/[?&]captura=1/.test(location.search)) return;
-    var d = document.createElement("div"); d.className = "aspecto-etiqueta";
-    d.innerHTML = "<span>Aspecto de prueba</span><button type=\"button\">Quitar</button>";
-    d.querySelector("button").onclick = function () { try { localStorage.removeItem("zuuma-aspecto"); } catch (e) {} location.replace(location.pathname + location.search.replace(/([?&])aspecto=[^&]*&?/, "$1").replace(/[?&]$/, "") + location.hash); };
-    document.body.appendChild(d);
-  });
+  pide.forEach(function (x) { if (x !== "vidrio" || !flojo) h.classList.add("a-" + x); });
 })();
