@@ -259,13 +259,13 @@ button { cursor: pointer; }
 /* Incentivos */
 .reto { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 24px; align-items: center; margin-top: 16px; padding: 20px 24px; border: 1px solid var(--gris-claro); border-radius: 14px; background: #fff; }
 .reto svg { width: 148px; height: 148px; display: block; } .reto circle { fill: none; stroke-width: 11; stroke-linecap: round; } .reto circle.fondo { opacity: .16; }
-.reto .ar0 { stroke: #6A2BFF; } .reto .ar1 { stroke: #0E8A5F; } .reto .ar2 { stroke: #D97400; }
+.reto .ar0 { stroke: #6A2BFF; } .reto .ar1 { stroke: #0E8A5F; } .reto .ar2 { stroke: #D97400; } .reto .ar3 { stroke: #0B7FB8; }
 .reto h2 { margin: 2px 0 6px; font-size: 1.6rem; line-height: 1.2; text-wrap: balance; } .reto p { margin: 0; }
 .metas { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .metas li { display: flex; flex-direction: column; padding: 16px; border: 1px solid var(--gris-claro); border-radius: 12px; background: #fff; }
 .metas .lin { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 4px 10px; min-height: 2.6em; line-height: 1.3; }
 .metas .val { font-size: 1.32rem; font-weight: 800; margin-top: 4px; } .metas .val span { display: inline-block; font-size: .87rem; font-weight: 500; color: var(--gris); }
-.metas .ba { height: 8px; border-radius: 99px; background: var(--gris-claro); overflow: hidden; margin: 10px 0; } .metas .ba i { display: block; height: 100%; border-radius: 99px; } .b0 { background: #6A2BFF; } .b1 { background: #0E8A5F; } .b2 { background: #D97400; }
+.metas .ba { height: 8px; border-radius: 99px; background: var(--gris-claro); overflow: hidden; margin: 10px 0; } .metas .ba i { display: block; height: 100%; border-radius: 99px; } .b0 { background: #6A2BFF; } .b1 { background: #0E8A5F; } .b2 { background: #D97400; } .b3 { background: #0B7FB8; }
 .metas small { color: var(--gris); font-size: .87rem; line-height: 1.4; }
 .metas em, .antes em { font-style: normal; font-weight: 700; font-size: .8rem; color: #0a6b49; background: #e3f5ed; border-radius: 99px; padding: 3px 10px; white-space: nowrap; }
 .reto :is(p, h2) { padding: 0 !important; }
@@ -276,5 +276,6 @@ button { cursor: pointer; }
 .antes li { display: flex; align-items: center; gap: 6px 16px; padding: 12px 4px; border-bottom: 1px solid var(--gris-claro); } .antes li > :last-child { margin-left: auto; text-align: right; }
 .reglas ul { margin: 8px 0 0; padding-left: 20px; } .reglas li { margin: 6px 0; }
 #dlg label.reto-ver { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 44px; margin-top: 8px; } #dlg .reto-ver input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; }
-@media (max-width: 820px) { .metas { grid-template-columns: 1fr; } .metas .lin { min-height: 0; } }
+.metas.cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); } .metas.cuatro .lin { min-height: 0; }
+@media (max-width: 820px) { .metas, .metas.cuatro { grid-template-columns: 1fr; } .metas .lin { min-height: 0; } }
 @media (max-width: 560px) { .reto { grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 16px; } .reto svg { width: 96px; height: 96px; } .reto h2 { font-size: 1.22rem; } .reto p { font-size: .92rem; } }

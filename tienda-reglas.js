@@ -587,7 +587,7 @@ var TiendaReglas = (function () {
 
     // El seguimiento guarda cómo estaba antes, para poder deshacer lo último.
     var sigue = function (c) { var v = segDe(f), g = { env: v.env, desde: v.desde, n: v.n, ult: v.ult || '', prox: v.prox || '', dijo: v.dijo || '' }, a = Object.assign({}, g); Object.keys(c).forEach(function (k) { g[k] = c[k]; }); g.ant = a; f.seg = g; };
-    var manda = function () { var va = ajustesDe(st).seguimiento; f.seg = { env: ahora, desde: ahora, n: 0, ult: '', prox: '', dijo: '' }; f.noPor = ''; f.vale = sumar(ahora, deTaller(f) ? va.valeTaller : va.valeVenta); delete f.acep; delete f.acepAnt; delete f.cli; hablada(); };
+    var manda = function () { var va = ajustesDe(st).seguimiento; f.penv = f.penv || (f.seg && f.seg.env) || ahora; f.seg = { env: ahora, desde: ahora, n: 0, ult: '', prox: '', dijo: '' }; f.noPor = ''; f.vale = sumar(ahora, deTaller(f) ? va.valeTaller : va.valeVenta); delete f.acep; delete f.acepAnt; delete f.cli; hablada(); };
     // Lo que ha escrito el cliente solo se da por visto si se escribió antes de esto.
     // Al cambiar de paso los avisos empiezan de cero. Si se deshace el cambio, vuelven los que había: si no, se le avisaría dos veces.
     var movAntes = f && f.movido; // al deshacer, la ficha recupera también los días que llevaba
@@ -1127,8 +1127,16 @@ var TiendaReglas = (function () {
           if (!(me > 0 && me <= 10000000)) return fallo('Pon el objetivo de mano de obra al mes.');
           if (pm === null || pm < 0 || pm > 1000000) return fallo('La cantidad para cada persona no es válida.');
           if (!(vr.presu >= 1 && vr.presu <= 100 && Math.floor(vr.presu) === vr.presu)) return fallo('Pon el porcentaje de presupuestos aceptados, de 1 a 100.');
-          if (!(vr.min >= 1 && vr.min <= 500 && Math.floor(vr.min) === vr.min)) return fallo('Pon el mínimo de presupuestos contestados al mes, de 1 a 500.');
-          st.ajustes.reto = { ver: !!vr.ver, l: (ra ? ra.l : []).filter(function (x) { return x.d < md; }).concat([{ d: md, meta: me, premio: pm, presu: vr.presu, min: vr.min }]).slice(-36) };
+          if (!(vr.min >= 1 && vr.min <= 500 && Math.floor(vr.min) === vr.min)) return fallo('Pon el mínimo de presupuestos enviados al mes, de 1 a 500.');
+          // El variable vale solo para ese mes. Sin «varia» (una web de antes) se queda el que hubiera.
+          var vv = Object.assign({}, ra && ra.v); if (vr.varia !== undefined) { if (!(vr.varia >= 0 && vr.varia <= 1000 && Math.floor(vr.varia) === vr.varia)) return fallo('Pon cuántas reseñas nuevas, de 0 a 1.000. Con 0 no hay.'); if (vr.varia) vv[md] = { t: 'RESENAS', meta: vr.varia }; else delete vv[md]; }
+          st.ajustes.reto = { v: vv, ver: !!vr.ver, l: (ra ? ra.l : []).filter(function (x) { return x.d < md; }).concat([{ d: md, meta: me, premio: pm, presu: vr.presu, min: vr.min }]).slice(-36) };
+        } else if (o.clave === 'resenas') {
+          // Solo llega de la web de la empresa (lo mira el servidor). Cada mes guarda [las que había al empezar, las que hay].
+          var nr = o.valor && o.valor.total, rs = st.ajustes.resenas || {}, mr = dia(ahora).slice(0, 7), mm = Object.assign({}, rs.m), ur = String((o.valor && o.valor.enlace) || '');
+          if (!(nr >= 1 && nr <= 1000000 && Math.floor(nr) === nr)) return fallo('El número de reseñas no es válido.');
+          mm[mr] = [mm[mr] ? mm[mr][0] : rs.t || nr, nr]; Object.keys(mm).sort().slice(0, -36).forEach(function (k) { delete mm[k]; });
+          st.ajustes.resenas = { t: nr, f: ahora, m: mm, u: /^https:\/\/search\.google\.com\/local\/writereview\?placeid=[A-Za-z0-9_-]{10,200}$/.test(ur) ? ur : rs.u || '' };
         } else if (o.clave === 'pasos') {
           // Qué lleva cada trabajo por dentro. Solo se guarda lo que la tienda cambia: { id: [línea, ...] }; una lista vacía quita la de serie.
           var vp = o.valor, np = {}, malP = !vp || typeof vp !== 'object' || Array.isArray(vp) || Object.keys(vp).length > 200;
@@ -1138,7 +1146,7 @@ var TiendaReglas = (function () {
         } else if (PLANTILLAS[o.clave] !== undefined) { if ((o.clave === 'RECEPCION' || o.clave === 'EXTRA' || o.clave === 'ESTADO') && String(o.valor || '').indexOf('{enlace}') < 0) return fallo(o.clave === 'EXTRA' ? 'El mensaje de lo añadido tiene que llevar {enlace}.' : o.clave === 'ESTADO' ? 'El mensaje de cómo va tiene que llevar {enlace}.' : 'El mensaje de la recepción tiene que llevar {enlace}.'); st.plantillas[o.clave] = limpio(o.valor, 600); }
         else if (Array.isArray(AJUSTES[o.clave]) && Array.isArray(o.valor) && o.valor.length === 2 && o.valor.every(function (n) { return n >= 1 && n <= 365 && Math.floor(n) === n; }) && o.valor[0] <= o.valor[1]) { st.ajustes[o.clave] = o.valor; }
         else return fallo('Ese ajuste no es válido.');
-        apunta('AJUSTE', '', '', o.clave, o.clave === 'tarifa' ? 'Tarifa del taller' : o.clave === 'pasos' ? 'Lo que lleva cada trabajo' : JSON.stringify(o.valor)); tocados.push(['ajustes', o.clave]); break;
+        apunta('AJUSTE', '', '', o.clave, o.clave === 'tarifa' ? 'Tarifa del taller' : o.clave === 'resenas' ? 'Reseñas de Google: ' + o.valor.total : o.clave === 'pasos' ? 'Lo que lleva cada trabajo' : JSON.stringify(o.valor)); tocados.push(['ajustes', o.clave]); break;
       }
       default: return fallo('Cambio desconocido.');
     }
@@ -1194,13 +1202,20 @@ var TiendaReglas = (function () {
   function retoDe(st) { return (st.ajustes && st.ajustes.reto) || null; }
   /** El objetivo que vale en un mes, o null si todavía no había empezado. */
   function retoEn(st, mes) { var a = retoDe(st), r = null; if (a) a.l.forEach(function (x) { if (x.d <= mes) r = x; }); return r; }
+  /** Cuándo se mandó un presupuesto por primera vez: mandarlo otra vez no lo cuenta dos veces. */
+  function mandado(f, x) { return f.penv || (f.seg && f.seg.env) || x.fecha; }
+  /** El objetivo que cambia cada mes: { t: 'RESENAS', meta: 50 }, o null si ese mes no hay. */
+  function variaEn(st, mes) { var a = retoDe(st); return (a && a.v && a.v[mes]) || null; }
+  /** Reseñas nuevas de Google en un mes: las que hay menos las que había al empezar. Null si no se sabe. */
+  function resenasEn(st, mes) { var s = st.ajustes && st.ajustes.resenas, x = s && s.m && s.m[mes]; return x ? x[1] - x[0] : null; }
   /** Los números de un mes. hoy: para el mes en curso se cuenta hasta hoy. */
   function reto(st, hoy, mes) {
     var k = dia(hoy), aj, mv = movsPor(st), fin, ini, r; mes = mes || k.slice(0, 7); aj = retoEn(st, mes) || {}; fin = finMes(mes); ini = mes + '-01'; if (fin > k) fin = k;
-    r = { mes: mes, mano: 0, n: 0, sin: [], sinSaber: 0, sinSaberCent: 0, debe: impagadoA(st, fin, mv), antes: impagadoA(st, sumar(ini, -1), mv), si: 0, no: 0, pct: null, tocan: 0, conFecha: 0, aTiempo: 0, dias: 0 };
+    r = { mes: mes, mano: 0, n: 0, sin: [], sinSaber: 0, sinSaberCent: 0, debe: impagadoA(st, fin, mv), antes: impagadoA(st, sumar(ini, -1), mv), si: 0, no: 0, enviados: 0, pct: null, tocan: 0, conFecha: 0, aTiempo: 0, dias: 0 };
     var en = function (d) { return !!d && dia(d) >= ini && dia(d) <= fin; };
     Object.keys(st.fichas).forEach(function (id) {
       var f = st.fichas[id], x = resultado(f), e, u, m;
+      if (x.e && en(mandado(f, x))) r.enviados++;
       if (x.e === 'SI' && en(x.fecha)) r.si++; else if ((x.e === 'NO' || x.e === 'ARCHIVADO') && en(x.fecha)) r.no++;
       if (f.tipo !== 'TALLER' || f.estado !== 'ENTREGADA' || !f.importe) return;
       e = pasoA(f, ['ENTREGADA']);
@@ -1209,13 +1224,15 @@ var TiendaReglas = (function () {
       u = (mv[id] || []).reduce(function (a, y) { return y.cent > 0 && y.fecha > a ? y.fecha : a; }, e); if (!en(u)) return;
       m = manoDe(f); if (m === null) { r.sin.push(id); r.sinSaber++; r.sinSaberCent += f.importe; } else { r.mano += m; r.n++; }
     });
-    if (r.si + r.no) r.pct = Math.round(r.si * 100 / (r.si + r.no));
+    // Aceptados este mes sobre enviados este mes. Los aceptados pueden venir de antes: nunca pasa de 100.
+    if (r.enviados) r.pct = Math.min(100, Math.floor(r.si * 100 / r.enviados));
     r.tocan = resumenPresus(st, k, 1).tocan; r.puntual = r.conFecha ? Math.round(r.aTiempo * 100 / r.conFecha) : null;
     // Días que quedan de taller, para decir a qué ritmo se llega.
     var ag = agendaDe(st), z = finMes(mes), q; for (q = k; q <= z && q.slice(0, 7) === mes; q = sumar(q, 1)) if (horasDia(ag, q).length) r.dias++;
     r.meta = aj.meta || 0; r.premio = aj.premio || 0; r.presu = aj.presu || 0; r.min = aj.min || 0; r.ver = !!(retoDe(st) || {}).ver; r.contestados = r.si + r.no;
-    r.ok = { mano: r.meta > 0 && r.mano >= r.meta, debe: r.debe <= r.antes, presu: r.pct !== null && r.presu > 0 && r.pct >= r.presu && r.contestados >= r.min };
-    r.todo = r.ok.mano && r.ok.debe && r.ok.presu;
+    r.ok = { mano: r.meta > 0 && r.mano >= r.meta, debe: r.debe <= r.antes, presu: r.pct !== null && r.presu > 0 && r.pct >= r.presu && r.enviados >= r.min };
+    r.varia = variaEn(st, mes); r.resenas = resenasEn(st, mes); if (r.varia) r.ok.varia = r.resenas !== null && r.resenas >= r.varia.meta;
+    r.todo = Object.keys(r.ok).every(function (c) { return r.ok[c]; });
     return r;
   }
 
@@ -1269,5 +1286,5 @@ var TiendaReglas = (function () {
   function destino(st, id) { var n = 0; while (id && st.clientes[id] && st.clientes[id].unido && n++ < 10) id = st.clientes[id].unido; return id || ''; }
   function ajustesDe(st) { var r = {}; Object.keys(AJUSTES).forEach(function (k) { r[k] = (st.ajustes && st.ajustes[k]) || AJUSTES[k]; }); return r; }
 
-  return { papeles: papeles, reto: reto, retoDe: retoDe, retoEn: retoEn, impagadoA: impagadoA, manoDe: manoDe, clientesVencidos: clientesVencidos, conSaldo: conSaldo, cuentan: cuentan, porAceptar: porAceptar, anadidos: anadidos, linea: linea, pideCliente: pideCliente, enlaceVivo: enlaceVivo, estadoCliente: estadoCliente, aceptoCliente: aceptoCliente, clienteHuella: clienteHuella, puedeExtra: puedeExtra, valeHasta: valeHasta, deMas: deMas, CON_ENLACE: CON_ENLACE, recepDatos: recepDatos, recepHuella: recepHuella, recepViva: recepViva, recepFalta: recepFalta, recepCambiada: recepCambiada, provinciaDe: provinciaDe, documento: documento, revisaCliente: revisaCliente, impideOlvidar: impideOlvidar, limpiaHist: limpiaHist, antiguosDe: antiguosDe, vistaOlvidar: vistaOlvidar, resumenAdmin: resumenAdmin, faltan: faltan, sinTaller: sinTaller, NOES: NOES, llena: llena, interno: interno, presuVivo: presuVivo, noSeArchiva: noSeArchiva, presuNo: presuNo, deTaller: deTaller, seguimiento: seguimiento, porArchivar: porArchivar, resultado: resultado, resumenPresus: resumenPresus, presuClave: presuClave, AREAS: AREAS, area: area, repartoDe: repartoDe, quienes: quienes, deWeb: deWeb, montaje: montaje, agendaDe: agendaDe, horasDia: horasDia, huecosDia: huecosDia, hayHueco: hayHueco, TBICI: TBICI, mecanicos: mecanicos, minutosLista: minutosLista, sumaLista: sumaLista, minutosDe: minutosDe, inicioDe: inicioDe, tramos: tramos, tramosDe: tramosDe, ocupacion: ocupacion, cabe: cabe, primerSitio: primerSitio, franjas: franjas, duracion: duracion, firmaTrabajos: firmaTrabajos, pisa: pisa, TIPOS: TIPOS, MEDIOS: MEDIOS, AJUSTES: AJUSTES, PLANTILLAS: PLANTILLAS, dia: dia, dias: dias, sumar: sumar, normal: normal, limpio: limpio, telefono: telefono, nombrePaso: nombrePaso, prometida: prometida, resto: resto, entregada: entregada, deudaViva: deudaViva, debe: debe, favor: favor, cerrada: cerrada, toca: toca, siguiente: siguiente, plantillaDe: plantillaDe, mensaje: mensaje, euros: euros, vacio: vacio, aplicar: aplicar, destino: destino, ajustesDe: ajustesDe };
+  return { papeles: papeles, reto: reto, retoDe: retoDe, retoEn: retoEn, variaEn: variaEn, resenasEn: resenasEn, impagadoA: impagadoA, manoDe: manoDe, clientesVencidos: clientesVencidos, conSaldo: conSaldo, cuentan: cuentan, porAceptar: porAceptar, anadidos: anadidos, linea: linea, pideCliente: pideCliente, enlaceVivo: enlaceVivo, estadoCliente: estadoCliente, aceptoCliente: aceptoCliente, clienteHuella: clienteHuella, puedeExtra: puedeExtra, valeHasta: valeHasta, deMas: deMas, CON_ENLACE: CON_ENLACE, recepDatos: recepDatos, recepHuella: recepHuella, recepViva: recepViva, recepFalta: recepFalta, recepCambiada: recepCambiada, provinciaDe: provinciaDe, documento: documento, revisaCliente: revisaCliente, impideOlvidar: impideOlvidar, limpiaHist: limpiaHist, antiguosDe: antiguosDe, vistaOlvidar: vistaOlvidar, resumenAdmin: resumenAdmin, faltan: faltan, sinTaller: sinTaller, NOES: NOES, llena: llena, interno: interno, presuVivo: presuVivo, noSeArchiva: noSeArchiva, presuNo: presuNo, deTaller: deTaller, seguimiento: seguimiento, porArchivar: porArchivar, resultado: resultado, resumenPresus: resumenPresus, presuClave: presuClave, AREAS: AREAS, area: area, repartoDe: repartoDe, quienes: quienes, deWeb: deWeb, montaje: montaje, agendaDe: agendaDe, horasDia: horasDia, huecosDia: huecosDia, hayHueco: hayHueco, TBICI: TBICI, mecanicos: mecanicos, minutosLista: minutosLista, sumaLista: sumaLista, minutosDe: minutosDe, inicioDe: inicioDe, tramos: tramos, tramosDe: tramosDe, ocupacion: ocupacion, cabe: cabe, primerSitio: primerSitio, franjas: franjas, duracion: duracion, firmaTrabajos: firmaTrabajos, pisa: pisa, TIPOS: TIPOS, MEDIOS: MEDIOS, AJUSTES: AJUSTES, PLANTILLAS: PLANTILLAS, dia: dia, dias: dias, sumar: sumar, normal: normal, limpio: limpio, telefono: telefono, nombrePaso: nombrePaso, prometida: prometida, resto: resto, entregada: entregada, deudaViva: deudaViva, debe: debe, favor: favor, cerrada: cerrada, toca: toca, siguiente: siguiente, plantillaDe: plantillaDe, mensaje: mensaje, euros: euros, vacio: vacio, aplicar: aplicar, destino: destino, ajustesDe: ajustesDe };
 })();

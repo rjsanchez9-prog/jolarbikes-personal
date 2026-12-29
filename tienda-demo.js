@@ -94,6 +94,9 @@ window.TiendaDemo = function (R) {
       if (i % 5) { ap2({ op: "dinero", id: "mov-p" + i, ficha: id, por: "Carmen", hecho: hace(d, 13), cent: 9900 + i * 1500, clase: "COBRO", medio: "TARJETA" }); ap2({ op: "estado", ficha: id, por: "Carmen", hecho: hace(d, 13), estado: "ENTREGADA" }); }
     }
     ap2({ op: "ajuste", por: "Andrés", clave: "reto", hecho: R.sumar(hoy.slice(0, 8) + "01", -40) + "T10:00:00.000Z", valor: { ver: true, meta: 300000, premio: 10000, presu: 75, min: 25 } });
+    ap2({ op: "ajuste", por: "Andrés", clave: "reto", hecho: hace(0, 8), valor: { ver: true, meta: 300000, premio: 10000, presu: 75, min: 25, varia: 50 } });
+    ap2({ op: "ajuste", por: "Web", clave: "resenas", hecho: hoy.slice(0, 8) + "01T06:00:00.000Z", valor: { total: 84, enlace: "https://search.google.com/local/writereview?placeid=demostracion" } });
+    ap2({ op: "ajuste", por: "Web", clave: "resenas", hecho: hace(0, 8), valor: { total: 84 + Math.round(+hoy.slice(8) * 1.1) } });
   }
   // Lo mismo que hace el servidor una vez al día.
   R.porArchivar(st, hoy).forEach(id => R.aplicar(st, { op: "seguir", opId: "d" + n++, por: "Automático", ficha: id, valor: "ARCHIVAR", solo: true }));
