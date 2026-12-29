@@ -302,3 +302,21 @@ button { cursor: pointer; }
 .b.rel { border-color: #0b7a3e; color: #0b7a3e !important; } .b.rel.on { background: #0b7a3e; color: #fff !important; } .b.rel.on:hover { background: #086131; } .b.rel i { width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
 .tpo { margin: 0 0 10px; } .tpo b { font-size: 1.3rem; margin-right: 8px; } .ver-t { margin-top: 10px; }
 @media (max-width: 760px) { .tablero { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78%; overflow-x: auto; scroll-snap-type: x proximity; margin-right: -16px; padding-right: 16px; } .tablero section { scroll-snap-align: start; } }
+
+/* ---------- Notas con contraseña ---------- */
+.notas-c { margin-top: 14px; max-width: 720px; }
+.notas-c .nc { max-width: 460px; } .notas-c [data-n-f=guardar] { max-width: none; }
+.notas-c label:not(.b) { display: block; margin: 12px 0; font-weight: 600; font-size: .92rem; }
+.notas-c label:not(.b) input, .notas-c textarea { display: block; width: 100%; margin-top: 6px; min-height: 48px; padding: 10px 12px; border: 1px solid #a9a4b8; border-radius: 8px; background: #fff; font: inherit; font-weight: 500; font-size: 1rem; }
+.notas-c textarea { line-height: 1.5; resize: vertical; }
+.nc-b { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.nc-t { font-size: 1.2rem; margin: 12px 0 2px; overflow-wrap: anywhere; }
+.nc-l, .nc-i { list-style: none; margin: 14px 0; padding: 0; }
+.nc-l li { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--gris-claro); } .nc-l li span { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; } .nc-l li .enl { flex: none; }
+.nc-l li.hueco { height: 12px; padding: 0; border: 0; }
+.nc-i button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 4px; background: none; border: 0; border-bottom: 1px solid var(--gris-claro); font: inherit; text-align: left; color: var(--tinta); cursor: pointer; } .nc-i button:hover { background: var(--fondo); } .nc-i b { min-width: 0; overflow-wrap: anywhere; } .nc-i span { flex: none; color: var(--gris); font-size: .85rem; }
+.nc-m { margin-top: 14px; } .nc-m summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.nc-a { position: relative; display: inline-flex; align-items: center; } .nc-a input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .nc-a:focus-within { outline: 3px solid var(--naranja); outline-offset: 2px; }
+#notas[aria-current] { color: #fff !important; box-shadow: inset 0 -3px 0 var(--naranja); }
+@media print { .notas-c { display: none; } }
+.notas-c .b + .sub { margin-top: 14px; }

@@ -1009,11 +1009,11 @@
 
   // ---------- Pintar ----------
   function abre(id) { location.hash = "#f/" + id; }
-  function pintaLista() { if (S.tab === "hoy") pintaHoy(); else if (S.tab === "agenda") pintaAgenda(); else if (S.tab === "fotos") pintaFotos(); else if (S.tab === "incentivos") pintaIncentivos(); else pintaClientes(); }
+  function pintaLista() { if (S.tab === "hoy") pintaHoy(); else if (S.tab === "agenda") pintaAgenda(); else if (S.tab === "fotos") pintaFotos(); else if (S.tab === "incentivos") pintaIncentivos(); else if (S.tab === "notas") window.TiendaNotas.pinta($("#resto"), di); else pintaClientes(); }
   function marco() {
     if ($("#lista").dataset.tab === S.tab) return; $("#lista").dataset.tab = S.tab;
     const apuntar = `<button type="button" class="b grande" data-a="nuevo">Apuntar</button>`;
-    $("#lista").innerHTML = S.tab === "hoy" ? `${apuntar}${S.linea ? `<form class="escribe" id="alta"><input class="frase" id="frase" maxlength="300" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Lolo debe 45 cubiertas" aria-label="Escribe quién, qué y cuánto" value="${esc(S.q)}"><button class="b s">Guardar</button></form><div id="entendido" hidden></div>` : ""}<div id="resto"></div>` : S.tab === "agenda" ? `<h1 class="tit">Agenda del taller</h1><div id="resto"></div>` : S.tab === "incentivos" ? `<h1 class="tit">Incentivos</h1><div id="resto"></div>` : S.tab === "fotos" ? `<h1 class="tit">Foto del taller</h1><div class="busca">${ico("buscar")}<input type="search" id="fq" autocomplete="off" placeholder="Bici, cliente o avería" aria-label="Buscar la reparación" value="${esc(S.fq)}"></div><div id="resto"></div>${D.movil ? `<p style="margin-top:22px"><a class="enl" href="jornada.html${consulta()}">Volver a mi portal</a></p>` : ""}` : `<div class="busca">${ico("buscar")}<input type="search" id="cq" autocomplete="off" placeholder="Cliente, teléfono, bici o resguardo" aria-label="Buscar un cliente o una reparación" value="${esc(S.cq)}"></div><button type="button" class="b s nuevo-c" data-a="nuevoCli">Cliente nuevo</button><div id="resto"></div>`;
+    $("#lista").innerHTML = S.tab === "hoy" ? `${apuntar}${S.linea ? `<form class="escribe" id="alta"><input class="frase" id="frase" maxlength="300" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Lolo debe 45 cubiertas" aria-label="Escribe quién, qué y cuánto" value="${esc(S.q)}"><button class="b s">Guardar</button></form><div id="entendido" hidden></div>` : ""}<div id="resto"></div>` : S.tab === "agenda" ? `<h1 class="tit">Agenda del taller</h1><div id="resto"></div>` : S.tab === "incentivos" ? `<h1 class="tit">Incentivos</h1><div id="resto"></div>` : S.tab === "notas" ? `<h1 class="tit">Notas con contraseña</h1><div id="resto"></div>` : S.tab === "fotos" ? `<h1 class="tit">Foto del taller</h1><div class="busca">${ico("buscar")}<input type="search" id="fq" autocomplete="off" placeholder="Bici, cliente o avería" aria-label="Buscar la reparación" value="${esc(S.fq)}"></div><div id="resto"></div>${D.movil ? `<p style="margin-top:22px"><a class="enl" href="jornada.html${consulta()}">Volver a mi portal</a></p>` : ""}` : `<div class="busca">${ico("buscar")}<input type="search" id="cq" autocomplete="off" placeholder="Cliente, teléfono, bici o resguardo" aria-label="Buscar un cliente o una reparación" value="${esc(S.cq)}"></div><button type="button" class="b s nuevo-c" data-a="nuevoCli">Cliente nuevo</button><div id="resto"></div>`;
     pintaEntendido();
   }
   /** Le dice a Zumi con qué sesión pregunta, o que se cierre. */
@@ -1023,7 +1023,7 @@
     avisaZumi(); if (S.tab === "incentivos" && !hayReto()) S.tab = "hoy"; marco(); pintaLista(); pintaPanel(); $("#tab-inc").hidden = !hayReto();
     document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.tab === S.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("#yo").innerHTML = `<span>${esc(D.yo)}</span>${ico("ajustes")}`; $("#yo").setAttribute("aria-label", "Ajustes de " + D.yo); $("#yo").title = "Ajustes";
-    M.pinta(); const al = $("#alquiler"); al.hidden = !D.alquiler; al.href = "alquiler.html" + (D.DEMO ? "?demo=" + D.DEMO : P.consultaEnlace()); al.onclick = () => D.pase();
+    M.pinta(); const al = $("#alquiler"); al.hidden = !D.alquiler; al.href = "alquiler.html" + (D.DEMO ? "?demo=" + D.DEMO : P.consultaEnlace()); al.onclick = () => D.pase(); $("#notas").hidden = !hayNotas(); if (S.tab === "notas") $("#notas").setAttribute("aria-current", "page"); else $("#notas").removeAttribute("aria-current");
     const e = D.estado, n = $("#nube"), mal = e.rechazados.length || e.sinDisco;
     const act = D.nueva && !mal && !e.fallo && !e.pendientes; n.dataset.act = act ? "1" : ""; n.hidden = D.DEMO || !(mal || e.fallo || act); n.classList.toggle("mal", !!mal);
     n.textContent = act ? "Hay una versión nueva: actualizar" : e.sinDisco ? "Este navegador no guarda sin conexión" : e.rechazados.length ? plural(e.rechazados.length, "cambio no se guardó", "cambios no se guardaron") : "Sin conexión" + (e.pendientes ? ", " + plural(e.pendientes, "cambio", "cambios") + " por subir" : "");
@@ -1032,9 +1032,10 @@
   const escribiendo = () => { const a = document.activeElement; return a && $("#panel").contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName); };
   let pendiente = false;
   function pintaSiQuieto() { if (S.arr) return; if (escribiendo()) { pendiente = true; pintaLista(); return; } pendiente = false; pintaTodo(); }
+  const hayNotas = () => D.servidorDesde("2.30.0");
   function ruta() {
     let [a, b] = location.hash.slice(1).split("/"); S.ficha = S.cliente = ""; if (a === "tablero") { a = "hoy"; S.filtro = "taller"; S.tablero = true; }
-    if (a === "f" && D.st.fichas[b]) S.ficha = b; else if (a === "c" && cli(b)) S.cliente = cli(b).id; else S.tab = a === "clientes" || a === "agenda" || a === "fotos" || (a === "incentivos" && hayReto()) ? a : "hoy";
+    if (a === "f" && D.st.fichas[b]) S.ficha = b; else if (a === "c" && cli(b)) S.cliente = cli(b).id; else S.tab = a === "clientes" || a === "agenda" || a === "fotos" || (a === "notas" && hayNotas()) || (a === "incentivos" && hayReto()) ? a : "hoy";
     if (a === "c" && !$("#lista").dataset.tab) S.tab = "clientes";
     pintaTodo();
   }

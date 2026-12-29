@@ -210,6 +210,8 @@
     // A los clientes solo se les escribe desde el terminal de la tienda, que tiene su WhatsApp. Lo dice el servidor.
     get alquiler() { return alquiler; },
     // La sesión para el asistente, solo si está encendido en la tienda y esto se puede ver ahora.
+    // Para las notas con contraseña, que hablan con el servidor por su cuenta.
+    get sesionNotas() { return sesion; },
     get zumi() { return zumi && sesion && !tapada ? sesion : ""; },
     // El alquiler se abre con esta misma sesión, sin volver a pedir el PIN. Solo vale para esta pestaña.
     pase() { if (!DEMO && sesion) try { sessionStorage.setItem("zuuma_alquiler", JSON.stringify({ sesion, movil, info: { persona: yo, equipo, tienda, admin, whats } })); } catch (e) {} },
