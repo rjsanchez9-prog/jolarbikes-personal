@@ -10,12 +10,12 @@
   <link rel="apple-touch-icon" href="assets/icono-180.png">
   <link rel="manifest" href="tienda.webmanifest">
   <link rel="stylesheet" href="styles.css?v=2230">
-  <link rel="stylesheet" href="tienda.css?v=2271">
+  <link rel="stylesheet" href="tienda.css?v=2275">
   <link rel="stylesheet" href="mostrador.css?v=2260">
   <link rel="stylesheet" href="zumi.css?v=2250">
   <script src="marcas.js?v=2230"></script>
   <!-- Aspecto visual (ver aspecto.js). Solo en pantalla: lo que se imprime no cambia. Tiene que ir el último. -->
-  <link rel="stylesheet" href="aspecto.css?v=9" media="screen">
+  <link rel="stylesheet" href="aspecto.css?v=10" media="screen">
   <script src="aspecto.js?v=8"></script>
 </head>
 <body class="tienda">
@@ -35,6 +35,7 @@
       <symbol id="t-ajustes" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></g></symbol><symbol id="t-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
       <symbol id="t-foto" viewBox="0 0 24 24"><path d="M4 8h3.500l1.500-2.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/></symbol>
       <symbol id="t-hoy" viewBox="0 0 24 24"><path d="M9 6.500h11M9 12h11M9 17.500h11M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01"/></symbol>
+      <symbol id="t-reto" viewBox="0 0 24 24"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500"/><path d="M12 8a4 4 0 1 0 4 4"/></symbol>
       <symbol id="t-clientes" viewBox="0 0 24 24"><circle cx="12" cy="8.500" r="4"/><path d="M4.500 20c.6-4 3.700-6 7.500-6s6.900 2 7.500 6"/></symbol>
       <symbol id="t-bici" viewBox="0 0 24 24"><circle cx="6" cy="16" r="3.700"/><circle cx="18" cy="16" r="3.700"/><path d="M6 16l3.500-7h6L18 16M9.500 9l3.500 7H6M13 16l2.500-7M8 6.500h3M15.500 9l-.7-2.500H17"/></symbol>
     </defs>
@@ -50,6 +51,7 @@
         <a href="#agenda" data-tab="agenda"><svg class="ico"><use href="#t-agenda"/></svg>Agenda</a>
         <a href="#fotos" data-tab="fotos" class="solo-tactil"><svg class="ico"><use href="#t-foto"/></svg>Foto</a>
         <a href="#clientes" data-tab="clientes"><svg class="ico"><use href="#t-clientes"/></svg>Clientes</a>
+        <a href="#incentivos" data-tab="incentivos" id="tab-inc" hidden><svg class="ico"><use href="#t-reto"/></svg>Incentivos</a>
       </nav>
       <button class="nube" id="nube" type="button" hidden></button>
       <a class="yo otra" id="alquiler" href="alquiler.html" hidden><svg class="ico"><use href="#t-bici"/></svg><span>Alquiler</span></a>
@@ -69,13 +71,13 @@
 
   <script src="config.js?v=2270"></script>
   <script src="common.js?v=2240"></script>
-  <script src="tienda-reglas.js?v=2270"></script>
-  <script>if (/[?&]demo=/.test(location.search)) document.write((/demo=bikephy/.test(location.search) ? '<script src="alquiler-reglas.js?v=2230"><\/script><script src="alquiler-ejemplos.js?v=2230"><\/script><script src="demo-bikephy.js?v=2230"><\/script>' : '') + '<script src="tienda-demo.js?v=2270"><\/script>');</script>
+  <script src="tienda-reglas.js?v=2275"></script>
+  <script>if (/[?&]demo=/.test(location.search)) document.write((/demo=bikephy/.test(location.search) ? '<script src="alquiler-reglas.js?v=2230"><\/script><script src="alquiler-ejemplos.js?v=2230"><\/script><script src="demo-bikephy.js?v=2230"><\/script>' : '') + '<script src="tienda-demo.js?v=2275"><\/script>');</script>
   <script src="tienda-datos.js?v=2262"></script>
   <script src="tienda-tarifa.js?v=2261"></script>
   <script src="tienda-lector.js?v=2230"></script>
   <script src="zumi.js?v=2253"></script>
   <script src="mostrador.js?v=2261"></script>
-  <script src="tienda.js?v=2271"></script>
+  <script src="tienda.js?v=2275"></script>
 </body>
 </html>

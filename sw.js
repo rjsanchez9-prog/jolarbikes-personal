@@ -3,8 +3,8 @@
    al servidor (script.google.com) nunca se guardan: siempre van a la red.
    Avisos: el servidor manda un aviso sin contenido; aquí se pide el texto al portal con la clave de
    este dispositivo y se muestra. Ningún dato personal pasa por el servicio de avisos del navegador. */
-const CACHE = "portal-v2.27.0-a2";
-const BASE = ["jornada.html", "styles.css?v=2230", "aspecto.css?v=9", "aspecto.js?v=8", "assets/aspecto-entrada.svg", "marcas.js?v=2230", "config.js?v=2270", "common.js?v=2240", "jornada.js?v=2240", "zumi.css?v=2250", "zumi.js?v=2253", "assets/zumi/zumi-cara.svg?v=1", "assets/logo-oscuro.svg?v=1", "assets/favicon.png?v=2", "assets/icono-192.png"];
+const CACHE = "portal-v2.27.0-a3";
+const BASE = ["jornada.html", "styles.css?v=2230", "aspecto.css?v=10", "aspecto.js?v=8", "assets/aspecto-entrada.svg", "marcas.js?v=2230", "config.js?v=2270", "common.js?v=2240", "jornada.js?v=2240", "zumi.css?v=2250", "zumi.js?v=2253", "assets/zumi/zumi-cara.svg?v=1", "assets/logo-oscuro.svg?v=1", "assets/favicon.png?v=2", "assets/icono-192.png"];
 // La tienda tiene que abrir sin conexión también justo después de una versión nueva: se guarda la página y lo que nombra.
 async function cascara(c, pagina) {
   try {

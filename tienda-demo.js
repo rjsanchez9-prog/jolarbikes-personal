@@ -87,7 +87,13 @@ window.TiendaDemo = function (R) {
         ap2({ op: "dinero", id: "mov-t" + d + "-" + j, ficha: id, por: "Carmen", hecho: hace(d, 13), cent: t[1] + t[3], clase: "COBRO", medio: j % 2 ? "TARJETA" : "EFECTIVO" });
       }
     }
-    ap2({ op: "ajuste", por: "Andrés", clave: "reto", valor: { ver: true, meta: 500000, premio: 10000, presu: 60 } });
+    // Presupuestos ya contestados, para que se vea el anillo: tres de cada cuatro dicen que sí.
+    for (let i = 0; i < Math.min(20, +hoy.slice(8) - 1); i++) {
+      const id = "ficha-p" + i, d = i + 1; ap2({ op: "crear", id, por: "Carmen", hecho: hace(d + 1, 10), datos: { tipo: "PRESUPUESTO", estado: "ENVIADO", cliente: C[i % C.length], texto: ["Ruedas de aluminio", "Cambio electrónico", "Portabicis", "Casco y zapatillas"][i % 4], importe: 9900 + i * 1500 } });
+      if (i % 5) ap2({ op: "convertir", ficha: id, por: "Carmen", hecho: hace(d, 12), tipo: "PEDIDO", aceptado: true }); else ap2({ op: "presu", ficha: id, por: "Carmen", hecho: hace(d, 12), valor: "RECHAZADO", no: "PRECIO" });
+      if (i % 5) { ap2({ op: "dinero", id: "mov-p" + i, ficha: id, por: "Carmen", hecho: hace(d, 13), cent: 9900 + i * 1500, clase: "COBRO", medio: "TARJETA" }); ap2({ op: "estado", ficha: id, por: "Carmen", hecho: hace(d, 13), estado: "ENTREGADA" }); }
+    }
+    ap2({ op: "ajuste", por: "Andrés", clave: "reto", hecho: R.sumar(hoy.slice(0, 8) + "01", -40) + "T10:00:00.000Z", valor: { ver: true, meta: 300000, premio: 10000, presu: 75, min: 25 } });
   }
   // Lo mismo que hace el servidor una vez al día.
   R.porArchivar(st, hoy).forEach(id => R.aplicar(st, { op: "seguir", opId: "d" + n++, por: "Automático", ficha: id, valor: "ARCHIVAR", solo: true }));

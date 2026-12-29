@@ -446,6 +446,7 @@ html.a-rejilla :where(body.tienda) .enl { padding: 0; }
 html.a-rejilla :where(body.tienda) .barra { gap: 28px; padding: 0 24px; }
 html.a-rejilla :where(body.tienda) .tabs { gap: 4px; }
 html.a-rejilla :where(body.tienda) .tabs a { gap: 8px; padding: 0 16px; }
+@media (max-width: 1080px) { html.a-rejilla :where(body.tienda) .tabs { padding-bottom: env(safe-area-inset-bottom); gap: 0; } html.a-rejilla :where(body.tienda) .tabs a { gap: 2px; padding: 0 4px; } }
 html.a-rejilla :where(body.tienda) .yo { margin-left: auto; }
 html.a-rejilla :where(body.tienda) .yo + .yo { margin-left: 0 !important; }
 html.a-rejilla :where(body.tienda) .nube { margin-left: auto; }
@@ -547,8 +548,6 @@ html.a-rejilla :where(body.tienda) .acceso .err { margin-top: 12px; }
 }
 @media (max-width: 620px) {
   html.a-rejilla :where(body.tienda) .barra { padding: 0 16px; gap: 12px; }
-  html.a-rejilla :where(body.tienda) .tabs { padding-bottom: env(safe-area-inset-bottom); gap: 0; }
-  html.a-rejilla :where(body.tienda) .tabs a { gap: 2px; }
   html.a-rejilla :where(body.tienda) #lista { padding: 16px 16px 112px; }
   html.a-rejilla :where(body.tienda) .fila { gap: 4px 12px; padding: 12px 0; }
   html.a-rejilla :where(body.tienda) .fila > .ico { margin-top: 2px; }
@@ -622,8 +621,6 @@ html.a-rejilla :where(body.tienda) .para-foto .cual small { margin-top: 2px; }
 html.a-rejilla :where(body.tienda) .yo .ico { margin-left: 8px; }
 @media (min-width: 621px) and (max-width: 900px) {
   html.a-rejilla :where(body.tienda) .barra { gap: 12px; padding: 0 16px; }
-  html.a-rejilla :where(body.tienda) .tabs { gap: 0; }
-  html.a-rejilla :where(body.tienda) .tabs a { gap: 8px; padding: 0 8px; }
 }
 @media (max-width: 400px) {
   html.a-rejilla :where(body.tienda) .barra { gap: 8px; padding: 0 12px; }
@@ -1190,7 +1187,7 @@ html.a-luz #mostrador, html.a-luz #mostrador::backdrop { background:
   html.a-vidrio #dlg, html.a-vidrio dialog.dialogo { background: rgba(255, 255, 255, .9); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, .7); }
   html.a-vidrio #dlg::backdrop, html.a-vidrio dialog.dialogo::backdrop { background: rgba(27, 21, 48, .32); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
   html.a-vidrio .mo-l button, html.a-vidrio .mo-t button { background: rgba(255, 255, 255, .72); border-color: rgba(255, 255, 255, .9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 8px 24px rgba(27, 21, 48, .08); }
-  @media (max-width: 620px) {
+  @media (max-width: 1080px) {
     html.a-vidrio .tabs { background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); border-top-color: rgba(27, 21, 48, .08); }
   }
 }

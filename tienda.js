@@ -129,29 +129,48 @@
     }
     const cuerpo = bloque("TIENDA", "Por hacer") + bloque("CLIENTE", "Esperando al cliente") + bloque("PROVEEDOR", "Esperando al proveedor") + bloque("LUEGO", "Más adelante", true) + (v.PERDIDO && v.PERDIDO.length ? `<section class="bloque"><h2>Dados por perdidos <span class="num">${v.PERDIDO.length}</span></h2>${lista(v.PERDIDO)}</section>` : "");
     const cerrados = v.PRESUNO && v.PRESUNO.length ? `<details class="bloque"><summary>Archivados o que no <span class="num">${v.PRESUNO.length}</span></summary>${lista(v.PRESUNO, 1)}</details>` : "";
-    $("#resto").innerHTML = `${S.filtro === "todo" ? retoHtml() : ""}<details class="bloque dia-m" id="diam"${S.diam ? " open" : ""}><summary>Cómo va el día</summary>${resumenHtml()}</details><div class="filtros" role="group" aria-label="Qué se ve">${[["todo", "Todo"], ["mio", "Lo mío"], ["taller", "Taller"], ["cobros", "Cobros"], ["pedidos", "Pedidos y reservas"], ["presu", "Presupuestos"]].map(([k, n]) => `<button type="button" data-fil="${k}" aria-pressed="${k === S.filtro}">${n}<span class="num">${cuenta[k]}</span></button>`).join("")}</div>${cab}${cuerpo || `<p class="nada">No hay nada pendiente aquí.</p>`}${cerrados}`;
+    $("#resto").innerHTML = `<details class="bloque dia-m" id="diam"${S.diam ? " open" : ""}><summary>Cómo va el día</summary>${resumenHtml()}</details><div class="filtros" role="group" aria-label="Qué se ve">${[["todo", "Todo"], ["mio", "Lo mío"], ["taller", "Taller"], ["cobros", "Cobros"], ["pedidos", "Pedidos y reservas"], ["presu", "Presupuestos"]].map(([k, n]) => `<button type="button" data-fil="${k}" aria-pressed="${k === S.filtro}">${n}<span class="num">${cuenta[k]}</span></button>`).join("")}</div>${cab}${cuerpo || `<p class="nada">No hay nada pendiente aquí.</p>`}${cerrados}`;
   }
 
-  // ---------- El reto del mes ----------
+  // ---------- Incentivos: el reto del mes ----------
   let retoC = ["", null];
+  const hayReto = () => { const a = R.retoDe(D.st); return !!a && D.servidorDesde("2.27.0") && (a.ver || D.admin); };
   /** Se calcula una vez por cambio, no cada vez que se pinta la pantalla. */
-  function retoHoy() { const st = D.st, k = [hoy(), Object.keys(st.fichas).length, Object.keys(st.movs).length, todas().reduce((a, f) => f.movido > a ? f.movido : a, ""), todas().reduce((a, f) => a + (f.cobrado || 0) + (f.importe || 0), 0), JSON.stringify(st.ajustes.reto || 0)].join("|"); if (retoC[0] !== k) retoC = [k, R.reto(st, hoy())]; return retoC[1]; }
-  const redondo = c => R.euros(Math.ceil(c / 100) * 100);
-  function retoHtml() {
-    const aj = R.retoDe(D.st); if (!aj || !D.servidorDesde("2.27.0") || (!aj.ver && !D.admin)) return "";
-    const r = retoHoy(), f = Math.max(0, r.meta - r.mano), sube = r.debe - r.antes, hechos = [r.ok.mano, r.ok.debe, r.ok.presu].filter(Boolean).length;
-    // De fuera adentro: mano de obra, impagados y presupuestos.
-    const v = [Math.min(1, r.mano / r.meta), r.ok.debe ? 1 : Math.max(.04, r.antes / r.debe), r.pct === null ? 0 : Math.min(1, r.pct / r.presu)];
-    const aro = (i, rad) => { const l = 2 * Math.PI * rad; return `<circle class="ar${i} fondo" cx="60" cy="60" r="${rad}"/>${v[i] ? `<circle class="ar${i}" cx="60" cy="60" r="${rad}" stroke-dasharray="${(l * v[i]).toFixed(1)} ${l.toFixed(1)}" transform="rotate(-90 60 60)"/>` : ""}`; };
-    const fila = (i, ok, t, val, sub) => `<li><i class="pt${i}" aria-hidden="true"></i><div><b>${t}</b><span class="num">${val}</span><small>${sub}</small></div>${ok ? `<em>Conseguido</em>` : ""}</li>`;
-    const mes = new Date(hoy() + "T00:00").toLocaleDateString("es-ES", { month: "long" });
-    return `<details class="reto" id="reto"${(S.reto === undefined ? innerWidth > 700 : S.reto) ? " open" : ""}><summary><svg viewBox="0 0 120 120" role="img" aria-label="${hechos} de 3 objetivos cumplidos">${aro(0, 52)}${aro(1, 38)}${aro(2, 24)}</svg>
-      <div class="reto-t"><p class="sub">Reto de ${mes}${aj.ver ? "" : " · solo lo ve administración"}</p><h2>${r.todo ? "Lo tenéis. Aguantad hasta fin de mes" : r.premio ? `${R.euros(r.premio)} para cada uno` : "Objetivo del equipo"}</h2>
-      <p>${r.todo ? (r.premio ? `${R.euros(r.premio)} para cada uno.` : "Los tres objetivos están cumplidos.") : f ? `Faltan <b class="num">${redondo(f)}</b> de mano de obra${r.dias > 1 ? `, unos <b class="num">${redondo(f / r.dias)}</b> por día de taller` : ""}.` : "La mano de obra ya está. Falta lo que no pone «Conseguido»."}</p></div></summary>
-      <ul>${fila(0, r.ok.mano, "Mano de obra cobrada", `${R.euros(r.mano)} de ${R.euros(r.meta)}`, r.sinSaber ? `${plural(r.sinSaber, "reparación no cuenta", "reparaciones no cuentan")} porque solo tiene${r.sinSaber > 1 ? "n" : ""} el total: ${R.euros(r.sinSaberCent)}. Poned los trabajos.` : "Cuenta al entregar la bici y cobrarla entera.")}
-      ${fila(1, r.ok.debe, "Que no crezca lo que os deben", R.euros(r.debe), sube > 0 ? `${R.euros(sube)} más que al acabar el mes pasado.` : `Al acabar el mes pasado eran ${R.euros(r.antes)}.`)}
-      ${fila(2, r.ok.presu, "Presupuestos aceptados", r.pct === null ? `Objetivo: ${r.presu} %` : `${r.pct} % de ${r.presu} %`, `${r.si + r.no ? `${r.si} de ${r.si + r.no} este mes. ` : "Aún no ha contestado nadie este mes. "}${r.tocan ? `<button type="button" class="enl" data-fil="presu">${r.tocan === 1 ? "Toca llamar en 1" : "Toca llamar en " + r.tocan}</button>` : "Seguimiento al día."}`)}</ul>
-      ${r.conFecha ? `<p class="reto-p sub">Entregadas en la fecha prometida: ${r.aTiempo} de ${r.conFecha}.</p>` : ""}</details>`;
+  function retoMes(mes) {
+    const st = D.st, X = todas(), k = [hoy(), X.length, Object.keys(st.movs).length, X.reduce((a, f) => f.movido > a ? f.movido : a, ""), X.reduce((a, f) => a + (f.cobrado || 0) + (f.importe || 0), 0), JSON.stringify(st.ajustes.reto || 0)].join("|");
+    if (retoC[0] !== k) retoC = [k, {}]; return retoC[1][mes] = retoC[1][mes] || R.reto(st, hoy(), mes);
+  }
+  const redondo = c => R.euros(Math.ceil(c / 100) * 100), mesNom = m => MESES_L[+m.slice(5) - 1];
+  const MESES_L = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  // De fuera adentro: mano de obra, lo que os deben y presupuestos.
+  const partes = r => [r.meta ? Math.min(1, r.mano / r.meta) : 0, r.ok.debe ? 1 : Math.max(.04, r.antes / r.debe), r.ok.presu ? 1 : r.pct === null || !r.presu ? 0 : Math.min(1, r.pct / r.presu) * Math.min(1, r.contestados / r.min)];
+  const anillos = v => { const aro = (i, rad) => { const l = 2 * Math.PI * rad; return `<circle class="ar${i} fondo" cx="60" cy="60" r="${rad}"/>${v[i] ? `<circle class="ar${i}" cx="60" cy="60" r="${rad}" stroke-dasharray="${(l * v[i]).toFixed(1)} ${(l + 1).toFixed(1)}" transform="rotate(-90 60 60)"/>` : ""}`; }; return `<svg viewBox="0 0 120 120" aria-hidden="true">${aro(0, 52)}${aro(1, 38)}${aro(2, 24)}</svg>`; };
+  function pintaIncentivos() {
+    const z = $("#resto"); if (!hayReto()) { z.innerHTML = `<p class="nada">Ahora mismo no hay ningún reto en marcha.</p>`; return; }
+    const aj = R.retoDe(D.st), mes = hoy().slice(0, 7), ob = R.retoEn(D.st, mes), solo = aj.ver ? "" : `<p class="ojo">De momento solo lo ve administración. Se enseña al equipo en Ajustes.</p>`, o = ob || aj.l[0];
+    const r = retoMes(mes), v = ob ? partes(r) : [0, 0, 0], f = Math.max(0, r.meta - r.mano), sube = r.debe - r.antes;
+    const barra = (i, ok, t, val, sub) => `<li class="${ok ? "ok" : ""}"><div class="lin"><b>${t}</b>${ok ? `<em>Conseguido</em>` : ""}</div><div class="val num">${val}</div><div class="ba" aria-hidden="true"><i class="b${i}" style="width:${Math.round(v[i] * 100)}%"></i></div><small>${sub}</small></li>`;
+    const faltaP = Math.max(0, r.min - r.contestados), tot = o.premio ? `${R.euros(o.premio)} para cada uno` : "Objetivo del equipo";
+    const frase = !ob ? `Empieza el 1 de ${mesNom(o.d)}. Hasta entonces, dejad apuntado todo lo que os deben para salir con la cuenta al día.`
+      : r.todo ? "Ahora mismo lo tenéis. Mantenedlo hasta fin de mes."
+      : f ? `Faltan <b class="num">${redondo(f)}</b> de mano de obra${r.dias > 1 ? `, unos <b class="num">${redondo(f / r.dias)}</b> por día de taller` : ""}.` : "La mano de obra ya está. Queda lo que no pone «Conseguido».";
+    // Lo que se puede hacer hoy mismo para acercarse.
+    const X = todas(), li = X.filter(x => x.tipo === "TALLER" && x.estado === "LISTA"), mano = li.reduce((a, x) => a + (R.manoDe(x) || 0), 0), de = X.filter(x => R.debe(x) > 0), H = [];
+    if (li.length) H.push(["taller", `${plural(li.length, "bici lista", "bicis listas")} por entregar y cobrar`, mano ? `Suman ${R.euros(mano)} de mano de obra` : "Avisad para que vengan a por ellas"]);
+    if (r.tocan) H.push(["presu", r.tocan === 1 ? "Toca preguntar por 1 presupuesto" : `Toca preguntar por ${r.tocan} presupuestos`, "Los que no contestan se archivan y cuentan como que no"]);
+    if (de.length) H.push(["cobros", `${plural(de.length, "cobro pendiente", "cobros pendientes")}`, `Os deben ${R.euros(de.reduce((a, x) => a + R.debe(x), 0))}`]);
+    const sin = ob ? r.sin.slice(0, 5).map(id => D.st.fichas[id]).filter(Boolean) : [];
+    const ant = aj.l.length ? [1, 2, 3, 4, 5, 6].map(n => { const d = new Date(+mes.slice(0, 4), +mes.slice(5) - 1 - n, 1); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); }).filter(m => R.retoEn(D.st, m)).map(retoMes) : [];
+    z.innerHTML = `${solo}<section class="reto" aria-label="Reto del mes">${anillos(v)}<div><p class="sub">Reto de ${mesNom(ob ? mes : o.d)}</p><h2>${tot}</h2><p>${frase}</p></div></section>
+      <ul class="metas">${ob ? barra(0, r.ok.mano, "Mano de obra cobrada", `${R.euros(r.mano)} <span>de ${R.euros(r.meta)}</span>`, "Suma al entregar la bici y cobrarla entera, con IVA y sin las piezas.")
+        + barra(1, r.ok.debe, "Que no crezca lo que os deben", `${R.euros(r.debe)} <span>${"de " + R.euros(r.antes) + " como mucho"}</span>`, `${sube > 0 ? `Hay que cobrar ${R.euros(sube)} más. ` : ""}El tope es lo que os debían al acabar ${mesNom(R.sumar(mes + "-01", -1).slice(0, 7))}.`)
+        + barra(2, r.ok.presu, "Presupuestos aceptados", `${r.pct === null ? "Sin datos" : r.pct + " %"} <span>de ${r.presu} %</span>`, `Aceptados ${r.si} de ${r.contestados}. ${faltaP ? `Para que cuente hacen falta ${r.min} cerrados este mes: ${faltaP === 1 ? "falta 1" : "faltan " + faltaP}.` : `Mínimo de ${r.min} cumplido.`}`)
+        : [["Mano de obra cobrada", R.euros(o.meta), "Suma al entregar la bici y cobrarla entera, con IVA y sin las piezas."], ["Que no crezca lo que os deben", `${R.euros(r.debe)} <span>os deben ahora</span>`, `El tope será lo que os deban al acabar ${mesNom(R.sumar(o.d + "-01", -1).slice(0, 7))}.`], ["Presupuestos aceptados", o.presu + " %", `Con un mínimo de ${o.min} cerrados en el mes.`]].map((x, i) => `<li><div class="lin"><b>${x[0]}</b></div><div class="val num">${x[1]}</div><div class="ba" aria-hidden="true"><i class="b${i}" style="width:0"></i></div><small>${x[2]}</small></li>`).join("")}</ul>
+      ${ob && r.conFecha ? `<p class="reto-p">Entregadas en la fecha prometida: <b class="num">${r.aTiempo} de ${r.conFecha}</b>. No cuenta para el premio, pero los clientes lo notan.</p>` : ""}
+      ${H.length ? `<section class="bloque"><h2>Lo que os acerca hoy</h2><ul class="acerca">${H.map(x => `<li><button type="button" data-ir="${x[0]}"><span><b>${x[1]}</b><small>${x[2]}</small></span><i aria-hidden="true"></i></button></li>`).join("")}</ul></section>` : ""}
+      ${sin.length ? `<section class="bloque"><h2>No suman por falta de detalle <span class="num">${r.sinSaber}</span></h2><p class="sub">Solo tienen el total. Ponedles los trabajos y contarán.</p>${lista(sin, 1)}</section>` : ""}
+      ${ant.length ? `<section class="bloque"><h2>Meses anteriores</h2><ul class="antes">${ant.map(x => `<li><b>${mesNom(x.mes).replace(/^./, c => c.toUpperCase())}</b><span class="num">${R.euros(x.mano)} de ${R.euros(x.meta)}</span>${x.todo ? `<em>Conseguido</em>` : `<span class="sub">Faltó: ${[!x.ok.mano && "mano de obra", !x.ok.debe && "cobrar deudas", !x.ok.presu && "presupuestos"].filter(Boolean).join(", ")}</span>`}</li>`).join("")}</ul></section>` : ""}
+      <details class="bloque reglas"><summary>Cómo se cuenta</summary><ul><li>Es un reto de equipo: se consigue entre todos y tienen que cumplirse las tres cosas al acabar el mes.</li><li>Solo cuenta lo que está apuntado aquí.</li><li>Una deuda dada por perdida sigue contando como deuda.</li><li>Un presupuesto está cerrado cuando el cliente dice que sí, que no, o se archiva por no contestar.</li></ul></details>`;
   }
 
   // ---------- Apuntar paso a paso ----------
@@ -824,6 +843,8 @@
     const q = { crear: "Ficha nueva", campos: "Cambio de datos", estado: "Pasar a " + (f && o.estado ? R.nombrePaso(f.tipo, o.estado).toLowerCase() : ""), convertir: "Cambio de tipo", dinero: o.clase === "COBRO" ? "Cobro" : "Devolución", anularMov: "Quitar un cobro", saldo: "Pago con su saldo", nota: "Nota: " + (o.texto || ""), aviso: "Aviso por WhatsApp", perdido: "Dar por perdido", anular: "Anular", cliente: "Datos del cliente", unir: "Unir contactos", olvidar: "Borrar los datos de un cliente", ajuste: "Ajustes", llegada: "Recibido del proveedor", firma: "Firma del cliente", recepHablado: "Hablado con el cliente", dudaHablada: "Hablado con el cliente", extra: "Añadido a la reparación", extraPon: "Respuesta a lo añadido", extraVisto: "Visto", trabajos: "Trabajos y piezas de la ficha", hecho: "Trabajo hecho", presu: "Presupuesto", seguir: "Seguimiento del presupuesto", foto: "Foto", fotoOculta: "Quitar una foto", bloqueo: o.quitar ? "Abrir horas del taller" : "Cerrar horas del taller" }[o.op] || "Cambio";
     return [q + (o.cent ? " de " + R.euros(o.cent) + (md ? " en " + md[1].toLowerCase() : "") : ""), nomT(c) || (o.campos && (o.campos.n || o.campos.ap)), (f && f.texto) || d.texto, d.importe ? R.euros(d.importe) : "", fecha(o.hecho, 1)].filter(Boolean).join(" · ");
   }
+  /** Lo que enseña el formulario del reto: el último objetivo puesto. */
+  function retoForm() { const a = R.retoDe(D.st), m = hoy().slice(0, 7), u = a && a.l[a.l.length - 1]; return u ? { ver: a.ver, meta: u.meta, premio: u.premio, presu: u.presu, min: u.min, desde: u.d > m ? u.d : m } : { ver: false, meta: 0, premio: 0, presu: 75, min: 25, desde: m }; }
   function ajustes() {
     const n = { RECEPCION: "Confirmar lo que deja al traer la bici", EXTRA: "Preguntar por algo que ha salido", LISTA: "Bici lista", RECIBIDO: "Pedido recibido", RECOGER: "Recordar que lo recoja", DEUDA: "Pago pendiente", PRESU_TALLER: "Mandar presupuesto de taller", PRESU_VENTA: "Mandar presupuesto de venta", PRESUPUESTO: "Presupuesto: primer contacto", SEG_2: "Presupuesto: siguientes contactos", SEG_3: "Presupuesto: último contacto", PRESU_RECOGER: "Recoger la bici sin reparar", REVISION: "Ofrecer revisión", CITA: "Recordar la cita", AVANCE: "Contarle cómo va", ESTADO: "Mandarle el enlace para ver cómo va" }, z = { recoger: "Listo y sin recoger", deuda: "Pago pendiente", proveedor: "Proveedor sin contestar", presupuesto: "Revisión ofrecida y sin respuesta", taller: "Bici sin tocar en el taller" }, A = aj(), e = D.estado;
     const guarda = d => {
@@ -833,8 +854,8 @@
       d.querySelectorAll("[data-dias]").forEach(i => { const k = i.dataset.dias, v = +i.value; if (v && v !== A[k][0]) haz({ op: "ajuste", clave: k, valor: [v, Math.max(v, A[k][1])] }); });
       d.querySelectorAll("[data-plantilla]").forEach(i => { const k = i.dataset.plantilla, v = i.value.trim(); if (v && v !== (D.st.plantillas[k] || R.PLANTILLAS[k])) haz({ op: "ajuste", clave: k, valor: v }); });
       if (d.querySelector("[data-reto]")) {
-        const x = k => d.querySelector(`[data-reto=${k}]`), nr = { ver: x("ver").checked, meta: cent(x("meta").value), premio: cent(x("premio").value), presu: Math.round(+x("presu").value) };
-        if (JSON.stringify(nr) !== JSON.stringify(R.retoDe(D.st)) && (nr.meta || R.retoDe(D.st)) && !haz({ op: "ajuste", clave: "reto", valor: nr })) return false;
+        const x = k => d.querySelector(`[data-reto=${k}]`), nr = { ver: x("ver").checked, meta: cent(x("meta").value), premio: cent(x("premio").value), presu: Math.round(+x("presu").value), min: Math.round(+x("min").value), desde: x("desde").value }, ya = retoForm();
+        if (JSON.stringify(nr) !== JSON.stringify(ya) && (nr.meta || R.retoDe(D.st)) && !haz({ op: "ajuste", clave: "reto", valor: nr })) return false;
       }
       const rep = R.repartoDe(D.st), nue = {}; Object.keys(R.AREAS).forEach(k => { nue[k] = [...d.querySelectorAll(`[data-area=${k}]:checked`)].map(i => i.value).concat(rep[k].filter(n => !D.equipo.includes(n))); });
       if (JSON.stringify(nue) !== JSON.stringify(rep)) haz({ op: "ajuste", clave: "reparto", valor: nue });
@@ -846,7 +867,7 @@
       <h2 style="font-size:1rem;margin-top:14px">A los cuántos días os avisa</h2>${Object.keys(z).map(k => `<div class="din" style="align-items:center"><span>${z[k]}</span><input class="num" type="number" min="1" max="365" data-dias="${k}" value="${A[k][0]}" aria-label="${z[k]}, días" style="width:76px;height:40px;border:1px solid #cfcad9;border-radius:8px;padding:0 8px"></div>`).join("")}
       <h2 style="font-size:1rem;margin-top:18px">Presupuestos</h2><p class="sub">Días desde que se manda. Por ejemplo, 1, 3, 7 son tres contactos.</p><div class="dl">${[["taller", "Preguntar en reparaciones"], ["venta", "Preguntar en ventas"], ["archivo", "Archivar si no contesta"], ["valeTaller", "Mantener precio, reparaciones"], ["valeVenta", "Mantener precio, ventas"]].map(x => `<label>${x[1]}<input class="num" inputmode="numeric" data-seg="${x[0]}" value="${[].concat(A.seguimiento[x[0]]).join(", ")}"></label>`).join("")}</div>
       <h2 style="font-size:1rem;margin-top:18px">Mensajes de WhatsApp</h2><p class="sub">Entre llaves va lo que se rellena solo: {nombre}, {texto}, {importe}, {pendiente}, {fecha}, {tienda}. En los presupuestos, {lineas}, {total} y {validez}; en «Contarle cómo va», {avance}. En lo que ha salido después, {nuevas} y {suma}. {enlace} es la página donde contesta el cliente.</p>${Object.keys(n).map(k => `<label style="margin-top:10px">${n[k]}<textarea rows="3" data-plantilla="${k}">${esc(D.st.plantillas[k] || R.PLANTILLAS[k])}</textarea></label>`).join("")}
-      ${D.admin && D.servidorDesde("2.27.0") ? (z => `<h2 style="font-size:1rem;margin-top:18px">Reto del mes</h2><p class="sub">Mano de obra con IVA, de reparaciones entregadas y cobradas enteras. Además, que no crezca lo que os deben. Solo lo cambia administración.</p><div class="dl"><label>Mano de obra al mes, en euros<input class="num" inputmode="decimal" data-reto="meta" value="${enCaja(z.meta)}" placeholder="Sin poner"></label><label>Para cada persona, en euros<input class="num" inputmode="decimal" data-reto="premio" value="${enCaja(z.premio)}"></label><label>Presupuestos aceptados, en %<input class="num" type="number" min="1" max="100" data-reto="presu" value="${z.presu}"></label></div><label class="reto-ver"><input type="checkbox" data-reto="ver"${z.ver ? " checked" : ""}> Que lo vea todo el equipo</label>`)(R.retoDe(D.st) || { meta: 0, premio: 0, presu: 60, ver: false }) : ""}
+      ${D.admin && D.servidorDesde("2.27.0") ? (z => `<h2 style="font-size:1rem;margin-top:18px">Incentivos: el reto del mes</h2><p class="sub">Tres cosas a la vez: mano de obra con IVA, entregada y cobrada; que no crezca lo que os deben, y presupuestos aceptados. Los meses ya cerrados no cambian. Solo lo toca administración.</p><div class="dl"><label>Mano de obra al mes, en euros<input class="num" inputmode="decimal" data-reto="meta" value="${enCaja(z.meta)}" placeholder="Sin poner"></label><label>Para cada persona, en euros<input class="num" inputmode="decimal" data-reto="premio" value="${enCaja(z.premio)}"></label><label>Presupuestos aceptados, en %<input class="num" type="number" min="1" max="100" data-reto="presu" value="${z.presu}"></label><label>Mínimo de presupuestos cerrados<input class="num" type="number" min="1" max="500" data-reto="min" value="${z.min}"></label><label style="grid-column:1/-1">Desde el mes de<select data-reto="desde">${[0, 1, 2].map(n => { const d = new Date(+hoy().slice(0, 4), +hoy().slice(5, 7) - 1 + n, 1), m = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); return `<option value="${m}"${m === z.desde ? " selected" : ""}>${mesNom(m)} de ${m.slice(0, 4)}</option>`; }).join("")}</select></label></div><label class="reto-ver"><input type="checkbox" data-reto="ver"${z.ver ? " checked" : ""}> Que lo vea todo el equipo</label>`)(retoForm()) : ""}
       ${D.admin ? `<p style="margin-top:16px"><button type="button" class="b s" data-r="equipo">Personas y dispositivos</button>${WEB ? ' <button type="button" class="b s" data-r="web">Conectar la web</button>' : ""}</p>` : ""}
       <p class="sub" style="margin-top:16px">Tu jornada: <a class="enl" href="jornada.html${consulta()}">fichar, vacaciones y documentos</a>${D.admin ? ` · <a class="enl" href="panel.html${consulta()}#tienda">Panel de administración</a>` : ""}</p>
       <div class="pie"><button type="button" class="b t" data-r="salir">Salir de este dispositivo</button><button type="button" class="b" data-r="ok">Guardar</button></div>`, (r, d) => {
@@ -926,17 +947,17 @@
 
   // ---------- Pintar ----------
   function abre(id) { location.hash = "#f/" + id; }
-  function pintaLista() { if (S.tab === "hoy") pintaHoy(); else if (S.tab === "agenda") pintaAgenda(); else if (S.tab === "fotos") pintaFotos(); else pintaClientes(); }
+  function pintaLista() { if (S.tab === "hoy") pintaHoy(); else if (S.tab === "agenda") pintaAgenda(); else if (S.tab === "fotos") pintaFotos(); else if (S.tab === "incentivos") pintaIncentivos(); else pintaClientes(); }
   function marco() {
     if ($("#lista").dataset.tab === S.tab) return; $("#lista").dataset.tab = S.tab;
     const apuntar = `<button type="button" class="b grande" data-a="nuevo">Apuntar</button>`;
-    $("#lista").innerHTML = S.tab === "hoy" ? `${apuntar}${S.linea ? `<form class="escribe" id="alta"><input class="frase" id="frase" maxlength="300" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Lolo debe 45 cubiertas" aria-label="Escribe quién, qué y cuánto" value="${esc(S.q)}"><button class="b s">Guardar</button></form><div id="entendido" hidden></div>` : ""}<div id="resto"></div>` : S.tab === "agenda" ? `<h1 class="tit">Agenda del taller</h1><div id="resto"></div>` : S.tab === "fotos" ? `<h1 class="tit">Foto del taller</h1><div class="busca">${ico("buscar")}<input type="search" id="fq" autocomplete="off" placeholder="Bici, cliente o avería" aria-label="Buscar la reparación" value="${esc(S.fq)}"></div><div id="resto"></div>${D.movil ? `<p style="margin-top:22px"><a class="enl" href="jornada.html${consulta()}">Volver a mi portal</a></p>` : ""}` : `<div class="busca">${ico("buscar")}<input type="search" id="cq" autocomplete="off" placeholder="Cliente, teléfono, bici o resguardo" aria-label="Buscar un cliente o una reparación" value="${esc(S.cq)}"></div><button type="button" class="b s nuevo-c" data-a="nuevoCli">Cliente nuevo</button><div id="resto"></div>`;
+    $("#lista").innerHTML = S.tab === "hoy" ? `${apuntar}${S.linea ? `<form class="escribe" id="alta"><input class="frase" id="frase" maxlength="300" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Lolo debe 45 cubiertas" aria-label="Escribe quién, qué y cuánto" value="${esc(S.q)}"><button class="b s">Guardar</button></form><div id="entendido" hidden></div>` : ""}<div id="resto"></div>` : S.tab === "agenda" ? `<h1 class="tit">Agenda del taller</h1><div id="resto"></div>` : S.tab === "incentivos" ? `<h1 class="tit">Incentivos</h1><div id="resto"></div>` : S.tab === "fotos" ? `<h1 class="tit">Foto del taller</h1><div class="busca">${ico("buscar")}<input type="search" id="fq" autocomplete="off" placeholder="Bici, cliente o avería" aria-label="Buscar la reparación" value="${esc(S.fq)}"></div><div id="resto"></div>${D.movil ? `<p style="margin-top:22px"><a class="enl" href="jornada.html${consulta()}">Volver a mi portal</a></p>` : ""}` : `<div class="busca">${ico("buscar")}<input type="search" id="cq" autocomplete="off" placeholder="Cliente, teléfono, bici o resguardo" aria-label="Buscar un cliente o una reparación" value="${esc(S.cq)}"></div><button type="button" class="b s nuevo-c" data-a="nuevoCli">Cliente nuevo</button><div id="resto"></div>`;
     pintaEntendido();
   }
   /** Le dice a Zumi con qué sesión pregunta, o que se cierre. */
   const avisaZumi = () => document.dispatchEvent(new CustomEvent("zuuma:sesion", { detail: { sesion: D.zumi, zumi: !!D.zumi } }));
   function pintaTodo() {
-    avisaZumi(); marco(); pintaLista(); pintaPanel();
+    avisaZumi(); if (S.tab === "incentivos" && !hayReto()) S.tab = "hoy"; marco(); pintaLista(); pintaPanel(); $("#tab-inc").hidden = !hayReto();
     document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.tab === S.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("#yo").innerHTML = `<span>${esc(D.yo)}</span>${ico("ajustes")}`; $("#yo").setAttribute("aria-label", "Ajustes de " + D.yo); $("#yo").title = "Ajustes";
     M.pinta(); const al = $("#alquiler"); al.hidden = !D.alquiler; al.href = "alquiler.html" + (D.DEMO ? "?demo=" + D.DEMO : P.consultaEnlace()); al.onclick = () => D.pase();
@@ -950,7 +971,7 @@
   function pintaSiQuieto() { if (escribiendo()) { pendiente = true; pintaLista(); return; } pendiente = false; pintaTodo(); }
   function ruta() {
     const [a, b] = location.hash.slice(1).split("/"); S.ficha = S.cliente = "";
-    if (a === "f" && D.st.fichas[b]) S.ficha = b; else if (a === "c" && cli(b)) S.cliente = cli(b).id; else S.tab = a === "clientes" || a === "agenda" || a === "fotos" ? a : "hoy";
+    if (a === "f" && D.st.fichas[b]) S.ficha = b; else if (a === "c" && cli(b)) S.cliente = cli(b).id; else S.tab = a === "clientes" || a === "agenda" || a === "fotos" || (a === "incentivos" && hayReto()) ? a : "hoy";
     if (a === "c" && !$("#lista").dataset.tab) S.tab = "clientes";
     pintaTodo();
   }
@@ -961,7 +982,7 @@
     if (d.guia !== undefined) return guia(+d.guia);
     if (d.dia) { S.dia = d.dia; return pintaAgenda(); } if (d.citar) return formulario("cita", { dia: S.dia, hora: d.citar }); if (d.cierra) return cierra(d.cierra); if (d.abrir) return cierra(d.abrir, true);
     if (d.montaje !== undefined) return montaje(S.dia);
-    if (d.hacer) hacer(d.hacer); else if (d.f) abre(d.f); else if (d.c) location.hash = "#c/" + d.c; else if (d.fil) { S.filtro = d.fil; pintaLista(); }
+    if (d.hacer) hacer(d.hacer); else if (d.f) abre(d.f); else if (d.c) location.hash = "#c/" + d.c; else if (d.ir) { S.filtro = d.ir; location.hash = "#hoy"; scrollTo(0, 0); } else if (d.fil) { S.filtro = d.fil; pintaLista(); }
     else if (d.paso) { const f = f0(); if (f && f.estado !== d.paso) mover(f, d.paso); }
     else if (d.seguir) sigue(f0(), d.seguir);
     else if (d.foto) verFoto(f0(), d.foto); else if (d.camara) pideFoto(d.camara, true); else if (d.galeria) pideFoto(d.galeria);
@@ -980,7 +1001,7 @@
     if (t.name === "x" && S.ficha && t.closest("[data-nota]")) { S.nota[S.ficha] = t.value; return; }
     if (t.id === "frase") { S.q = t.value; if (!S.q.trim()) S.cambios = {}; pintaEntendido(); } else if (t.id === "cq") { S.cq = t.value; pintaClientes(); } else if (t.id === "fq") { S.fq = t.value; pintaFotos(); }
   });
-  document.addEventListener("toggle", e => { if (e.target.dataset && e.target.dataset.pasos) S.pasos[e.target.dataset.pasos] = e.target.open; else if (e.target.id === "luego") S.luego = e.target.open; else if (e.target.id === "diam") S.diam = e.target.open; else if (e.target.id === "reto") S.reto = e.target.open; }, true);
+  document.addEventListener("toggle", e => { if (e.target.dataset && e.target.dataset.pasos) S.pasos[e.target.dataset.pasos] = e.target.open; else if (e.target.id === "luego") S.luego = e.target.open; else if (e.target.id === "diam") S.diam = e.target.open; }, true);
   document.addEventListener("change", e => {
     const t = e.target, d = t.dataset;
     if ($("#dlg").contains(t)) return;
