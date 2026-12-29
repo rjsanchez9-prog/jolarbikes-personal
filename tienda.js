@@ -159,7 +159,7 @@
     if (li.length) H.push(["taller", `${plural(li.length, "bici lista", "bicis listas")} por entregar y cobrar`, mano ? `Suman ${R.euros(mano)} de mano de obra` : "Avisad para que vengan a por ellas"]);
     if (r.tocan) H.push(["presu", r.tocan === 1 ? "Toca preguntar por 1 presupuesto" : `Toca preguntar por ${r.tocan} presupuestos`, "Cada sí sube el porcentaje de aceptados"]);
     if (de.length) H.push(["cobros", `${plural(de.length, "cobro pendiente", "cobros pendientes")}`, `Os deben ${R.euros(de.reduce((a, x) => a + R.debe(x), 0))}`]);
-    if (rv && gR && gR.u) H.push(["resena", "Pedir una reseña a un cliente", "Copia el enlace de Google para mandárselo"]);
+    if (rv && gR && gR.u) H.push(["resena", "Pedir una reseña a un cliente", D.whats ? "Elige el cliente y se abre WhatsApp" : "Copia el enlace de Google para mandárselo"]);
     const sin = ob ? r.sin.slice(0, 5).map(id => D.st.fichas[id]).filter(Boolean) : [];
     const ant = aj.l.length ? [1, 2, 3, 4, 5, 6].map(n => { const d = new Date(+mes.slice(0, 4), +mes.slice(5) - 1 - n, 1); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); }).filter(m => R.retoEn(D.st, m)).map(retoMes) : [];
     z.innerHTML = `${solo}<section class="reto" aria-label="Reto del mes">${anillos(v)}<div><p class="sub">Reto de ${mesNom(ob ? mes : o.d)}</p><h2>${tot}</h2><p>${frase}</p></div></section>
@@ -533,6 +533,7 @@
       else if (/^EXTRA|^PRESU_SI$/.test(x.accion)) t = NH[x.accion] + " " + esc(x.despues) + (x.texto ? ". " + esc(x.texto) : "");
       else if (/^HECHO/.test(x.accion)) t = NH[x.accion] + " " + esc(x.despues);
       else if (x.accion === "ESTADO" || x.accion === "TIPO") t = `${esc(x.despues)}${x.texto ? ". " + esc(x.texto) : ""}`;
+      else if (x.accion === "AVISO" && x.texto === "RESENA") t = "Reseña pedida por WhatsApp";
       else { const md = x.texto && MEDIO(x.texto.split(" · ")[0]); t = [NH[x.accion] || x.accion, /COBRO|DEVOL|ANULACION|FIRMA|PERDIDO$/.test(x.accion) ? x.despues : "", md ? md[1].toLowerCase() : x.accion === "PERDIDO" ? x.texto : ""].filter(Boolean).map(esc).join(", "); }
       return `<li>${t}<small>${esc(x.por)}, ${fecha(x.fecha, 1)}</small></li>`;
     }).join("");
@@ -572,7 +573,7 @@
       ${f.maximo && f.importe > f.maximo && !R.cerrada(f) ? `<p class="motivo n2">Pasa de los ${R.euros(f.maximo)} que dijo. Llámale antes de seguir.</p>` : ""}
       ${R.deMas(f) && !R.cerrada(f) ? `<p class="motivo n2">El presupuesto que aceptó era de ${R.euros(f.presu.cent)} y ahora suma ${R.euros(R.deMas(f))} más. Avísale antes de seguir.</p>` : ""}
       ${f.duda && !an ? `<div class="sec"><h2>El cliente ha escrito</h2><p class="n2">«${esc(f.duda.texto)}»</p><p class="sub">${fecha(f.duda.fecha, 1)}, desde su enlace.</p></div>` : ""}
-      <div class="hacer">${an ? `<button type="button" class="b s" data-a="recuperar">Recuperar</button>` : t.boton && puede(t) ? `<button type="button" class="b" data-hacer="${esc(f.id)}">${t.boton}</button>` : ""}${!an && t.accion !== "avisar" && t.accion !== "recordar" && t.accion !== "mandar" && !R.interno(f) ? (D.whats ? `<button type="button" class="b s" data-a="whatsapp">WhatsApp</button>` : "") : t.accion === "recordar" && d ? `<button type="button" class="b s" data-a="cobrar">Cobrar</button>` : !an && T.fin === "ENTREGADA" && f.estado !== "ENTREGADA" ? `<button type="button" class="b s" data-a="entregar">Entregar</button>` : !an && f.tipo === "PRESUPUESTO" ? `<button type="button" class="b s" data-a="aceptar">Ha dicho que sí</button>` : !an && f.tipo === "REVISION" ? `<button type="button" class="b s" data-paso="HECHA">Hecha</button>` : ""}${contacto(c)}</div>${an || puede(t) ? "" : `<p class="sub">${SOLO_TERMINAL}</p>`}
+      <div class="hacer">${!an && c && R.entregada(f) && !d && urlResena() ? `<button type="button" class="b wa" data-a="resena">Pedir reseña</button>` : ""}${an ? `<button type="button" class="b s" data-a="recuperar">Recuperar</button>` : t.boton && puede(t) ? `<button type="button" class="b" data-hacer="${esc(f.id)}">${t.boton}</button>` : ""}${!an && t.accion !== "avisar" && t.accion !== "recordar" && t.accion !== "mandar" && !R.interno(f) ? (D.whats ? `<button type="button" class="b s" data-a="whatsapp">WhatsApp</button>` : "") : t.accion === "recordar" && d ? `<button type="button" class="b s" data-a="cobrar">Cobrar</button>` : !an && T.fin === "ENTREGADA" && f.estado !== "ENTREGADA" ? `<button type="button" class="b s" data-a="entregar">Entregar</button>` : !an && f.tipo === "PRESUPUESTO" ? `<button type="button" class="b s" data-a="aceptar">Ha dicho que sí</button>` : !an && f.tipo === "REVISION" ? `<button type="button" class="b s" data-paso="HECHA">Hecha</button>` : ""}${contacto(c)}</div>${an || puede(t) ? "" : `<p class="sub">${SOLO_TERMINAL}</p>`}
       ${pedidoHtml(f)}${extraHtml(f, an)}${recepHtml(f, an)}${seguirHtml(f, an)}${trabajosHtml(f, an)}${cliHtml(f, an)}${fotosHtml(f, an)}
       ${f.tipo === "TAREA" ? "" : `<div class="sec"><h2>${favor ? "Saldo a favor" : "Dinero"}</h2><div class="din num" style="align-items:center"><span>${f.tipo === "PRESUPUESTO" ? "Presupuesto" : "Importe"}</span>${(f.trabajos || []).length && (f.tipo === "TALLER" || f.tipo === "PRESUPUESTO") ? `<b>${R.euros(f.importe)}</b>` : `<input data-campo="importe" inputmode="decimal" value="${enCaja(f.importe)}" placeholder="0" aria-label="Importe en euros" style="width:110px;height:40px;text-align:right;border:1px solid #cfcad9;border-radius:8px;padding:0 10px;background:#fff">`}</div>
       ${mv.map(m => { const md = MEDIO(m.medio); return `<div class="din num"${m.anulado || m.anula ? ' style="color:var(--gris);text-decoration:line-through"' : ""}><span>${m.cent < 0 && !m.anula ? "Devuelto" : favor ? "Usado" : "Cobrado"}${md ? " en " + md[1].toLowerCase() : ""}, ${fecha(m.fecha)}${m.anulado || m.anula ? "" : ` <button type="button" class="enl" data-anulamov="${esc(m.id)}">Quitar</button>`}</span><span>${R.euros(m.cent)}</span></div>`; }).join("")}
@@ -753,12 +754,13 @@
         const quitaS = () => haz({ op: "anularMov", id: D.id("m"), mov: y.op.id });
         // Si el saldo no llega para todo, se sigue cobrando el resto.
         if (R.resto(g) > 0 && alAcabar) { setTimeout(() => cobra(g, v => alAcabar(() => { const a = v ? v() : true; return quitaS() && a; }), titulo, false, { cent: de + (usado ? usado.cent : 0), quita: () => { const a = quitaS(); return (!usado || usado.quita()) && a; } }), 0); return; }
-        if (alAcabar) alAcabar(quitaS); else di("Pagados " + R.euros(de) + " con su saldo", quitaS); return;
+        if (alAcabar) alAcabar(quitaS); else { di("Pagados " + R.euros(de) + " con su saldo", quitaS); if (R.entregada(g)) setTimeout(() => pideResena(D.st.fichas[f.id], true), 0); } return;
       }
       const q = cent(d.querySelector(".cant").value); if (!q) { di("Escribe el importe, por ejemplo 45,50."); return false; }
       if (ent && f.importe === 0) haz({ op: "campos", ficha: f.id, campos: { importe: q } });
       const x = haz({ op: "dinero", id: D.id("m"), ficha: f.id, clase: "COBRO", cent: q, medio: r === "SALDO" ? "" : r }); if (!x) return false; hecho = true; const quita = () => haz({ op: "anularMov", id: D.id("m"), mov: x.op.id });
       if (alAcabar) alAcabar(quita); else if (!x.aviso) di((favor ? "Descontados " : senal ? "Señal apuntada: " : "Cobrados ") + R.euros(q), quita);
+      if (!alAcabar && !favor && !senal && R.entregada(D.st.fichas[f.id])) setTimeout(() => pideResena(D.st.fichas[f.id], true), 0);
     }), caja = dd.querySelector(".cant"), bs = dd.querySelector("[data-r=SUYO] span"); caja.select();
     if (bs) caja.addEventListener("input", () => { bs.textContent = "Usar " + R.euros(Math.min(suyo, cent(caja.value) || suyo)) + " que tiene a favor"; });
     // Si lo deja a medias, el saldo ya está gastado: se dice y se puede deshacer.
@@ -779,15 +781,16 @@
       const antes = f.estado; if (!haz({ op: "estado", ficha: f.id, estado: "ENTREGADA" })) return;
       const g = D.st.fichas[f.id], d = R.debe(g);
       di(d ? "Entregado. Debe " + R.euros(d) : "Entregado", () => { if (!haz({ op: "estado", ficha: f.id, estado: antes, motivo: "Deshecho", deshacer: true })) return; const q = typeof quitaCobro === "function" && quitaCobro(); if (sinPrecio && D.st.fichas[f.id].importe) haz({ op: "campos", ficha: f.id, campos: { importe: 0 } }); if (q) di("Deshecho, y el cobro también"); });
-      if (f.tipo === "VENTA" && f.importe >= 30000 && f.cliente) setTimeout(() => revision(g), 0);
+      const luego = () => setTimeout(() => pideResena(D.st.fichas[f.id], true), 0);
+      if (f.tipo === "VENTA" && f.importe >= 30000 && f.cliente) setTimeout(() => revision(g, luego), 0); else luego();
     };
     if (R.deWeb(f) && f.tipo === "VENTA" && !f.importe) return fin(); // pagado en la web
     if (R.resto(f) > 0) cobra(f, fin, "Entregar y cobrar");
     else if (!f.importe) dialogo(`<h2>¿Cuánto es?</h2><p class="sub">${esc(f.texto)}</p><label>Importe en euros<input class="cant num" inputmode="decimal" placeholder="0"></label><div class="medios"><button type="button" class="b" data-r="si">Seguir</button><button type="button" class="b s" data-r="nada">No se cobra</button></div>`, (r, d) => { if (r === "nada") return fin(); const q = cent(d.querySelector(".cant").value); if (!q) { di("Escribe el importe, por ejemplo 45,50."); return false; } haz({ op: "campos", ficha: f.id, campos: { importe: q } }); cobra(D.st.fichas[f.id], fin, "Entregar y cobrar"); return false; });
     else fin();
   }
-  function revision(f) {
-    dialogo(`<h2>¿Le ofrecemos la primera revisión?</h2><p class="sub">Aparecerá en Hoy cuando llegue el día.</p><div class="medios">${[1, 2, 3, 6].map(n => `<button type="button" class="b s" data-r="${n}">En ${plural(n, "mes", "meses")}</button>`).join("")}<button type="button" class="b t ancho" data-r="no">No hace falta</button></div>`, n => { if (haz({ op: "crear", id: D.id("f"), datos: { tipo: "REVISION", texto: "Primera revisión de " + f.texto, cliente: f.cliente, bici: f.bici || f.texto, fecha: R.sumar(hoy(), n * 30) } })) di("Revisión apuntada"); });
+  function revision(f, luego) {
+    dialogo(`<h2>¿Le ofrecemos la primera revisión?</h2><p class="sub">Aparecerá en Hoy cuando llegue el día.</p><div class="medios">${[1, 2, 3, 6].map(n => `<button type="button" class="b s" data-r="${n}">En ${plural(n, "mes", "meses")}</button>`).join("")}<button type="button" class="b t ancho" data-r="0">No hace falta</button></div>`, n => { if (luego) luego(); if (+n && haz({ op: "crear", id: D.id("f"), datos: { tipo: "REVISION", texto: "Primera revisión de " + f.texto, cliente: f.cliente, bici: f.bici || f.texto, fecha: R.sumar(hoy(), n * 30) } })) di("Revisión apuntada"); });
   }
   function acepta(f) {
     // Con trabajos del taller no hay nada que preguntar: pasa a reparación y se le busca hora.
@@ -795,6 +798,28 @@
     dialogo(`<h2>Presupuesto aceptado</h2><p class="sub">${esc(f.texto)}, ${R.euros(f.importe)}. ¿Qué toca ahora?</p><div class="medios"><button type="button" class="b s" data-r="PEDIDO">Hay que pedirlo</button><button type="button" class="b s" data-r="VENTA">Lo tenemos</button><button type="button" class="b s ancho" data-r="TALLER">Es un trabajo de taller</button></div><div class="pie"><button type="button" class="b t" data-r="no">Cancelar</button></div>`, tipo => { const a = f.tipo, e = f.estado; if (haz({ op: "convertir", ficha: f.id, tipo, aceptado: true })) di("Pasa a " + R.TIPOS[tipo].nombre.toLowerCase(), () => haz({ op: "convertir", ficha: f.id, tipo: a, estado: e })); });
   }
   function devuelve(f) { const q = R.favor(f); dialogo(`<h2>Devolver ${R.euros(q)}</h2><p class="sub">${esc([nomT(cli(f.cliente)), f.texto].filter(Boolean).join(" · "))}</p><div class="medios">${botonesMedio()}</div><div class="pie"><button type="button" class="b t" data-r="no">Cancelar</button></div>`, m => { if (haz({ op: "dinero", id: D.id("m"), ficha: f.id, clase: "DEVOLUCION", cent: q, medio: m })) di("Devueltos " + R.euros(q)); }); }
+
+  // ---------- Reseñas de Google ----------
+  /** El enlace lo manda la web con el número de reseñas. Se pide solo desde el terminal, como todos los WhatsApp. */
+  const urlResena = () => { const g = D.st.ajustes.resenas; return (D.whats && g && g.u) || ""; };
+  const msjResena = c => { const n = R.normal(c.n) === "sin nombre" ? "" : R.mensaje(null, c, D.tienda, { LIBRE: "{nombre}" }, "LIBRE", aj(), hoy(), "").trim(); return `Hola${n ? ", " + n : ""}. Gracias por venir a ${D.tienda}. Si quieres contar cómo te ha ido, puedes dejarnos una reseña en Google aquí: ${urlResena()}`; };
+  /** Al entregar o cobrar sale sola, a todos los clientes por igual; desde la ficha o Incentivos, al pulsar. Un solo toque abre WhatsApp. */
+  function pideResena(f, alAcabar, cliente) {
+    const c = cliente || (f && cli(f.cliente)), u = urlResena();
+    if (!u || !c || c.borrado || (alAcabar && (!f || !R.entregada(f) || R.debe(f) > 0 || $("#dlg").open))) return;
+    const falta = R.telefono(c.tel).length < 9;
+    const d = dialogo(`<div class="resena">${alAcabar ? `<p class="hecho-r">Entregado${f.cobrado > 0 ? " y cobrado" : ""}</p>` : ""}<div class="estre" aria-hidden="true">${`<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.3l-5.8 3.1 1.1-6.4L2.6 9.4l6.5-.9z"/></svg>`.repeat(5)}</div><h2>¿Le pides una reseña a ${esc(nom(c))}?</h2><p class="sub">Se abre WhatsApp con el mensaje y el enlace ya puestos. Solo queda enviarlo.</p>${falta ? `<label>Su teléfono<input type="tel" autocomplete="off"></label>` : ""}<p class="ya-r" role="status"></p><button type="button" class="b wa" data-r="si">Pedir reseña por WhatsApp</button><button type="button" class="b t" data-r="no">Ahora no</button></div>`, (r, v) => {
+      let tel = R.telefono(c.tel);
+      if (falta) { const t = v.querySelector("input").value.trim(); tel = R.telefono(t); if (tel.length < 9) { di("Ese teléfono no parece completo."); return false; } if (!haz({ op: "cliente", id: c.id, campos: { tel: t } })) return false; }
+      if (D.DEMO) di("En la demostración no se abre WhatsApp"); else window.open("https://wa.me/" + (tel.length === 9 ? "34" + tel : tel) + "?text=" + encodeURIComponent(msjResena(c)), "_blank", "noopener");
+      if (f) haz({ op: "aviso", ficha: f.id, clave: "RESENA" });
+    });
+    // Si ya se le pidió, se dice: con una vez basta.
+    const mira = h => { const x = h.filter(y => y.accion === "AVISO" && y.texto === "RESENA" && y.cliente === c.id).sort((a, b) => b.fecha.localeCompare(a.fecha))[0], p = d.querySelector(".ya-r"); if (x && p) p.textContent = `Ya se la pedisteis el ${fechaLarga(R.dia(x.fecha))}. Con una vez basta.`; return !!x; };
+    if (!mira(D.st.hist)) { const p = d.querySelector(".ya-r"); deCli(c.id).filter(x => R.entregada(x) && x.avisos).slice(0, 4).forEach(x => D.historial(x.id, "").then(r => { if (d.contains(p) && !p.textContent) mira(r.hist || []); }).catch(() => {})); }
+  }
+  /** Desde Incentivos: se elige el cliente y se apunta en lo último que se llevó. */
+  const resenaDe = () => eligeCliente("¿A quién se la pides?", id => { if (id) setTimeout(() => pideResena(deCli(id).filter(f => R.entregada(f)).sort((a, b) => b.movido.localeCompare(a.movido))[0] || null, false, cli(id)), 0); });
 
   function avisa(f, cliente, clave) {
     if (!D.whats) return di(SOLO_TERMINAL);
@@ -934,7 +959,7 @@
 
   const ACC = {
     cerrar: () => { location.hash = "#" + S.tab; }, demoTel: () => di("En la demostración no se llama a nadie"),
-    whatsapp: () => avisa(f0()), recepcion: () => avisa(f0(), null, "RECEPCION"), extra: () => algoMas(f0()), extraManda: () => avisa(f0(), null, "EXTRA"), estadoManda: () => avisa(f0(), null, "ESTADO"), extraSi: () => ponExtra(f0(), ksDe(f0()), "S", "P"), extraNo: () => ponExtra(f0(), ksDe(f0()), "N", "P"), extraSin: () => ponExtra(f0(), ksDe(f0()), "V", "P"), extraParte: () => parteExtra(f0()), whatsappCli: () => avisa(null, cli(S.cliente), "LIBRE"), cobrar: () => cobra(f0()), senal: () => cobra(f0(), null, "", true), entregar: () => entregar(f0()), aceptar: () => acepta(f0()), resguardo: () => resguardo(f0()),
+    whatsapp: () => avisa(f0()), resena: () => pideResena(f0()), recepcion: () => avisa(f0(), null, "RECEPCION"), extra: () => algoMas(f0()), extraManda: () => avisa(f0(), null, "EXTRA"), estadoManda: () => avisa(f0(), null, "ESTADO"), extraSi: () => ponExtra(f0(), ksDe(f0()), "S", "P"), extraNo: () => ponExtra(f0(), ksDe(f0()), "N", "P"), extraSin: () => ponExtra(f0(), ksDe(f0()), "V", "P"), extraParte: () => parteExtra(f0()), whatsappCli: () => avisa(null, cli(S.cliente), "LIBRE"), cobrar: () => cobra(f0()), senal: () => cobra(f0(), null, "", true), entregar: () => entregar(f0()), aceptar: () => acepta(f0()), resguardo: () => resguardo(f0()),
     nuevo: () => nuevo(), nuevoDe: () => nuevo(S.cliente), firma: () => firma(f0()), trabajos: () => trabajosDe(f0()), presu: () => manda(f0()), presuNo: () => noQuiere(f0()), siPresu: () => siPresu(f0()), otroDia: () => otroDia(f0()), abrirPresu: () => sigue(f0(), "ABRIR"), mandaFotos: () => mandaFotos(f0()),
     revisado: () => haz({ op: "revisado", ficha: S.ficha }), recuperar: () => haz({ op: "recuperar", ficha: S.ficha }), noPerdido: () => haz({ op: "perdido", ficha: S.ficha, quitar: true }),
     perdido: () => { const f = f0(); dialogo(`<h2>Dar por perdidos ${R.euros(R.debe(f))}</h2><p class="sub">Deja de contar en lo que os deben, pero se queda guardado en Cobros.</p><label>Motivo<input autocomplete="off"></label><div class="pie"><button type="button" class="b t" data-r="no">Cancelar</button><button type="button" class="b" data-r="si">Dar por perdido</button></div>`, (r, d) => { const q = R.debe(f); if (!haz({ op: "perdido", ficha: f.id, motivo: d.querySelector("input").value })) return false; di("Dados por perdidos " + R.euros(q), () => haz({ op: "perdido", ficha: f.id, quitar: true, deshacer: true })); }); },
@@ -983,7 +1008,7 @@
     if (d.guia !== undefined) return guia(+d.guia);
     if (d.dia) { S.dia = d.dia; return pintaAgenda(); } if (d.citar) return formulario("cita", { dia: S.dia, hora: d.citar }); if (d.cierra) return cierra(d.cierra); if (d.abrir) return cierra(d.abrir, true);
     if (d.montaje !== undefined) return montaje(S.dia);
-    if (d.hacer) hacer(d.hacer); else if (d.f) abre(d.f); else if (d.c) location.hash = "#c/" + d.c; else if (d.ir === "resena") { const u = D.st.ajustes.resenas.u, no = () => di("Cópialo de aquí: " + u); try { navigator.clipboard.writeText(u).then(() => di("Enlace copiado. Pégalo en el mensaje al cliente."), no); } catch (e) { no(); } } else if (d.ir) { S.filtro = d.ir; location.hash = "#hoy"; scrollTo(0, 0); } else if (d.fil) { S.filtro = d.fil; pintaLista(); }
+    if (d.hacer) hacer(d.hacer); else if (d.f) abre(d.f); else if (d.c) location.hash = "#c/" + d.c; else if (d.ir === "resena" && D.whats) resenaDe(); else if (d.ir === "resena") { const u = D.st.ajustes.resenas.u, no = () => di("Cópialo de aquí: " + u); try { navigator.clipboard.writeText(u).then(() => di("Enlace copiado. Pégalo en el mensaje al cliente."), no); } catch (e) { no(); } } else if (d.ir) { S.filtro = d.ir; location.hash = "#hoy"; scrollTo(0, 0); } else if (d.fil) { S.filtro = d.fil; pintaLista(); }
     else if (d.paso) { const f = f0(); if (f && f.estado !== d.paso) mover(f, d.paso); }
     else if (d.seguir) sigue(f0(), d.seguir);
     else if (d.foto) verFoto(f0(), d.foto); else if (d.camara) pideFoto(d.camara, true); else if (d.galeria) pideFoto(d.galeria);
