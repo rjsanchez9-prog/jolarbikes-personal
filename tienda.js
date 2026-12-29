@@ -1020,6 +1020,8 @@
   const avisaZumi = () => document.dispatchEvent(new CustomEvent("zuuma:sesion", { detail: { sesion: D.zumi, zumi: !!D.zumi } }));
   function pintaTodo() {
     { const u = !D.DEMO && urlResena(); if (u && u !== P.almacen.get("resenaEnlace", "")) P.almacen.set("resenaEnlace", u); } // lo usa el alquiler en este mismo terminal
+    // Al abrir la página en #notas todavía no se sabe la versión del servidor: se pasa a Notas en cuanto llega.
+    if (location.hash === "#notas" && S.tab !== "notas" && hayNotas()) S.tab = "notas";
     avisaZumi(); if (S.tab === "incentivos" && !hayReto()) S.tab = "hoy"; marco(); pintaLista(); pintaPanel(); $("#tab-inc").hidden = !hayReto();
     document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.tab === S.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("#yo").innerHTML = `<span>${esc(D.yo)}</span>${ico("ajustes")}`; $("#yo").setAttribute("aria-label", "Ajustes de " + D.yo); $("#yo").title = "Ajustes";
