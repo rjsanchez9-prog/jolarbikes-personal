@@ -49,15 +49,19 @@ window.TiendaDemo = function (R) {
     [0, "Andrés", { tipo: "TALLER", cliente: C[9], texto: "Cambiar cámara", importe: 1200 }, [[0, "Pablo", { op: "estado", estado: "ENTREGADA" }], [0, "Pablo", { op: "dinero", cent: 1200, clase: "COBRO", medio: "EFECTIVO" }]]],
     [120, "Pablo", { tipo: "TALLER", cliente: C[1], texto: "Revisión completa", bici: "Scott Aspect 950", importe: 6000 }, [[118, "Pablo", { op: "estado", estado: "ENTREGADA" }], [118, "Andrés", { op: "dinero", cent: 6000, clase: "COBRO", medio: "TARJETA" }]]],
     [210, "Andrés", { tipo: "VENTA", estado: "ENTREGADA", cliente: C[1], texto: "Luces delantera y trasera", importe: 3990 }, [[210, "Andrés", { op: "dinero", cent: 3990, clase: "COBRO", medio: "EFECTIVO" }]]],
-    [0, "Web", { tipo: "ENVIO", cliente: C[2], texto: "Pedido web 7901: Scott Aspect 950 talla M", bici: "Scott Aspect 950 talla M", origen: "web:7901:bici" }],
-    [0, "Web", { tipo: "ENVIO", cliente: C[9], texto: "Pedido web 7902: 2 x Bidón, Casco talla L", origen: "web:7902:resto" }],
+    [0, "Web", { id: "web-p-7901-bici", tipo: "ENVIO", cliente: C[2], texto: "Pedido web 7901: Scott Aspect 950 talla M", bici: "Scott Aspect 950 talla M", origen: "web:7901:bici" }],
+    [0, "Web", { id: "web-p-7901-factura", tipo: "TAREA", cliente: C[2], texto: "Hacer el ticket o la factura del pedido web 7901", origen: "web:7901:factura" }],
+    [0, "Web", { id: "web-p-7902-resto", tipo: "ENVIO", cliente: C[9], texto: "Pedido web 7902: 2 x Bidón, Casco talla L", origen: "web:7902:resto" }],
+    [0, "Web", { id: "web-p-7902-factura", tipo: "TAREA", cliente: C[9], texto: "Hacer el ticket o la factura del pedido web 7902", origen: "web:7902:factura" }],
+    [3, "Web", { id: "web-p-7903-bici", tipo: "ENVIO", cliente: C[12], texto: "Pedido web 7903: Scott Scale 970 talla L", bici: "Scott Scale 970 talla L", origen: "web:7903:bici", espera: { de: "Scott" } }],
+    [3, "Web", { id: "web-p-7903-factura", tipo: "TAREA", cliente: C[12], texto: "Hacer el ticket o la factura del pedido web 7903", origen: "web:7903:factura", espera: { de: "Scott" } }],
     [1, "Carmen", { tipo: "TALLER", estado: "CITA", cliente: C[5], texto: "Cambiar cubiertas", fecha: prox, hora: "10:00" }],
     [1, "Web", { tipo: "TALLER", estado: "CITA", cliente: C[0], texto: "Revisión y puesta a punto", fecha: prox2, hora: "17:00", origen: "web:demo2:cita" }]
   ];
   F.forEach((x, i) => {
     // Bike Philosophy no tiene citas por internet: sus citas las apunta la tienda y los pedidos web no salen.
-    if (BP) { if (x[2].tipo === "ENVIO") return; if (x[2].origen) { x[1] = "Carmen"; delete x[2].origen; } }
-    const id = "ficha-" + (100 + i), ap = o => { const r = R.aplicar(st, Object.assign({ opId: "d" + n++ }, o)); if (r.error) throw new Error("Demo: " + r.error + " " + x[2].texto); };
+    if (BP) { if (x[2].tipo === "ENVIO" || /^web-p-/.test(x[2].id || "")) return; if (x[2].origen) { x[1] = "Carmen"; delete x[2].origen; } }
+    const id = x[2].id || "ficha-" + (100 + i), ap = o => { const r = R.aplicar(st, Object.assign({ opId: "d" + n++ }, o)); if (r.error) throw new Error("Demo: " + r.error + " " + x[2].texto); };
     ap({ op: "crear", id, por: x[1], hecho: hace(x[0], 10), datos: x[2], forzar: true }); // forzar: la cita de ejemplo no debe tumbar la demo si ese día la agenda está llena o cerrada
     (x[3] || []).forEach((h, j) => ap(Object.assign({ ficha: id, por: h[1], hecho: hace(h[0], 11 + j), id: "mov-" + i + "-" + j }, h[2])));
   });
@@ -71,6 +75,20 @@ window.TiendaDemo = function (R) {
   ap2({ op: "crear", id: "ficha-190", por: "Carmen", hecho: hace(1, 10), datos: { tipo: "TALLER", cliente: C[14], texto: "Cambiar la cadena", bici: "Cube Nuroad", tbici: "gravel", entrega: prox2, trabajos: [{ k: "e1", id: "", n: "Cambiar la cadena", p: 1200, m: 30, c: 1 }, { k: "e2", id: "", n: "Cadena de 12 velocidades", p: 3800, m: 0, c: 1, z: 1 }] } });
   ap2({ op: "estado", ficha: "ficha-190", por: "Pablo", hecho: hace(0, 9), estado: "EN_MARCHA" });
   ap2({ op: "extra", ficha: "ficha-190", por: "Pablo", hecho: hace(0, 10), nota: "El cassette está muy gastado y con la cadena nueva saltaría.", lista: [{ k: "e3", id: "", n: "Cambiar el cassette", p: 1500, m: 30, c: 1 }, { k: "e4", id: "", n: "Cassette de 12 velocidades", p: 6200, m: 0, c: 1, z: 1 }] });
+  // El reto del mes: reparaciones ya cobradas de este mes y de los dos anteriores, repartidas por días. En la de Bike Philosophy no sale.
+  if (!BP) {
+    const T = [["Puesta a punto", 4500, 1, 1890], ["Purgar los frenos", 3600, 1, 0], ["Cambiar cadena y cassette", 2200, 1, 6400], ["Mantenimiento de horquilla", 6500, 1, 2100], ["Centrar las dos ruedas", 3000, 1, 0], ["Cambiar los rodamientos del basculante", 7500, 1, 3800], ["Montar líquido tubeless", 2400, 1, 1200]];
+    for (let d = 1; d <= 92; d++) {
+      const k = R.sumar(hoy, -d); if (k.slice(0, 7) < R.sumar(hoy.slice(0, 8) + "01", -32).slice(0, 7) || !R.horasDia(R.agendaDe(st), k).length) continue;
+      for (let j = 0; j < (d % 3 ? 4 : 3); j++) {
+        const t = T[(d * 3 + j * 2) % T.length], id = "ficha-t" + d + "-" + j, tr = [{ k: "a1", id: "", n: t[0], p: t[1], m: 45, c: 1 }].concat(t[3] ? [{ k: "a2", id: "", n: "Piezas", p: t[3], m: 0, c: 1, z: 1 }] : []);
+        ap2({ op: "crear", id, por: "Pablo", hecho: hace(d + 2, 10), datos: { tipo: "TALLER", cliente: C[(d + j * 5) % C.length], texto: t[0], entrega: R.sumar(k, d % 9 ? 0 : -1), trabajos: tr }, forzar: true });
+        ap2({ op: "estado", ficha: id, por: "Pablo", hecho: hace(d, 12), estado: "ENTREGADA" });
+        ap2({ op: "dinero", id: "mov-t" + d + "-" + j, ficha: id, por: "Carmen", hecho: hace(d, 13), cent: t[1] + t[3], clase: "COBRO", medio: j % 2 ? "TARJETA" : "EFECTIVO" });
+      }
+    }
+    ap2({ op: "ajuste", por: "Andrés", clave: "reto", valor: { ver: true, meta: 500000, premio: 10000, presu: 60 } });
+  }
   // Lo mismo que hace el servidor una vez al día.
   R.porArchivar(st, hoy).forEach(id => R.aplicar(st, { op: "seguir", opId: "d" + n++, por: "Automático", ficha: id, valor: "ARCHIVAR", solo: true }));
   return pon({ estado: st, yo: "Andrés", equipo: ["Andrés", "Carmen", "Pablo", "Luis"], tienda: BP ? "Bike Philosophy Málaga" : "Bicis El Molino", faltas: [["Pablo", abre(1, 3), abre(1, 4)], ["Carmen", abre(1, 1), abre(1, 1)]] });

@@ -251,3 +251,19 @@ button { cursor: pointer; }
 /* Paso entre el taller y el alquiler */
 .otra { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; text-decoration: none; } .otra[hidden] { display: none; } .otra .ico { margin: 0; } .otra[hidden] + .yo { margin-left: auto !important; } .nube:not([hidden]) ~ .otra[hidden] + .yo { margin-left: 0 !important; }
 @media (max-width: 760px) { .otra span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .otra { min-width: 44px; justify-content: center; } }
+
+/* Reto del mes */
+.reto { margin-top: 18px; padding: 18px 20px; border: 1px solid var(--gris-claro); border-radius: 12px; background: #fff; }
+.reto svg { width: 132px; height: 132px; display: block; } .reto circle { fill: none; stroke-width: 11; stroke-linecap: round; } .reto circle.fondo { opacity: .16; }
+.reto .ar0 { stroke: #6A2BFF; } .reto .ar1 { stroke: #0E8A5F; } .reto .ar2 { stroke: #D97400; }
+.reto summary { display: grid; grid-template-columns: 132px minmax(0, 1fr) 20px; gap: 4px 22px; align-items: center; cursor: pointer; list-style: none; } .reto summary::-webkit-details-marker { display: none; }
+.reto summary::after { content: ""; width: 9px; height: 9px; border: solid var(--gris); border-width: 0 2px 2px 0; transform: rotate(45deg); } .reto[open] summary::after { transform: rotate(-135deg); }
+.reto h2 { margin: 2px 0 4px; font-size: 1.32rem; } .reto p { margin: 0; }
+.reto ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.reto li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--gris-claro); }
+.reto li > i { flex: none; width: 11px; height: 11px; border-radius: 50%; margin-top: 6px; } .reto .pt0 { background: #6A2BFF; } .reto .pt1 { background: #0E8A5F; } .reto .pt2 { background: #D97400; }
+.reto li > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; } .reto li small { flex-basis: 100%; color: var(--gris); font-size: .87rem; }
+.reto em { font-style: normal; font-weight: 700; font-size: .8rem; color: #0a6b49; background: #e3f5ed; border-radius: 99px; padding: 3px 10px; white-space: nowrap; }
+.reto .reto-p { border-top: 1px solid var(--gris-claro); padding-top: 10px; }
+#dlg label.reto-ver { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 44px; margin-top: 8px; } #dlg .reto-ver input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; }
+@media (max-width: 560px) { .reto { padding: 14px; } .reto summary { grid-template-columns: 84px minmax(0, 1fr) 12px; gap: 4px 14px; } .reto svg { width: 84px; height: 84px; } .reto h2 { font-size: 1.12rem; } .reto summary p { font-size: .92rem; } }

@@ -11,7 +11,7 @@
   const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
   const mia = f => { const q = R.quienes(f, D.st); return !!q.length && q.includes(D.yo); };
   const EN_TALLER = ["ENTRADA", "EN_MARCHA", "ESPERA_PIEZA"];
-  const FIL = { todo: () => true, mio: f => mia(f), taller: f => f.tipo === "TALLER" || f.tipo === "GARANTIA" || f.tipo === "REVISION", cobros: f => deDinero(f) || R.debe(f) > 0 || R.favor(f) > 0 || f.dudoso || !!f.perdido, pedidos: f => f.tipo === "PEDIDO" || f.tipo === "ENVIO" || (f.tipo === "VENTA" && f.estado !== "ENTREGADA"), presu: f => f.tipo === "PRESUPUESTO" || R.presuVivo(f) };
+  const FIL = { todo: () => true, mio: f => mia(f), taller: f => f.tipo === "TALLER" || f.tipo === "GARANTIA" || f.tipo === "REVISION", cobros: f => deDinero(f) || R.debe(f) > 0 || R.favor(f) > 0 || f.dudoso || !!f.perdido, pedidos: f => f.tipo === "PEDIDO" || f.tipo === "ENVIO" || R.papeles(f) || (f.tipo === "VENTA" && f.estado !== "ENTREGADA"), presu: f => f.tipo === "PRESUPUESTO" || R.presuVivo(f) };
 
   const todas = () => Object.values(D.st.fichas), clientes = () => Object.values(D.st.clientes).filter(c => !c.unido && !c.borrado);
   const cli = id => D.st.clientes[R.destino(D.st, id)] || null, aj = () => R.ajustesDe(D.st), tocaA = f => R.toca(f, hoy(), aj());
@@ -129,7 +129,29 @@
     }
     const cuerpo = bloque("TIENDA", "Por hacer") + bloque("CLIENTE", "Esperando al cliente") + bloque("PROVEEDOR", "Esperando al proveedor") + bloque("LUEGO", "Más adelante", true) + (v.PERDIDO && v.PERDIDO.length ? `<section class="bloque"><h2>Dados por perdidos <span class="num">${v.PERDIDO.length}</span></h2>${lista(v.PERDIDO)}</section>` : "");
     const cerrados = v.PRESUNO && v.PRESUNO.length ? `<details class="bloque"><summary>Archivados o que no <span class="num">${v.PRESUNO.length}</span></summary>${lista(v.PRESUNO, 1)}</details>` : "";
-    $("#resto").innerHTML = `<details class="bloque dia-m" id="diam"${S.diam ? " open" : ""}><summary>Cómo va el día</summary>${resumenHtml()}</details><div class="filtros" role="group" aria-label="Qué se ve">${[["todo", "Todo"], ["mio", "Lo mío"], ["taller", "Taller"], ["cobros", "Cobros"], ["pedidos", "Pedidos y reservas"], ["presu", "Presupuestos"]].map(([k, n]) => `<button type="button" data-fil="${k}" aria-pressed="${k === S.filtro}">${n}<span class="num">${cuenta[k]}</span></button>`).join("")}</div>${cab}${cuerpo || `<p class="nada">No hay nada pendiente aquí.</p>`}${cerrados}`;
+    $("#resto").innerHTML = `${S.filtro === "todo" ? retoHtml() : ""}<details class="bloque dia-m" id="diam"${S.diam ? " open" : ""}><summary>Cómo va el día</summary>${resumenHtml()}</details><div class="filtros" role="group" aria-label="Qué se ve">${[["todo", "Todo"], ["mio", "Lo mío"], ["taller", "Taller"], ["cobros", "Cobros"], ["pedidos", "Pedidos y reservas"], ["presu", "Presupuestos"]].map(([k, n]) => `<button type="button" data-fil="${k}" aria-pressed="${k === S.filtro}">${n}<span class="num">${cuenta[k]}</span></button>`).join("")}</div>${cab}${cuerpo || `<p class="nada">No hay nada pendiente aquí.</p>`}${cerrados}`;
+  }
+
+  // ---------- El reto del mes ----------
+  let retoC = ["", null];
+  /** Se calcula una vez por cambio, no cada vez que se pinta la pantalla. */
+  function retoHoy() { const st = D.st, k = [hoy(), Object.keys(st.fichas).length, Object.keys(st.movs).length, todas().reduce((a, f) => f.movido > a ? f.movido : a, ""), todas().reduce((a, f) => a + (f.cobrado || 0) + (f.importe || 0), 0), JSON.stringify(st.ajustes.reto || 0)].join("|"); if (retoC[0] !== k) retoC = [k, R.reto(st, hoy())]; return retoC[1]; }
+  const redondo = c => R.euros(Math.ceil(c / 100) * 100);
+  function retoHtml() {
+    const aj = R.retoDe(D.st); if (!aj || !D.servidorDesde("2.27.0") || (!aj.ver && !D.admin)) return "";
+    const r = retoHoy(), f = Math.max(0, r.meta - r.mano), sube = r.debe - r.antes, hechos = [r.ok.mano, r.ok.debe, r.ok.presu].filter(Boolean).length;
+    // De fuera adentro: mano de obra, impagados y presupuestos.
+    const v = [Math.min(1, r.mano / r.meta), r.ok.debe ? 1 : Math.max(.04, r.antes / r.debe), r.pct === null ? 0 : Math.min(1, r.pct / r.presu)];
+    const aro = (i, rad) => { const l = 2 * Math.PI * rad; return `<circle class="ar${i} fondo" cx="60" cy="60" r="${rad}"/>${v[i] ? `<circle class="ar${i}" cx="60" cy="60" r="${rad}" stroke-dasharray="${(l * v[i]).toFixed(1)} ${l.toFixed(1)}" transform="rotate(-90 60 60)"/>` : ""}`; };
+    const fila = (i, ok, t, val, sub) => `<li><i class="pt${i}" aria-hidden="true"></i><div><b>${t}</b><span class="num">${val}</span><small>${sub}</small></div>${ok ? `<em>Conseguido</em>` : ""}</li>`;
+    const mes = new Date(hoy() + "T00:00").toLocaleDateString("es-ES", { month: "long" });
+    return `<details class="reto" id="reto"${(S.reto === undefined ? innerWidth > 700 : S.reto) ? " open" : ""}><summary><svg viewBox="0 0 120 120" role="img" aria-label="${hechos} de 3 objetivos cumplidos">${aro(0, 52)}${aro(1, 38)}${aro(2, 24)}</svg>
+      <div class="reto-t"><p class="sub">Reto de ${mes}${aj.ver ? "" : " · solo lo ve administración"}</p><h2>${r.todo ? "Lo tenéis. Aguantad hasta fin de mes" : r.premio ? `${R.euros(r.premio)} para cada uno` : "Objetivo del equipo"}</h2>
+      <p>${r.todo ? (r.premio ? `${R.euros(r.premio)} para cada uno.` : "Los tres objetivos están cumplidos.") : f ? `Faltan <b class="num">${redondo(f)}</b> de mano de obra${r.dias > 1 ? `, unos <b class="num">${redondo(f / r.dias)}</b> por día de taller` : ""}.` : "La mano de obra ya está. Falta lo que no pone «Conseguido»."}</p></div></summary>
+      <ul>${fila(0, r.ok.mano, "Mano de obra cobrada", `${R.euros(r.mano)} de ${R.euros(r.meta)}`, r.sinSaber ? `${plural(r.sinSaber, "reparación no cuenta", "reparaciones no cuentan")} porque solo tiene${r.sinSaber > 1 ? "n" : ""} el total: ${R.euros(r.sinSaberCent)}. Poned los trabajos.` : "Cuenta al entregar la bici y cobrarla entera.")}
+      ${fila(1, r.ok.debe, "Que no crezca lo que os deben", R.euros(r.debe), sube > 0 ? `${R.euros(sube)} más que al acabar el mes pasado.` : `Al acabar el mes pasado eran ${R.euros(r.antes)}.`)}
+      ${fila(2, r.ok.presu, "Presupuestos aceptados", r.pct === null ? `Objetivo: ${r.presu} %` : `${r.pct} % de ${r.presu} %`, `${r.si + r.no ? `${r.si} de ${r.si + r.no} este mes. ` : "Aún no ha contestado nadie este mes. "}${r.tocan ? `<button type="button" class="enl" data-fil="presu">${r.tocan === 1 ? "Toca llamar en 1" : "Toca llamar en " + r.tocan}</button>` : "Seguimiento al día."}`)}</ul>
+      ${r.conFecha ? `<p class="reto-p sub">Entregadas en la fecha prometida: ${r.aTiempo} de ${r.conFecha}.</p>` : ""}</details>`;
   }
 
   // ---------- Apuntar paso a paso ----------
@@ -473,7 +495,7 @@
       <div class="sec"><h2>Próximas citas</h2>${citas.length ? citas.slice(0, 6).map(f => `<div class="din"><button type="button" class="enl" data-f="${esc(f.id)}">${esc(nom(cli(f.cliente)) || f.clienteTexto || f.texto)}</button><span class="num">${esc(fecha(f.fecha, f.hora))}</span></div>`).join("") : `<p class="sub">No hay citas apuntadas.</p>`}</div>`;
   }
   const MEDIO = k => k === "SALDO" ? ["SALDO", "Saldo a favor"] : R.MEDIOS.find(x => x[0] === k);
-  const NH = { CREAR: "Creada", NOVEDAD: "Contado al cliente en su enlace:", NOVEDAD_NO: "Quitado del enlace del cliente:", ESTADO: "", COBRO: "Cobro", DEVOLUCION: "Devolución", ANULACION: "Cobro anulado", AVISO: "Aviso preparado por WhatsApp", AVISO_NO: "Aviso deshecho", PERDIDO: "Dado por perdido", PERDIDO_NO: "Vuelve a estar pendiente", FIRMA: "Firma del cliente", RECEP_OK: "El cliente confirma lo apuntado:", RECEP_NO: "El cliente dice que algo no está bien:", RECEP_VISTO: "Hablado con el cliente", EXTRA: "Añadido durante la reparación:", EXTRA_SI: "Acepta lo añadido:", EXTRA_NO: "No quiere lo añadido:", EXTRA_SIN: "Se hace sin preguntarle:", EXTRA_OTRA: "Vuelve a estar sin contestar:", PRESU_SI: "El cliente acepta el presupuesto desde su enlace:", DUDA: "El cliente ha escrito desde su enlace:", UNIR: "Contacto unido", TIPO: "", REVISADO: "Cobro revisado", HECHO: "Hecho:", HECHO_NO: "Vuelve a estar sin hacer:", FOTO: "Foto añadida", FOTO_NO: "Foto quitada de la ficha", FOTO_SI: "Foto recuperada", TARDE: "Un cambio llegó tarde y no se aplicó", CLIENTE_NUEVO: "Cliente creado", OLVIDAR: "Datos personales borrados" };
+  const NH = { CREAR: "Creada", LLEGADA: "Recibido del proveedor", LLEGADA_NO: "Vuelve a estar pendiente de recibir", PEDIDO_PROV: "Pedido al proveedor a mano", PEDIR_MANO: "La web no ha podido pedirlo: hay que pedirlo a mano", NOVEDAD: "Contado al cliente en su enlace:", NOVEDAD_NO: "Quitado del enlace del cliente:", ESTADO: "", COBRO: "Cobro", DEVOLUCION: "Devolución", ANULACION: "Cobro anulado", AVISO: "Aviso preparado por WhatsApp", AVISO_NO: "Aviso deshecho", PERDIDO: "Dado por perdido", PERDIDO_NO: "Vuelve a estar pendiente", FIRMA: "Firma del cliente", RECEP_OK: "El cliente confirma lo apuntado:", RECEP_NO: "El cliente dice que algo no está bien:", RECEP_VISTO: "Hablado con el cliente", EXTRA: "Añadido durante la reparación:", EXTRA_SI: "Acepta lo añadido:", EXTRA_NO: "No quiere lo añadido:", EXTRA_SIN: "Se hace sin preguntarle:", EXTRA_OTRA: "Vuelve a estar sin contestar:", PRESU_SI: "El cliente acepta el presupuesto desde su enlace:", DUDA: "El cliente ha escrito desde su enlace:", UNIR: "Contacto unido", TIPO: "", REVISADO: "Cobro revisado", HECHO: "Hecho:", HECHO_NO: "Vuelve a estar sin hacer:", FOTO: "Foto añadida", FOTO_NO: "Foto quitada de la ficha", FOTO_SI: "Foto recuperada", TARDE: "Un cambio llegó tarde y no se aplicó", CLIENTE_NUEVO: "Cliente creado", OLVIDAR: "Datos personales borrados" };
   const NC = { TEXTO: "Texto", CLIENTE: "Cliente", CLIENTETEXTO: "Cliente", BICI: "Bici", IMPORTE: "Importe", FECHA: "Fecha", HORA: "Hora", RESP: "Lo lleva", PROVEEDOR: "Proveedor", ENTREGA: "Prometida para el", ENTREGAHORA: "Hora de entrega", MAXIMO: "Llamar si pasa de", DEJA: "Deja con la bici", LLEGA: "Cómo llega", SERIE: "Número de serie", RDIA: "Día de taller", RHORA: "Hora de taller", N: "Nombre", AP: "Apodo", TEL: "Teléfono", TEL2: "Otro teléfono", MAIL: "Correo", NOTAS: "Notas", DNI: "DNI", NAC: "Fecha de nacimiento", DIR: "Dirección", CP: "Código postal", POB: "Población", PROV: "Provincia" };
   function histHtml(h) {
     return h.slice().sort((a, b) => b.fecha.localeCompare(a.fecha)).map(x => {
@@ -504,6 +526,19 @@
   const SOLO_TERMINAL = "Los WhatsApp a clientes se mandan solo desde el terminal de la tienda.";
   const puede = t => D.whats || !["avisar", "recordar", "mandar"].includes(t.accion);
   const contacto = c => { const t = R.telefono(c && c.tel); return c && t ? (D.DEMO ? `<button type="button" class="b s" data-a="demoTel">Llamar</button>` : `<a class="b s" href="tel:${t.length === 9 ? "+34" + t : t}">Llamar</a>`) : ""; };
+  /** Las tareas de un pedido web, juntas: quién lleva cada una y cómo va. */
+  function pedidoHtml(f) {
+    const m = /^web-p-([A-Za-z0-9]+)-/.exec(f.id), l = m ? ["bici", "resto", "factura", "abono"].map(x => D.st.fichas[`web-p-${m[1]}-${x}`]).filter(Boolean) : []; if (!l.length || (l.length < 2 && !/-bici$/.test(l[0].id))) return "";
+    const rep = R.repartoDe(D.st), q = l => esc(l.join(" o ") || "Nadie"), est = x => x.espera ? "Esperando al proveedor" : esc(x.estado === "ANULADA" ? "Anulada" : R.nombrePaso(x.tipo, x.estado));
+    // La bici es una sola ficha con dos tareas seguidas: montarla en el taller y mandar el paquete.
+    const filas = [].concat(...l.map(x => {
+      const de = q(R.quienes(x, D.st)); if (/-abono$/.test(x.id)) return [[x, "Abono", de, est(x)]]; if (/-factura$/.test(x.id)) return [[x, "Ticket o factura", de, est(x)]];
+      if (!/-bici$/.test(x.id)) return [[x, "Preparar el paquete", de, est(x)]]; if (x.estado === "ANULADA") return [[x, "Preparar la bici", de, est(x)]];
+      const i = R.TIPOS[x.tipo].pasos.findIndex(p => p[0] === x.estado), f2 = x.tipo === "VENTA" ? "Entregar la bici" : "Enviar el paquete";
+      return [[x, "Preparar la bici", i ? q(rep.taller) : x.espera ? q(rep.taller) : de, i ? "Hecha" : x.espera ? est(x) : "Pendiente"], [x, f2, i ? de : q(rep.atencion), x.estado === R.TIPOS[x.tipo].fin ? "Hecha" : i ? "Pendiente" : "Cuando esté montada"]];
+    }));
+    return `<div class="sec"><h2>Tareas de este pedido</h2>${filas.map(([x, n, de, e]) => `<div class="din"><span>${x.id === f.id ? `<b>${n}</b>` : `<button type="button" class="enl" data-f="${esc(x.id)}">${n}</button>`}<br><small class="sub">${de}</small></span><span style="text-align:right">${e}</span></div>`).join("")}</div>`;
+  }
   function fichaHtml(f) {
     const c = cli(f.cliente), t = tocaA(f), T = R.TIPOS[f.tipo], d = R.debe(f), i = T.pasos.findIndex(p => p[0] === f.estado), an = f.estado === "ANULADA", mv = Object.values(D.st.movs).filter(m => m.ficha === f.id).sort((a, b) => a.fecha.localeCompare(b.fecha));
     const h = historial(f.id + "|", x => x.ficha === f.id), favor = f.tipo === "A_FAVOR";
@@ -518,7 +553,7 @@
       ${R.deMas(f) && !R.cerrada(f) ? `<p class="motivo n2">El presupuesto que aceptó era de ${R.euros(f.presu.cent)} y ahora suma ${R.euros(R.deMas(f))} más. Avísale antes de seguir.</p>` : ""}
       ${f.duda && !an ? `<div class="sec"><h2>El cliente ha escrito</h2><p class="n2">«${esc(f.duda.texto)}»</p><p class="sub">${fecha(f.duda.fecha, 1)}, desde su enlace.</p></div>` : ""}
       <div class="hacer">${an ? `<button type="button" class="b s" data-a="recuperar">Recuperar</button>` : t.boton && puede(t) ? `<button type="button" class="b" data-hacer="${esc(f.id)}">${t.boton}</button>` : ""}${!an && t.accion !== "avisar" && t.accion !== "recordar" && t.accion !== "mandar" && !R.interno(f) ? (D.whats ? `<button type="button" class="b s" data-a="whatsapp">WhatsApp</button>` : "") : t.accion === "recordar" && d ? `<button type="button" class="b s" data-a="cobrar">Cobrar</button>` : !an && T.fin === "ENTREGADA" && f.estado !== "ENTREGADA" ? `<button type="button" class="b s" data-a="entregar">Entregar</button>` : !an && f.tipo === "PRESUPUESTO" ? `<button type="button" class="b s" data-a="aceptar">Ha dicho que sí</button>` : !an && f.tipo === "REVISION" ? `<button type="button" class="b s" data-paso="HECHA">Hecha</button>` : ""}${contacto(c)}</div>${an || puede(t) ? "" : `<p class="sub">${SOLO_TERMINAL}</p>`}
-      ${extraHtml(f, an)}${recepHtml(f, an)}${seguirHtml(f, an)}${trabajosHtml(f, an)}${cliHtml(f, an)}${fotosHtml(f, an)}
+      ${pedidoHtml(f)}${extraHtml(f, an)}${recepHtml(f, an)}${seguirHtml(f, an)}${trabajosHtml(f, an)}${cliHtml(f, an)}${fotosHtml(f, an)}
       ${f.tipo === "TAREA" ? "" : `<div class="sec"><h2>${favor ? "Saldo a favor" : "Dinero"}</h2><div class="din num" style="align-items:center"><span>${f.tipo === "PRESUPUESTO" ? "Presupuesto" : "Importe"}</span>${(f.trabajos || []).length && (f.tipo === "TALLER" || f.tipo === "PRESUPUESTO") ? `<b>${R.euros(f.importe)}</b>` : `<input data-campo="importe" inputmode="decimal" value="${enCaja(f.importe)}" placeholder="0" aria-label="Importe en euros" style="width:110px;height:40px;text-align:right;border:1px solid #cfcad9;border-radius:8px;padding:0 10px;background:#fff">`}</div>
       ${mv.map(m => { const md = MEDIO(m.medio); return `<div class="din num"${m.anulado || m.anula ? ' style="color:var(--gris);text-decoration:line-through"' : ""}><span>${m.cent < 0 && !m.anula ? "Devuelto" : favor ? "Usado" : "Cobrado"}${md ? " en " + md[1].toLowerCase() : ""}, ${fecha(m.fecha)}${m.anulado || m.anula ? "" : ` <button type="button" class="enl" data-anulamov="${esc(m.id)}">Quitar</button>`}</span><span>${R.euros(m.cent)}</span></div>`; }).join("")}
       ${(f.importe && f.tipo !== "PRESUPUESTO" && !an) || f.cobrado ? `<div class="din total num"><span>${favor ? "Le queda" : R.resto(f) < 0 ? "Ha pagado de más" : d ? "Debe" : "Queda por pagar"}</span><span class="${d ? "debe" : ""}">${R.euros(Math.abs(R.resto(f)))}</span></div>` : ""}
@@ -661,7 +696,10 @@
 
   // ---------- Acciones ----------
   const f0 = () => D.st.fichas[S.ficha];
+  /** Lo que tenía que traer el proveedor ya está en la tienda. */
+  function llega(f) { if (!haz({ op: "llegada", ficha: f.id })) return; const g = D.st.fichas[f.id], q = R.quienes(g, D.st); di("Recibido" + (q.length ? ". Ahora le toca a " + q.join(" o ") : ""), () => haz({ op: "llegada", ficha: f.id, deshacer: true })); }
   function paso(f, estado, motivo) {
+    if (f.espera && !haz({ op: "llegada", ficha: f.id })) return;
     const antes = f.estado, dia0 = f.fecha, r = haz({ op: "estado", ficha: f.id, estado, motivo }); if (!r) return;
     const n = R.nombrePaso(f.tipo, estado);
     di(`${nom(cli(f.cliente)) || f.texto}: ${n.toLowerCase()}`, () => haz({ op: "estado", ficha: f.id, estado: antes, fecha: dia0, sigue: true, deshacer: true, motivo: "Deshecho" }));
@@ -677,6 +715,8 @@
   }
   function hacer(id) {
     const f = D.st.fichas[id], t = f && tocaA(f); if (!t) return;
+    if (t.accion === "llegada") return llega(f);
+    if (t.accion === "pedidoMano") { if (haz({ op: "llegada", ficha: f.id, pedido: true })) di("Apuntado. Queda pendiente de recibir"); return; }
     if (t.accion === "avisar" || t.accion === "recordar") avisa(f); else if (t.accion === "mandar") manda(f);
     else if (t.accion === "cobrar") cobra(f); else if (t.accion === "entregar") entregar(f); else if (t.accion === "aceptar") acepta(f); else if (t.accion === "presuOk") contesta(f, "ACEPTADO"); else if (t.accion === "usar") cobra(f); else if (t.accion === "devolver") devuelve(f);
     else if (t.accion === "duda") { if (haz({ op: "dudaHablada", ficha: f.id, vista: f.duda.fecha })) { abre(f.id); di("Apuntado. Si cambias algo, mándaselo otra vez"); } } else if (t.accion === "extraVisto") { if (haz({ op: "extraVisto", ficha: f.id })) abre(f.id); }
@@ -781,7 +821,7 @@
   /** Un cambio contado con palabras, para poder repetirlo si no se guardó. */
   function cuenta(o) {
     const m = D.st.movs[o.mov], f = D.st.fichas[o.ficha || (m && m.ficha)], d = o.datos || {}, c = cli((f && f.cliente) || d.cliente || o.cliente || (o.op === "cliente" ? o.id : "")), md = R.MEDIOS.find(x => x[0] === o.medio);
-    const q = { crear: "Ficha nueva", campos: "Cambio de datos", estado: "Pasar a " + (f && o.estado ? R.nombrePaso(f.tipo, o.estado).toLowerCase() : ""), convertir: "Cambio de tipo", dinero: o.clase === "COBRO" ? "Cobro" : "Devolución", anularMov: "Quitar un cobro", saldo: "Pago con su saldo", nota: "Nota: " + (o.texto || ""), aviso: "Aviso por WhatsApp", perdido: "Dar por perdido", anular: "Anular", cliente: "Datos del cliente", unir: "Unir contactos", olvidar: "Borrar los datos de un cliente", ajuste: "Ajustes", firma: "Firma del cliente", recepHablado: "Hablado con el cliente", dudaHablada: "Hablado con el cliente", extra: "Añadido a la reparación", extraPon: "Respuesta a lo añadido", extraVisto: "Visto", trabajos: "Trabajos y piezas de la ficha", hecho: "Trabajo hecho", presu: "Presupuesto", seguir: "Seguimiento del presupuesto", foto: "Foto", fotoOculta: "Quitar una foto", bloqueo: o.quitar ? "Abrir horas del taller" : "Cerrar horas del taller" }[o.op] || "Cambio";
+    const q = { crear: "Ficha nueva", campos: "Cambio de datos", estado: "Pasar a " + (f && o.estado ? R.nombrePaso(f.tipo, o.estado).toLowerCase() : ""), convertir: "Cambio de tipo", dinero: o.clase === "COBRO" ? "Cobro" : "Devolución", anularMov: "Quitar un cobro", saldo: "Pago con su saldo", nota: "Nota: " + (o.texto || ""), aviso: "Aviso por WhatsApp", perdido: "Dar por perdido", anular: "Anular", cliente: "Datos del cliente", unir: "Unir contactos", olvidar: "Borrar los datos de un cliente", ajuste: "Ajustes", llegada: "Recibido del proveedor", firma: "Firma del cliente", recepHablado: "Hablado con el cliente", dudaHablada: "Hablado con el cliente", extra: "Añadido a la reparación", extraPon: "Respuesta a lo añadido", extraVisto: "Visto", trabajos: "Trabajos y piezas de la ficha", hecho: "Trabajo hecho", presu: "Presupuesto", seguir: "Seguimiento del presupuesto", foto: "Foto", fotoOculta: "Quitar una foto", bloqueo: o.quitar ? "Abrir horas del taller" : "Cerrar horas del taller" }[o.op] || "Cambio";
     return [q + (o.cent ? " de " + R.euros(o.cent) + (md ? " en " + md[1].toLowerCase() : "") : ""), nomT(c) || (o.campos && (o.campos.n || o.campos.ap)), (f && f.texto) || d.texto, d.importe ? R.euros(d.importe) : "", fecha(o.hecho, 1)].filter(Boolean).join(" · ");
   }
   function ajustes() {
@@ -792,6 +832,10 @@
       if (JSON.stringify(sg) !== JSON.stringify(A.seguimiento) && !haz({ op: "ajuste", clave: "seguimiento", valor: sg })) return false;
       d.querySelectorAll("[data-dias]").forEach(i => { const k = i.dataset.dias, v = +i.value; if (v && v !== A[k][0]) haz({ op: "ajuste", clave: k, valor: [v, Math.max(v, A[k][1])] }); });
       d.querySelectorAll("[data-plantilla]").forEach(i => { const k = i.dataset.plantilla, v = i.value.trim(); if (v && v !== (D.st.plantillas[k] || R.PLANTILLAS[k])) haz({ op: "ajuste", clave: k, valor: v }); });
+      if (d.querySelector("[data-reto]")) {
+        const x = k => d.querySelector(`[data-reto=${k}]`), nr = { ver: x("ver").checked, meta: cent(x("meta").value), premio: cent(x("premio").value), presu: Math.round(+x("presu").value) };
+        if (JSON.stringify(nr) !== JSON.stringify(R.retoDe(D.st)) && (nr.meta || R.retoDe(D.st)) && !haz({ op: "ajuste", clave: "reto", valor: nr })) return false;
+      }
       const rep = R.repartoDe(D.st), nue = {}; Object.keys(R.AREAS).forEach(k => { nue[k] = [...d.querySelectorAll(`[data-area=${k}]:checked`)].map(i => i.value).concat(rep[k].filter(n => !D.equipo.includes(n))); });
       if (JSON.stringify(nue) !== JSON.stringify(rep)) haz({ op: "ajuste", clave: "reparto", valor: nue });
       return true;
@@ -802,6 +846,7 @@
       <h2 style="font-size:1rem;margin-top:14px">A los cuántos días os avisa</h2>${Object.keys(z).map(k => `<div class="din" style="align-items:center"><span>${z[k]}</span><input class="num" type="number" min="1" max="365" data-dias="${k}" value="${A[k][0]}" aria-label="${z[k]}, días" style="width:76px;height:40px;border:1px solid #cfcad9;border-radius:8px;padding:0 8px"></div>`).join("")}
       <h2 style="font-size:1rem;margin-top:18px">Presupuestos</h2><p class="sub">Días desde que se manda. Por ejemplo, 1, 3, 7 son tres contactos.</p><div class="dl">${[["taller", "Preguntar en reparaciones"], ["venta", "Preguntar en ventas"], ["archivo", "Archivar si no contesta"], ["valeTaller", "Mantener precio, reparaciones"], ["valeVenta", "Mantener precio, ventas"]].map(x => `<label>${x[1]}<input class="num" inputmode="numeric" data-seg="${x[0]}" value="${[].concat(A.seguimiento[x[0]]).join(", ")}"></label>`).join("")}</div>
       <h2 style="font-size:1rem;margin-top:18px">Mensajes de WhatsApp</h2><p class="sub">Entre llaves va lo que se rellena solo: {nombre}, {texto}, {importe}, {pendiente}, {fecha}, {tienda}. En los presupuestos, {lineas}, {total} y {validez}; en «Contarle cómo va», {avance}. En lo que ha salido después, {nuevas} y {suma}. {enlace} es la página donde contesta el cliente.</p>${Object.keys(n).map(k => `<label style="margin-top:10px">${n[k]}<textarea rows="3" data-plantilla="${k}">${esc(D.st.plantillas[k] || R.PLANTILLAS[k])}</textarea></label>`).join("")}
+      ${D.admin && D.servidorDesde("2.27.0") ? (z => `<h2 style="font-size:1rem;margin-top:18px">Reto del mes</h2><p class="sub">Mano de obra con IVA, de reparaciones entregadas y cobradas enteras. Además, que no crezca lo que os deben. Solo lo cambia administración.</p><div class="dl"><label>Mano de obra al mes, en euros<input class="num" inputmode="decimal" data-reto="meta" value="${enCaja(z.meta)}" placeholder="Sin poner"></label><label>Para cada persona, en euros<input class="num" inputmode="decimal" data-reto="premio" value="${enCaja(z.premio)}"></label><label>Presupuestos aceptados, en %<input class="num" type="number" min="1" max="100" data-reto="presu" value="${z.presu}"></label></div><label class="reto-ver"><input type="checkbox" data-reto="ver"${z.ver ? " checked" : ""}> Que lo vea todo el equipo</label>`)(R.retoDe(D.st) || { meta: 0, premio: 0, presu: 60, ver: false }) : ""}
       ${D.admin ? `<p style="margin-top:16px"><button type="button" class="b s" data-r="equipo">Personas y dispositivos</button>${WEB ? ' <button type="button" class="b s" data-r="web">Conectar la web</button>' : ""}</p>` : ""}
       <p class="sub" style="margin-top:16px">Tu jornada: <a class="enl" href="jornada.html${consulta()}">fichar, vacaciones y documentos</a>${D.admin ? ` · <a class="enl" href="panel.html${consulta()}#tienda">Panel de administración</a>` : ""}</p>
       <div class="pie"><button type="button" class="b t" data-r="salir">Salir de este dispositivo</button><button type="button" class="b" data-r="ok">Guardar</button></div>`, (r, d) => {
@@ -935,7 +980,7 @@
     if (t.name === "x" && S.ficha && t.closest("[data-nota]")) { S.nota[S.ficha] = t.value; return; }
     if (t.id === "frase") { S.q = t.value; if (!S.q.trim()) S.cambios = {}; pintaEntendido(); } else if (t.id === "cq") { S.cq = t.value; pintaClientes(); } else if (t.id === "fq") { S.fq = t.value; pintaFotos(); }
   });
-  document.addEventListener("toggle", e => { if (e.target.dataset && e.target.dataset.pasos) S.pasos[e.target.dataset.pasos] = e.target.open; else if (e.target.id === "luego") S.luego = e.target.open; else if (e.target.id === "diam") S.diam = e.target.open; }, true);
+  document.addEventListener("toggle", e => { if (e.target.dataset && e.target.dataset.pasos) S.pasos[e.target.dataset.pasos] = e.target.open; else if (e.target.id === "luego") S.luego = e.target.open; else if (e.target.id === "diam") S.diam = e.target.open; else if (e.target.id === "reto") S.reto = e.target.open; }, true);
   document.addEventListener("change", e => {
     const t = e.target, d = t.dataset;
     if ($("#dlg").contains(t)) return;

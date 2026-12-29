@@ -61,6 +61,14 @@
       kpi(String(r.urgentes.n), "Asuntos atrasados", r.urgentes.n ? "Lista más abajo" : "Todo al día", r.urgentes.n ? "var(--error)" : "var(--gris)"),
       kpi(String(r.taller.bicis), "Bicis en el taller", plural(r.taller.listas, "lista para recoger", "listas para recoger"), "var(--gris)")]));
     if (window.PanelNuevo) window.PanelNuevo.graficas(c, r);
+    // Lo que se mide para el reto del mes. Lo calcula el servidor (desde la 2.27.0).
+    if ((r.retos || []).length) {
+      const R0 = r.retos.filter(x => x.mes === r.retos.reduce((a, y) => y.mes > a ? y.mes : a, "") || x.n || x.sinSaber || x.debe || x.si || x.no).sort((a, b) => b.mes.localeCompare(a.mes)), u = R0[0], sin = R0.reduce((a, x) => a + x.sinSaber, 0), num = t => ({ text: t, class: "num" });
+      c.appendChild(tarjeta("Cómo va el taller, mes a mes", [
+        tablaDe(["Mes", num("Mano de obra"), num("Reparaciones"), num("Os debían"), num("Presupuestos aceptados"), num("En fecha")], R0.map(x => [F.mesTexto(x.mes) + (x === u ? ", hasta hoy" : ""), num(eur(x.mano)), num(String(x.n + x.sinSaber)), num(eur(x.debe)), num(x.pct === null ? "Sin datos" : x.pct + " % (" + x.si + " de " + (x.si + x.no) + ")"), num(x.puntual === null ? "Sin datos" : x.puntual + " %")]), ""),
+        el("p", { class: "peq", text: "Mano de obra con IVA, sin piezas, de reparaciones entregadas y cobradas enteras ese mes. «Os debían» es a fin de mes e incluye lo dado por perdido." + (sin ? " Hay " + plural(sin, "reparación que solo tiene", "reparaciones que solo tienen") + " el total, sin los trabajos: no " + (sin === 1 ? "suma" : "suman") + " en mano de obra." : "") }),
+        el("p", { class: "peq", text: !u.meta ? "El reto del equipo está sin poner. Se pone en el gestor de tareas, en Ajustes." : "Reto: " + eur(u.meta) + " al mes" + (u.premio ? ", " + eur(u.premio) + " para cada persona" : "") + ". " + (u.ver ? "Lo ve todo el equipo." : "De momento solo lo ve administración.") })], enlace("Abrir el gestor", "hoy")));
+    }
     if ((r.sinTaller || []).length) c.appendChild(el("div", { class: "nota-cajon error" }, ["Sin nadie en el taller y con la agenda abierta: " + lista(r.sinTaller.map(F.diaLargo)) + ". ", enlace("Abrir la agenda", "agenda")]));
 
     c.appendChild(tarjeta("Atrasado", [tablaDe(["De quién", "Qué", "Por qué", "Quién lo lleva", ""], r.urgentes.lista.map(x => [x.quien || "Sin cliente", x.que, x.motivo, x.lleva || "Nadie", el("td", {}, [enlace("Abrir", "f/" + x.ficha)])]), "Nada atrasado.")]));
