@@ -1171,7 +1171,8 @@ html.a-luz body:not(.panel)::before { content: ""; position: fixed; inset: 0; z-
   radial-gradient(38% 34% at 100% 22%, color-mix(in srgb, var(--amarillo) 16%, transparent) 0, transparent 70%),
   radial-gradient(50% 40% at 70% 100%, color-mix(in srgb, var(--rojo) 16%, transparent) 0, transparent 72%); }
 html.a-luz body.tienda { background: transparent; }
-html.a-luz body.tienda #panel { background: color-mix(in srgb, var(--fondo) 70%, transparent); }
+/* Solo cuando la ficha va al lado. En pantallas estrechas tapa la lista y tiene que ser opaca. */
+@media (min-width: 1081px) { html.a-luz body.tienda #panel { background: color-mix(in srgb, var(--fondo) 70%, transparent); } }
 html.a-luz .tarjeta, html.a-luz .kpi { box-shadow: 0 1px 2px rgba(27, 21, 48, .05), 0 12px 32px color-mix(in srgb, var(--rojo) 10%, transparent); }
 html.a-luz .btn:not(.secundario):not(.fantasma), html.a-luz .b:not(.s):not(.t) { background-image: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0)); }
 html.a-luz #mostrador, html.a-luz #mostrador::backdrop { background:
