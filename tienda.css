@@ -327,3 +327,7 @@ button { cursor: pointer; }
   body.tienda .barra .nube.mal:not([hidden]) { background: #8a1720; }
   .barra:has(.nube:not([hidden])) { margin-bottom: 46px; } .barra:has(.nube:not([hidden])) .logo { margin-right: auto; }
 }
+
+/* Fotos que ve el cliente y aviso de la próxima revisión */
+.fc-z { margin-bottom: 14px; } .fc-z .fotos { margin: 10px 0; } .fc-z .fotos select { width: 100%; min-height: 40px; margin-top: 4px; font-size: .85rem; }
+#panel .fotos + .sub, .fc-z .linea, #panel .linea:has([data-a=fotosCli]) { margin-top: 10px; } #panel .linea:has([data-a=fotosCli]) { margin-bottom: 12px; }

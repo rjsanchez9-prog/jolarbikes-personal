@@ -17,11 +17,13 @@
   const ejemplo = () => {
     const e = new Date(Date.now() + 2 * 864e5), z = n => String(n).padStart(2, "0"), k = x => x.getFullYear() + "-" + z(x.getMonth() + 1) + "-" + z(x.getDate()); while (e.getDay() % 6 === 0) e.setDate(e.getDate() + 1);
     return { tienda: CASA, telefono: "600 000 000", responsable: CASA, emailDatos: "", huella: "demo", confirmado: "", avisado: "", pide: caso === "extra" ? "EXTRA" : caso === "presu" ? "PRESU" : "RECEP", estado: comoVa(caso), taller: true, dentro: true, aceptado: caso === "estado" || caso === "lista" ? hace(50) : "", aceptadoCent: 9700, duda: "", caducado: false, vale: k(new Date(Date.now() + 30 * 864e5)),
-      nota: caso === "extra" ? "Al desmontar la rueda hemos visto el cassette muy gastado. Con la cadena nueva saltaría." : "", extras: caso === "extra" ? [{ k: "a", n: "Cambiar el cassette", p: 1500, c: 1, falta: 1 }, { k: "b", n: "Cassette Shimano 11-34", p: 4200, c: 1, z: 1, falta: 1 }, { k: "c", n: "Cubierta trasera", p: 3200, c: 1, z: 1, falta: 1 }] : [],
+      nota: caso === "extra" ? "Al desmontar la rueda hemos visto el cassette muy gastado. Con la cadena nueva saltaría." : "", fotos: caso === "extra" ? [{ id: "foto-demo1", ks: ["b"] }, { id: "foto-demo2", ks: ["a", "b", "c"] }] : [], extras: caso === "extra" ? [{ k: "a", n: "Cambiar el cassette", p: 1500, c: 1, falta: 1 }, { k: "b", n: "Cassette Shimano 11-34", p: 4200, c: 1, z: 1, falta: 1 }, { k: "c", n: "Cubierta trasera", p: 3200, c: 1, z: 1, falta: 1 }] : [],
       datos: { texto: "Revisión general y cambio de cadena", bici: "Scott Aspect 950 negra", serie: "", trabajos: [{ n: "Revisión general", p: 6000, c: 1 }, { n: "Cambiar la cadena", p: 1200, c: 1 }, { n: "Cadena KMC 10 velocidades", p: 2500, c: 1, z: 1 }], importe: 9700, maximo: 12000, entrega: k(e), entregaHora: "18:00", deja: "Luces, Candado", llega: "Arañazo en la vaina derecha" } };
   };
   async function pide(accion, mas) {
     if (!DEMO) return P.api(accion, Object.assign({ r }, mas));
+    if (accion === "recepcionFotos") return { minis: Object.fromEntries(window.DemoFotos().map(x => [x.id, x.mini])) };
+    if (accion === "recepcionFoto") return { base64: window.DemoFotos().find(x => x.id === mas.id).grande.split(",")[1] };
     v = v || ejemplo(); if (!mas) return v; const ya = new Date().toISOString();
     if (!mas.pide) { v.contesto = ""; v.confirmado = mas.valor === "OK" ? ya : ""; v.avisado = mas.valor === "OK" ? "" : ya; return v; }
     v.contesto = mas.pide; v.valor = mas.valor; v.duda = mas.valor === "CAMBIO" ? ya : ""; if (mas.valor === "CAMBIO") return v;
@@ -95,14 +97,32 @@
     n.onclick = () => { A.hidden = true; $("#f-no").hidden = true; fn.hidden = false; fn.querySelector("input").focus(); }; $("#vuelve").onclick = () => { fn.hidden = true; A.hidden = false; $("#no").hidden = false; n.focus(); };
     fn.onsubmit = e => { e.preventDefault(); const x = fn.querySelector("input:checked"); responde(Object.assign({ valor: "NO", no: x ? x.value : "" }, m), fn.querySelector("button")); };
   }
+  // ---------- Las fotos que la tienda le enseña ----------
+  // La página sale primero y las fotos llegan después: en pequeño, y enteras solo si las toca.
+  const minis = {}, grandes = {}; let vez = 0;
+  const foto = (id, de) => `<button type="button" class="foto" data-foto="${esc(id)}" aria-label="Ver en grande la foto${de ? " de " + esc(de) : ""}">${minis[id] ? `<img src="${esc(minis[id])}" alt="">` : `<span>Cargando la foto</span>`}</button>`;
+  const fotosDe = (l, de) => l.length ? `<div class="fotos-c">${l.map(x => foto(x.id, de)).join("")}</div>` : "";
+  async function cargaFotos() {
+    const l = v.fotos || [], yo = ++vez, sin = t => document.querySelectorAll(".foto").forEach(b => { if (!minis[b.dataset.foto]) { b.disabled = true; b.innerHTML = `<span>${t}</span>`; } });
+    document.querySelectorAll(".foto").forEach(b => { b.onclick = () => abreFoto(b); }); if (l.every(x => minis[x.id])) return;
+    try { const m = (await pide("recepcionFotos", {})).minis; if (yo !== vez) return; Object.keys(m).forEach(k => { if (/^data:image\/(jpeg|png|webp);base64,/.test(m[k])) minis[k] = m[k]; }); document.querySelectorAll(".foto").forEach(b => { if (minis[b.dataset.foto]) b.innerHTML = `<img src="${esc(minis[b.dataset.foto])}" alt="">`; }); sin("La foto aún se está subiendo. Vuelve a abrir el enlace en un rato."); }
+    catch (e) { if (yo === vez) sin("No se ha podido cargar la foto."); }
+  }
+  async function abreFoto(b) {
+    const id = b.dataset.foto; if (!minis[id]) return; let d = $("#ver-foto"); if (!d) { d = document.createElement("dialog"); d.id = "ver-foto"; document.body.append(d); d.onclick = e => { if (e.target === d || e.target.closest("button")) d.close(); }; }
+    d.setAttribute("aria-label", "Foto en grande"); d.innerHTML = `<img src="${esc(grandes[id] || minis[id])}" alt=""><p role="status">${grandes[id] ? "" : "Cargando en grande…"}</p><button type="button" class="btn secundario grande">Cerrar</button>`; d.showModal();
+    if (grandes[id]) return; const i = d.querySelector("img");
+    try { grandes[id] = "data:image/jpeg;base64," + (await pide("recepcionFoto", { id })).base64; if (i.isConnected) { i.src = grandes[id]; d.querySelector("p").textContent = ""; } } catch (e) { if (i.isConnected) d.querySelector("p").textContent = e.message; }
+  }
   function pintaExtra(al) {
-    const m = { pide: "EXTRA" }, l = v.extras.filter(x => x.falta), antes = v.datos.importe + suma(v.extras.filter(x => !x.falta)), uno = l.length === 1, todo = l.map(x => x.k);
+    const m = { pide: "EXTRA" }, l = v.extras.filter(x => x.falta), antes = v.datos.importe + suma(v.extras.filter(x => !x.falta)), uno = l.length === 1, todo = l.map(x => x.k), F = v.fotos || [], deUna = k => uno ? [] : F.filter(x => x.ks.length === 1 && x.ks[0] === k), deTodo = uno ? F : F.filter(x => x.ks.length > 1);
     pon("Hemos visto algo más en tu bici", al + avisoDuda() + (v.nota ? `<p>${esc(v.nota)}</p>` : `<p>Al ponernos con ella ha salido esto. No lo hacemos hasta saber qué quieres.</p>`)
-      + `<ul class="nuevas">${l.map(x => `<li>${uno ? "" : `<input type="checkbox" value="${esc(x.k)}" id="x-${esc(x.k)}" hidden>`}<label for="x-${esc(x.k)}"><span>${esc(x.n)}${x.c > 1 ? ` (${x.c})` : ""}${x.z ? `<small>Pieza</small>` : ""}</span><span>${eur(x.p * x.c)}</span></label></li>`).join("")}</ul>
+      + fotosDe(deTodo) + `<ul class="nuevas">${l.map(x => `<li>${uno ? "" : `<input type="checkbox" value="${esc(x.k)}" id="x-${esc(x.k)}" hidden>`}<label for="x-${esc(x.k)}"><span>${esc(x.n)}${x.c > 1 ? ` (${x.c})` : ""}${x.z ? `<small>Pieza</small>` : ""}</span><span>${eur(x.p * x.c)}</span></label>${fotosDe(deUna(x.k), x.n)}</li>`).join("")}</ul>
       <dl class="cuenta"><div><dt>Lo que ya estaba previsto</dt><dd>${eur(antes)}</dd></div><div><dt>Lo nuevo</dt><dd id="mas">${eur(suma(l))}</dd></div><div class="total"><dt>Total, IVA incluido</dt><dd id="tot">${eur(antes + suma(l))}</dd></div></dl>${v.datos.entrega ? `<p>Entrega prevista: ${esc(dia(v.datos.entrega))}.</p>` : ""}
       <div class="acciones" id="b1"><button class="btn grande" id="si">${uno ? "Sí, hacedlo" : "Sí, hacedlo todo"}</button>${uno ? "" : `<button class="btn secundario grande" id="parte">Elegir solo una parte</button>`}<button class="btn secundario grande" id="nada">No, solo lo que ya estaba</button><button class="btn secundario grande" id="no">Tengo una duda</button></div>
       <div class="acciones" id="b2" hidden><button class="btn grande" id="esto">Hacer solo lo marcado</button><button class="btn secundario grande" id="vuelve">Volver</button></div>${escribe("¿Qué quieres preguntar?", "Enviar a la tienda")}
       <details><summary>Ver lo que ya estaba previsto</summary>${tabla()}</details>`);
+    if (F.length) cargaFotos();
     const manda = (si, b) => responde(Object.assign({ valor: "OK", si }, m), b), cs = [...document.querySelectorAll(".nuevas input")], cuenta = x => { $("#mas").textContent = eur(x); $("#tot").textContent = eur(antes + x); };
     const marca = () => cuenta(suma(l.filter(x => cs.some(i => i.checked && i.value === x.k)))), modo = p => { $("#b1").hidden = p; $("#b2").hidden = !p; $("#f-no").hidden = true; $("#no").hidden = false; cs.forEach(i => { i.hidden = !p; i.checked = false; }); if (p) { marca(); cs[0].focus(); } else cuenta(suma(l)); };
     $("#si").onclick = () => manda(todo, $("#si")); $("#nada").onclick = () => manda([], $("#nada")); conCaja(m); cs.forEach(i => { i.onchange = marca; });

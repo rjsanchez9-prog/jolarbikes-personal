@@ -76,6 +76,16 @@ window.TiendaDemo = function (R) {
   ap2({ op: "estado", ficha: "ficha-190", por: "Pablo", hecho: hace(0, 9), estado: "EN_MARCHA" });
   ap2({ op: "reloj", ficha: "ficha-102", por: "Pablo", min: 25 }); ap2({ op: "reloj", ficha: "ficha-102", por: "Pablo", hecho: new Date(Date.now() - 12 * 60000).toISOString(), poner: true });
   ap2({ op: "extra", ficha: "ficha-190", por: "Pablo", hecho: hace(0, 10), nota: "El cassette está muy gastado y con la cadena nueva saltaría.", lista: [{ k: "e3", id: "", n: "Cambiar el cassette", p: 1500, m: 30, c: 1 }, { k: "e4", id: "", n: "Cassette de 12 velocidades", p: 6200, m: 0, c: 1, z: 1 }] });
+  // Lo que se ve en las fotos de la avería, una ya elegida para el cliente.
+  const fotos = window.DemoFotos ? window.DemoFotos() : [];
+  if (fotos.length) { ap2({ op: "foto", ficha: "ficha-190", por: "Pablo", hecho: hace(0, 10), id: "foto-demo1", nota: "Cassette gastado" }); ap2({ op: "foto", ficha: "ficha-190", por: "Pablo", hecho: hace(0, 10), id: "foto-demo2", nota: "Cadena" }); ap2({ op: "fotoCliente", ficha: "ficha-190", por: "Pablo", hecho: hace(0, 10), id: "foto-demo1", ks: ["e4"] }); }
+  // Bicis a las que les toca revisión. Clientes aparte, sin nada más abierto. La última no quiere avisos.
+  [["Nuria Gallardo Pons", "Scott Contessa 20", "rev-basica", "Revisión básica", 190], ["Ramón Tejada Luque", "Cube Attain", "rev-completa", "Revisión completa", 371], ["Inés Cordero Vidal", "Scott Scale 970", "horquilla-retenes", "Horquilla: retenes y aceite", 380], ["Daniel Aranda Cobos", "Cube Aim", "rev-basica", "Revisión básica", 200]].forEach((x, i) => {
+    const c = "cli-r" + i, id = "ficha-r" + i; ap2({ op: "cliente", id: c, por: "Andrés", hecho: hace(x[4] + 2), campos: { n: x[0], tel: "600 000 " + (310 + i * 7) } });
+    ap2({ op: "crear", id, por: "Pablo", hecho: hace(x[4] + 1, 10), forzar: true, datos: { tipo: "TALLER", cliente: c, texto: x[3], bici: x[1], trabajos: [{ k: "r1", id: x[2], n: x[3], p: 0, m: 60, c: 1 }] } }); ap2({ op: "estado", ficha: id, por: "Pablo", hecho: hace(x[4], 12), estado: "ENTREGADA" });
+    if (i === 3) ap2({ op: "clienteAvisos", id: c, por: "Carmen", hecho: hace(30), no: true });
+  });
+  ap2({ op: "ajuste", por: "Andrés", clave: "revisiones", hecho: hace(0, 8), valor: Object.assign({}, R.ajustesDe(st).revisiones, { ver: true, cita: "https://ejemplo.es/cita" }) });
   // El reto del mes: reparaciones ya cobradas de este mes y de los dos anteriores, repartidas por días. En la de Bike Philosophy no sale.
   if (!BP) {
     const T = [["Puesta a punto", 4500, 1, 1890], ["Purgar los frenos", 3600, 1, 0], ["Cambiar cadena y cassette", 2200, 1, 6400], ["Mantenimiento de horquilla", 6500, 1, 2100], ["Centrar las dos ruedas", 3000, 1, 0], ["Cambiar los rodamientos del basculante", 7500, 1, 3800], ["Montar líquido tubeless", 2400, 1, 1200]];
@@ -102,5 +112,5 @@ window.TiendaDemo = function (R) {
   }
   // Lo mismo que hace el servidor una vez al día.
   R.porArchivar(st, hoy).forEach(id => R.aplicar(st, { op: "seguir", opId: "d" + n++, por: "Automático", ficha: id, valor: "ARCHIVAR", solo: true }));
-  return pon({ estado: st, yo: "Andrés", equipo: ["Andrés", "Carmen", "Pablo", "Luis"], tienda: BP ? "Bike Philosophy Málaga" : "Bicis El Molino", faltas: [["Pablo", abre(1, 3), abre(1, 4)], ["Carmen", abre(1, 1), abre(1, 1)]] });
+  return pon({ estado: st, fotos, yo: "Andrés", equipo: ["Andrés", "Carmen", "Pablo", "Luis"], tienda: BP ? "Bike Philosophy Málaga" : "Bicis El Molino", faltas: [["Pablo", abre(1, 3), abre(1, 4)], ["Carmen", abre(1, 1), abre(1, 1)]] });
 };

@@ -149,7 +149,7 @@
     if (r.error) return r;
     const x = { id: i, ficha, base64, mini, sec: Date.now() }; minis[i] = mini; enteras[i] = base64;
     if (!DEMO) { porSubir[i] = 1; disco(() => escribir({ ["foto|" + i]: x })); }
-    avisar(); return r;
+    avisar(); return Object.assign({}, r, { foto: i });
   }
   async function subirFotos() {
     // Primero sube la ficha y después sus fotos.
@@ -198,7 +198,7 @@
   async function salir() { const s = sesion; sesion = ""; base = R.vacio(); vista = R.vacio(); cola = []; rechazados = []; porSubir = {}; apartadas = {}; minis = {}; enteras = {}; rev = 0; yo = ""; movil = false; if (!DEMO) { await guardado; await vaciar(); if (s) P.api("tiendaSalir", { sesion: s }).catch(() => {}); } }
   async function iniciar(alCambiar) {
     avisar = alCambiar;
-    if (DEMO) { const d = window.TiendaDemo(R); base = d.estado; yo = d.yo; equipo = d.equipo; tienda = d.tienda; faltas = d.faltas || []; admin = true; whats = true; sesion = "demo"; vista = copia(base); if (window.BPDemo) { conAlquiler(); window.BPDemo.alCambiar(() => { conAlquiler(); avisar(); }); } return; }
+    if (DEMO) { const d = window.TiendaDemo(R); base = d.estado; yo = d.yo; equipo = d.equipo; tienda = d.tienda; faltas = d.faltas || []; (d.fotos || []).forEach(x => { minis[x.id] = x.mini; enteras[x.id] = x.grande.split(",")[1]; }); admin = true; whats = true; sesion = "demo"; vista = copia(base); if (window.BPDemo) { conAlquiler(); window.BPDemo.alCambiar(() => { conAlquiler(); avisar(); }); } return; }
     try {
       const m = await leer("meta");
       cola = (await todo("op|")).sort((a, b) => a.sec - b.sec); rechazados = await todo("mal|"); (await todo("foto|")).forEach(x => { porSubir[x.id] = 1; minis[x.id] = x.mini; });
