@@ -28,6 +28,7 @@ button { cursor: pointer; }
 .nube, .yo { background: none; border: 0; color: rgba(255,255,255,.85) !important; min-height: 44px; font-weight: 600; font-size: .87rem; }
 .yo { margin-left: auto; } .yo + .yo { margin-left: 0 !important; }
 .nube { margin-left: auto; } .nube:not([hidden]) + .yo { margin-left: 0; }
+.foto-mal { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-top: 1px solid #e6e2ee; } .foto-mal img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; flex: none; } .foto-mal b, .foto-mal .sub { display: block; } .foto-mal p { margin: 6px 0; } .foto-mal .enl { min-height: 44px; margin-right: 12px; }
 .nube.mal { color: #ffd2c8 !important; text-decoration: underline; }
 
 /* Cuerpo */
@@ -320,3 +321,9 @@ button { cursor: pointer; }
 #notas[aria-current] { color: #fff !important; box-shadow: inset 0 -3px 0 var(--naranja); }
 @media print { .notas-c { display: none; } }
 .notas-c .b + .sub { margin-top: 14px; }
+/* En el móvil, lo que falta por subir va en su propia franja: tiene que leerse entero. */
+@media (max-width: 620px) {
+  body.tienda .barra .nube:not([hidden]) { position: absolute; top: 100%; left: 0; right: 0; margin: 0; padding: 8px 14px; background: #3a3350; color: #fff !important; text-align: center; }
+  body.tienda .barra .nube.mal:not([hidden]) { background: #8a1720; }
+  .barra:has(.nube:not([hidden])) { margin-bottom: 46px; } .barra:has(.nube:not([hidden])) .logo { margin-right: auto; }
+}

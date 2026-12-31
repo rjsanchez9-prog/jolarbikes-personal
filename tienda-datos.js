@@ -102,6 +102,8 @@
         } else { rechazados = rechazados.filter(x => x !== m); fuera.push(k); avisar("Un cambio no se ha guardado: ese cliente pidió borrar sus datos."); }
       }
       await guardar(true); await disco(() => borrar(fuera));
+      // Los datos ya están: en el móvil se puede trabajar mientras las fotos terminan de subir.
+      if (!cola.length && Object.keys(porSubir).length) avisar();
       await subirFotos();
     } catch (e) {
       if (otra()) return false;
@@ -161,11 +163,17 @@
       catch (e) {
         // Sin conexión o sin sesión se espera. Si la que no vale es la foto, se aparta y las demás siguen; se vuelve a probar al abrir la tienda.
         if (!/Esa foto no se puede|Esa ficha no est|Foto no válida/.test(e.message || "")) { if (/conexi|sesi/i.test(e.message || "")) throw e; fallo = e; continue; }
-        apartadas[k] = 1; delete porSubir[k]; avisar("Una foto no se ha podido subir y se queda solo en este dispositivo. " + e.message); continue;
+        apartadas[k] = { id: k, ficha: x.ficha, motivo: e.message }; delete porSubir[k]; avisar("Una foto no se ha podido subir y se queda solo en este dispositivo. " + e.message); continue;
       }
       delete porSubir[k]; await disco(() => borrar(["foto|" + k])); avisar();
     }
     if (fallo) throw fallo;
+  }
+  /** Una foto que el servidor no admite: se vuelve a probar o se descarta. Si estaba apuntada en su ficha, se quita también de allí. */
+  function reintentarFoto(i) { if (!apartadas[i]) return; delete apartadas[i]; porSubir[i] = 1; avisar(); programar(50); }
+  function descartarFoto(i) {
+    const m = apartadas[i]; if (!m) return; delete apartadas[i]; delete minis[i]; delete enteras[i]; disco(() => borrar(["foto|" + i]));
+    const f = vista.fichas[m.ficha]; if (f && (f.fotos || []).some(x => x.id === i && !x.oculta)) hacer({ op: "fotoOculta", ficha: m.ficha, id: i }); else avisar();
   }
   /** Miniaturas de una ficha: las de aquí y las del servidor. */
   async function verMinis(f) {
@@ -205,7 +213,7 @@
   }
 
   window.TiendaDatos = {
-    DEMO, id, iniciar, actualizar, get nueva() { return !DEMO && nueva(); }, /** Si el servidor ya es de esa versión o posterior: la web puede publicarse antes que él. */ servidorDesde(v) { const n = x => String(x).split(".").reduce((a, y) => a * 1000 + (+y || 0), 0); return !!DEMO || (!!vServidor && n(vServidor) >= n(v)); }, hacer, entrar, salir, sincronizar, enlace, foto, verMinis, verFoto, minis: i => minis[i], sinSubir: i => !!(porSubir[i] || apartadas[i]),
+    DEMO, id, iniciar, actualizar, get nueva() { return !DEMO && nueva(); }, /** Si el servidor ya es de esa versión o posterior: la web puede publicarse antes que él. */ servidorDesde(v) { const n = x => String(x).split(".").reduce((a, y) => a * 1000 + (+y || 0), 0); return !!DEMO || (!!vServidor && n(vServidor) >= n(v)); }, hacer, entrar, salir, sincronizar, enlace, foto, verMinis, verFoto, reintentarFoto, descartarFoto, minis: i => minis[i], sinSubir: i => !!(porSubir[i] || apartadas[i]),
     get st() { return vista; }, get rev() { return rev; }, get yo() { return yo; }, get equipo() { return equipo; }, get tienda() { return tienda; }, get dentro() { return !!sesion && !tapada; }, get admin() { return admin; }, get movil() { return movil; },
     // A los clientes solo se les escribe desde el terminal de la tienda, que tiene su WhatsApp. Lo dice el servidor.
     get alquiler() { return alquiler; },
@@ -216,7 +224,7 @@
     // El alquiler se abre con esta misma sesión, sin volver a pedir el PIN. Solo vale para esta pestaña.
     pase() { if (!DEMO && sesion) try { sessionStorage.setItem("zuuma_alquiler", JSON.stringify({ sesion, movil, info: { persona: yo, equipo, tienda, admin, whats } })); } catch (e) {} },
     get whats() { return whats && !movil; }, get faltas() { return faltas; },
-    get estado() { return { pendientes: cola.length + Object.keys(porSubir).length + Object.keys(apartadas).length, rechazados, subiendo: !!subiendo, fallo, sinDisco, ultima }; },
+    get estado() { return { pendientes: cola.length + Object.keys(porSubir).length + Object.keys(apartadas).length, cambios: cola.length, fotos: Object.keys(porSubir).length, fotosMal: Object.values(apartadas), rechazados, subiendo: !!subiendo, fallo, sinDisco, ultima }; },
     // Personas y dispositivos se tocan con la sesión de administración, no con la de la tienda.
     gestion: (a, d) => { if (DEMO) return Promise.reject(new Error("En la demostración no se cambian los accesos.")); const s = P.almacen.get("adminSesion", null); return s && s.hasta > Date.now() ? P.api(a, Object.assign({ sesion: s.sesion }, d)) : Promise.reject(new Error("Entra primero en Administración y vuelve a abrir esta ventana.")); },
     descartar(i) { const m = rechazados.splice(i, 1)[0]; disco(() => borrar(["mal|" + m.op.opId])); avisar(); },

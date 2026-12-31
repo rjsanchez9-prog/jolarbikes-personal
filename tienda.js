@@ -704,7 +704,17 @@
     let bien = 0; const nota = { CITA: "Antes de venir", ENTRADA: "Al llegar", LISTA: "Terminada", ENTREGADA: "Al entregar" }[f.estado] || "Durante el trabajo";
     for (const a of archivos) { const u = URL.createObjectURL(a); try { const i = await cargaImg(u), g = encoge(i, 1600, .8).split(",")[1] || "", m = encoge(i, 240, .6); if (!g.startsWith("/9j/") || g.length > 3900000 || m.length > 45000) throw new Error("Esa foto no se ha podido preparar. Hazla otra vez."); const x = D.foto(f.id, nota, g, m); if (x.error) { di(x.error); break; } bien++; } catch (e) { di(e.message); } finally { URL.revokeObjectURL(u); } }
     if (!D.dentro) { if (bien) { acceso(D.estado.fallo); di("Guardada en este móvil. Sube al volver a entrar."); } return; }
-    if (bien) di(bien === 1 ? "Foto guardada" : bien + " fotos guardadas"); if (S.tab === "fotos" && !S.ficha) pintaFotos(); else pintaPanel();
+    if (bien) di(D.movil ? (bien === 1 ? "Foto hecha. Se está subiendo: no cierres todavía." : bien + " fotos hechas. Se están subiendo: no cierres todavía.") : bien === 1 ? "Foto guardada" : bien + " fotos guardadas"); if (S.tab === "fotos" && !S.ficha) pintaFotos(); else pintaPanel();
+  }
+  /** Las fotos que el servidor no admite: cuál es, por qué, y qué se hace con ella. */
+  function fotosMal() {
+    const l = D.estado.fotosMal; if (!l.length) return;
+    dialogo(`<h2>${l.length === 1 ? "Una foto no se puede subir" : "Fotos que no se pueden subir"}</h2><p class="sub">Solo están en este dispositivo. El resto de lo que has hecho se guarda con normalidad.</p>${l.map((x, i) => { const f = D.st.fichas[x.ficha], c = f && cli(f.cliente); return `<div class="foto-mal">${D.minis(x.id) ? `<img src="${esc(D.minis(x.id))}" alt="Foto sin subir">` : ""}<div><b>${esc(f ? f.bici || f.texto : "Su ficha ya no está en la tienda")}</b>${c ? `<span class="sub">${esc(nomT(c))}</span>` : ""}<p>${esc(x.motivo)}</p><button type="button" class="enl" data-r="otra${i}">Probar otra vez</button> ${f ? `<button type="button" class="enl" data-r="repe${i}">Descartarla y hacer otra</button>` : `<button type="button" class="enl" data-r="fuera${i}">Descartarla</button>`}</div></div>`; }).join("")}<div class="pie"><button type="button" class="b" data-r="no">Cerrar</button></div>`, r => {
+      const x = l[+r.replace(/\D/g, "")]; if (!x) return;
+      if (/^otra/.test(r)) { D.reintentarFoto(x.id); return; }
+      if (!confirm("La foto se borra de este dispositivo y no se puede recuperar. ¿Descartarla?")) return false;
+      D.descartarFoto(x.id); if (/^repe/.test(r)) { location.hash = "#f/" + x.ficha; di("Foto descartada. Haz la nueva desde esta ficha."); } else di("Foto descartada");
+    });
   }
   function verFoto(f, id) {
     const x = (f.fotos || []).find(y => y.id === id); if (!x) return;
@@ -1026,9 +1036,14 @@
     document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.tab === S.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("#yo").innerHTML = `<span>${esc(D.yo)}</span>${ico("ajustes")}`; $("#yo").setAttribute("aria-label", "Ajustes de " + D.yo); $("#yo").title = "Ajustes";
     M.pinta(); const al = $("#alquiler"); al.hidden = !D.alquiler; al.href = "alquiler.html" + (D.DEMO ? "?demo=" + D.DEMO : P.consultaEnlace()); al.onclick = () => D.pase(); $("#notas").hidden = !hayNotas(); if (S.tab === "notas") $("#notas").setAttribute("aria-current", "page"); else $("#notas").removeAttribute("aria-current");
-    const e = D.estado, n = $("#nube"), mal = e.rechazados.length || e.sinDisco;
-    const act = D.nueva && !mal && !e.fallo && !e.pendientes; n.dataset.act = act ? "1" : ""; n.hidden = D.DEMO || !(mal || e.fallo || act); n.classList.toggle("mal", !!mal);
-    n.textContent = act ? "Hay una versión nueva: actualizar" : e.sinDisco ? "Este navegador no guarda sin conexión" : e.rechazados.length ? plural(e.rechazados.length, "cambio no se guardó", "cambios no se guardaron") : "Sin conexión" + (e.pendientes ? ", " + plural(e.pendientes, "cambio", "cambios") + " por subir" : "");
+    pintaNube();
+  }
+  /** Lo que falta por subir, dicho en corto: «1 foto», «2 cambios», «1 foto y 2 cambios». */
+  const faltaSubir = e => [e.fotos ? plural(e.fotos, "foto", "fotos") : "", e.cambios ? plural(e.cambios, "cambio", "cambios") : ""].filter(Boolean).join(" y ");
+  function pintaNube() {
+    const e = D.estado, n = $("#nube"), malas = e.fotosMal ? e.fotosMal.length : 0, mal = e.rechazados.length || e.sinDisco || malas, sube = !e.fallo && (e.fotos || (D.movil && e.cambios));
+    const act = D.nueva && !mal && !e.fallo && !e.pendientes; n.dataset.act = act ? "1" : ""; n.hidden = D.DEMO || !(mal || e.fallo || act || sube); n.classList.toggle("mal", !!mal);
+    n.textContent = act ? "Hay una versión nueva: actualizar" : e.sinDisco ? "Este navegador no guarda sin conexión" : e.rechazados.length ? plural(e.rechazados.length, "cambio no se guardó", "cambios no se guardaron") : malas ? plural(malas, "foto no se puede subir", "fotos no se pueden subir") : sube ? "Subiendo " + faltaSubir(e) + ", no cierres" : (navigator.onLine && e.fotos && !/conexi/i.test(e.fallo) ? "Reintentando" : "Sin conexión") + (e.pendientes ? ", " + faltaSubir(e) + " por subir" : "");
   }
   // Si llega algo nuevo mientras se escribe en el panel, se espera a que termine para no pisarlo.
   const escribiendo = () => { const a = document.activeElement; return a && $("#panel").contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName); };
@@ -1061,7 +1076,7 @@
     else if (d.e === "foco") { const q = $(".quienes button"); if (q) q.focus(); }
     else if (d.novno) { const x = (f0().nov || []).find(y => y.id === d.novno), fi = S.ficha; if (x && haz({ op: "novedadNo", id: x.id, ficha: fi })) di("Quitado del enlace. En el historial se queda"); }
     else if (d.alfinal) ponExtra(f0(), [d.alfinal], "S", "N");
-    else if (d.a && ACC[d.a]) ACC[d.a](); else if (b.id === "ayuda") guia(0); else if (b.id === "yo") ajustes(); else if (b.id === "nube") { if (b.dataset.act) { if ($("#dlg").open || S.q.trim() || Object.values(S.nota).some(x => String(x || "").trim())) di("Guarda antes lo que estás escribiendo."); else D.actualizar(); } else if (D.estado.rechazados.length) ajustes(); else D.sincronizar(); }
+    else if (d.a && ACC[d.a]) ACC[d.a](); else if (b.id === "ayuda") guia(0); else if (b.id === "yo") ajustes(); else if (b.id === "nube") { if (b.dataset.act) { if ($("#dlg").open || S.q.trim() || Object.values(S.nota).some(x => String(x || "").trim())) di("Guarda antes lo que estás escribiendo."); else D.actualizar(); } else if (D.estado.rechazados.length) ajustes(); else if (D.estado.fotosMal && D.estado.fotosMal.length) fotosMal(); else D.sincronizar(); }
   });
   // Las bicis se pasan de columna arrastrándolas. En el móvil, con los botones o desde su ficha.
   const colDe = e => S.arr && e.target.closest ? e.target.closest("[data-col]") : null, sinCol = () => document.querySelectorAll(".encima").forEach(x => x.classList.remove("encima"));
@@ -1143,7 +1158,27 @@
   }
   function dentro() { espera = false; $("#acceso").hidden = true; $("#app").hidden = false; S.linea = !!P.almacen.get("tiendaLinea", false); S.tablero = !P.almacen.get("tiendaLista", false); ruta(); if (!P.almacen.get("tiendaGuia", 0) && !S.ficha && !S.cliente && S.tab !== "fotos") guia(0); }
   let espera = false; // la tienda se quedó en la entrada por falta de conexión: se abre sola en cuanto llegan los datos
-  function alCambiar(aviso) { porCli = null; P.almacen.set("tiendaSinSubir", D.movil ? D.estado.pendientes : 0); if (typeof aviso === "string") di(aviso); if (!D.dentro) { if (!$("#app").hidden) espera = true, acceso(D.estado.fallo || "Vuelve a entrar para seguir. Lo que no se había subido sigue guardado."); return; } if (!$("#app").hidden) pintaSiQuieto(); else if (espera && D.movil && D.estado.ultima) dentro(); }
+  let subiendoF = 0, soloSubir = 0; // soloSubir: se ha venido desde «Mi portal» nada más que a subir lo que faltaba
+  function alCambiar(aviso) {
+    porCli = null; const e = D.estado, m = e.fotosMal ? e.fotosMal.length : 0;
+    // Lo que no se puede subir no se arregla esperando: «Mi portal» lo cuenta aparte y no avisa al fichar.
+    P.almacen.set("tiendaSinSubir", D.movil ? e.pendientes - m : 0); P.almacen.set("tiendaFotosMal", D.movil ? m : 0);
+    if (!D.DEMO) pintaNube();
+    if (subiendoF && !e.fotos && !e.cambios && D.movil && D.dentro && !m && !soloSubir && typeof aviso !== "string") aviso = "Todo subido. Ya puedes cerrar.";
+    subiendoF = e.fotos; if (soloSubir) return pintaSubir(); if (typeof aviso === "string") di(aviso); if (!D.dentro) { if (!$("#app").hidden) espera = true, acceso(D.estado.fallo || "Vuelve a entrar para seguir. Lo que no se había subido sigue guardado."); return; } if (!$("#app").hidden) pintaSiQuieto(); else if (espera && D.movil && D.estado.ultima) dentro();
+  }
+  /** Venir solo a subir: se ve cómo va y, al terminar, se vuelve a fichar. */
+  function pintaSubir() {
+    const e = D.estado, z = $("#acceso"), m = e.fotosMal.length, quedan = e.fotos + e.cambios, vuelve = "jornada.html" + consulta(), caja = (t, p, b) => { z.innerHTML = `<div class="caja"><img src="assets/logo-claro.svg?v=1" alt="Zuuma"><h1>${t}</h1><p class="sub" role="status">${p}</p>${b}</div>`; }, volver = (c, t) => `<a class="b${c}" href="${vuelve}">${t}</a>`;
+    $("#app").hidden = true; z.hidden = false;
+    if (soloSubir === 2) return;
+    if (quedan && D.dentro && !e.fallo) return caja("Subiendo " + faltaSubir(e), "No cierres esta pantalla ni bloquees el móvil. Al terminar vuelves a fichar.", volver(" s", "Volver sin esperar"));
+    if (quedan) return caja("No se ha podido subir", esc(e.fallo || "La tienda está cerrada en este móvil.") + " Lo que falta sigue guardado aquí.", (D.dentro ? '<button type="button" class="b" id="otraVez">Probar otra vez</button>' : "") + volver(D.dentro ? " s" : "", "Volver a fichar")), $("#otraVez") && ($("#otraVez").onclick = () => D.sincronizar());
+    if (!D.estado.ultima) return;
+    soloSubir = 2;
+    if (m) return caja(plural(m, "foto no se puede subir", "fotos no se pueden subir"), "Puedes fichar con normalidad. Para ver cuál es, abre el gestor y toca el aviso de arriba.", volver("", "Volver a fichar"));
+    caja("Todo subido", "Volviendo a fichar…", volver("", "Volver a fichar")); setTimeout(() => location.replace(vuelve), 900);
+  }
   window.addEventListener("hashchange", ruta);
   (async function () {
     const m = /^#activar=([\w-]{20,80})$/.exec(location.hash); let noActiva = "";
@@ -1159,17 +1194,18 @@
     if (dePanel && !D.dentro && s0 && s0.hasta > Date.now()) P.almacen.del("tiendaSalio");
     if (D.dentro && (dePanel && !D.admin || m && D.admin) && s0 && s0.hasta > Date.now()) { try { await D.entrar({ sesionAdmin: s0.sesion }); } catch (e) {} }
     // Desde «Mi portal», en el móvil de cada uno: vale la sesión con la que ficha, mientras esté trabajando.
-    const paso = /[?&]turno=1/.test(location.search) ? P.pasoFichar.hay() : null; if (/[?&]turno=1/.test(location.search)) { const q = new URLSearchParams(location.search); q.delete("turno"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
+    const paso = /[?&]turno=1/.test(location.search) ? P.pasoFichar.hay() : null; if (/[?&]turno=1/.test(location.search)) { const q = new URLSearchParams(location.search); if (q.get("subir") && P.pasoFichar.hay()) soloSubir = 1; q.delete("turno"); q.delete("subir"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
     M.iniciar(turnos); if (M.toca()) return acceso("");
     if (D.dentro && !D.movil) return dentro();
     $("#acceso").hidden = false; $("#acceso").innerHTML = `<p class="sub" role="status">Abriendo la tienda…</p>`;
     const s = P.almacen.get("adminSesion", null);
     if (s && s.hasta > Date.now() && !P.almacen.get("tiendaSalio", 0)) { try { await D.entrar({ sesionAdmin: s.sesion }); return dentro(); } catch (e) {} }
     let msg = "";
-    if (paso && !P.almacen.get("tiendaDispositivo", "")) { try { await D.entrar({ sesionJornada: paso.sesion }); } catch (e) { msg = e.message; } }
+    if (paso && !P.almacen.get("tiendaDispositivo", "")) { espera = true; try { await D.entrar({ sesionJornada: paso.sesion }); } catch (e) { msg = e.message; } }
     else if (D.dentro) await D.sincronizar();
+    if (soloSubir) { if (!msg) return pintaSubir(); soloSubir = 0; }
     // En el móvil no hay copia guardada: hasta que no llegan los datos no hay nada que enseñar.
-    if (D.dentro && D.movil && D.estado.ultima) return dentro();
+    if (D.dentro && D.movil && D.estado.ultima) { if ($("#app").hidden) dentro(); return; }
     espera = true; acceso(msg || noActiva || (D.movil && D.estado.fallo) || "");
   })();
   // La demostración se distingue siempre a la vista: lo que se hace aquí no llega a la tienda.

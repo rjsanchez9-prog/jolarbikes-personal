@@ -114,7 +114,7 @@
     // En un equipo de la tienda se entra como siempre. En el móvil de cada uno, solo mientras trabaja: lo decide el servidor.
     const { propio, abre, adm, demo, url } = puertaTienda(movil, "tienda.html");
     [["#btn-tienda", ""], ["#btn-tienda-foto", "#fotos"]].forEach(x => { const b = $(x[0]); b.href = url + x[1]; b.classList.toggle("oculto", !abre || (x[1] && !propio && !(movil && adm))); b.onclick = () => { if (propio) P.pasoFichar.guardar(estado.sesion, estado.email); }; });
-    const t = $("#tienda-texto"), quedan = propio ? sinSubir() : 0, pie = !propio ? " Se abre en los equipos autorizados, con tu mismo correo y PIN." : (abre ? " Se cierra al fichar la pausa o la salida, y 45 minutos después de tu horario." : " " + movil.motivo) + (quedan ? " Tienes " + quedan + (quedan === 1 ? " foto o cambio" : " fotos o cambios") + " por subir: " + (abre ? "abre el gestor para que se suban." : "se suben cuando vuelvas a trabajar y abras el gestor.") : ""); t.textContent = "Reparaciones, pedidos y cobros." + pie;
+    const t = $("#tienda-texto"), quedan = propio ? sinSubir() : 0, malas = propio ? Number(P.almacen.get("tiendaFotosMal", 0)) || 0 : 0, pie = !propio ? " Se abre en los equipos autorizados, con tu mismo correo y PIN." : (abre ? " Se cierra al fichar la pausa o la salida, y 45 minutos después de tu horario." : " " + movil.motivo) + (quedan ? " Tienes " + quedan + (quedan === 1 ? " foto o cambio" : " fotos o cambios") + " por subir: " + (abre ? "abre el gestor para que se suban." : "se suben cuando vuelvas a trabajar y abras el gestor.") : "") + (malas ? " " + (malas === 1 ? "Hay 1 foto que no se puede subir" : "Hay " + malas + " fotos que no se pueden subir") + ": abre el gestor y toca el aviso de arriba." : ""); t.textContent = "Reparaciones, pedidos y cobros." + pie;
     try {
       const d = await P.api("miTienda", { sesion: estado.sesion });
       const n = (x, uno, varios) => x + " " + (x === 1 ? uno : varios);
@@ -151,6 +151,21 @@
     P.ocupado(btn, false);
   }
 
+  /** Pregunta antes de fichar si queda algo de la tienda por subir. Devuelve true si se ficha ya. */
+  function preguntaSubir(n) {
+    return new Promise(ok => {
+      const que = n === 1 ? "1 foto o cambio" : n + " fotos o cambios", movil = estado.tiendaMovil, p = puertaTienda(movil, "tienda.html"), puede = p.propio && p.abre && !p.demo;
+      const fin = v => { d.close(); d.remove(); ok(v); }, b = (texto, clase, f) => P.el("button", { type: "button", class: "btn " + clase, text: texto, onclick: f });
+      const d = P.el("dialog", { "aria-labelledby": "subir-t", style: "max-width:400px;width:calc(100% - 40px);border:0;border-radius:16px;padding:22px" }, [
+        P.el("h2", { id: "subir-t", text: "Falta por subir " + que + " de la tienda", style: "margin-top:0" }),
+        P.el("p", { text: (puede ? "Tarda unos segundos y vuelves aquí para fichar." : "Se subirá cuando vuelvas a trabajar y abras el gestor.") + " Puedes fichar sin subirlo: no se pierde, se queda guardado en este móvil." }),
+        P.el("div", { style: "display:grid;gap:10px" }, [
+          puede ? b("Subir ahora", "", () => { P.pasoFichar.guardar(estado.sesion, estado.email); location.href = p.url + "&subir=1"; }) : null,
+          b("Fichar sin subir", puede ? "secundario" : "", () => fin(true)), b("Cancelar", "secundario", () => fin(false))].filter(Boolean))]);
+      d.addEventListener("cancel", e => { e.preventDefault(); fin(false); });
+      document.body.appendChild(d); d.showModal();
+    });
+  }
   const sinSubir = () => Number(P.almacen.get("tiendaSinSubir", 0)) || 0;
 
   /** Para el asistente (zumi.js): quién está dentro y si la empresa lo tiene encendido. */
@@ -211,7 +226,7 @@
     if (r.olvido !== undefined) estado.olvido = r.olvido;
     pintarOlvido();
     if (r.conTareas !== undefined) pintarTareas(!!r.conTareas && tiene("FICHAJE"));
-    if (r.tienda !== undefined) { pintarTienda(!!r.tienda, r.tiendaMovil); pintarAlquiler(!!r.alquiler, r.tiendaMovil); estado.verAlquiler = () => pintarAlquiler(!!r.alquiler, r.tiendaMovil); }
+    if (r.tienda !== undefined) { estado.tiendaMovil = r.tiendaMovil; pintarTienda(!!r.tienda, r.tiendaMovil); pintarAlquiler(!!r.alquiler, r.tiendaMovil); estado.verAlquiler = () => pintarAlquiler(!!r.alquiler, r.tiendaMovil); }
     if (!estado.oyeAlquiler) { estado.oyeAlquiler = 1; document.addEventListener("zuuma:alquiler", () => { if (estado.sesion && estado.verAlquiler) estado.verAlquiler(); }); }
     pintarExtras();
     document.querySelectorAll("[data-ir]").forEach(b => { const c = document.getElementById(b.dataset.ir); b.classList.toggle("oculto", c.classList.contains("oculto") || c.classList.contains("sin-modulo")); });
@@ -440,7 +455,7 @@
   }
 
   async function fichar(tipo, btn) {
-    if ((tipo === "PAUSA" || tipo === "SALIDA") && sinSubir() && !confirm("Tienes fotos o cambios de la tienda sin subir en este móvil. Si fichas ahora, se quedan esperando hasta que vuelvas a trabajar y abras el gestor. ¿Fichar de todos modos?")) return;
+    if ((tipo === "PAUSA" || tipo === "SALIDA") && sinSubir() && !await preguntaSubir(sinSubir())) return;
     P.ocupado(btn, true, "Registrando");
     try {
       const geo = await ubicacion();
