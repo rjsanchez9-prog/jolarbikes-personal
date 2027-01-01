@@ -152,6 +152,39 @@ var TiendaReglas = (function () {
   function repartoDe(st) { var g = (st.ajustes && st.ajustes.reparto) || {}, r = {}; Object.keys(AREAS).forEach(function (k) { r[k] = g[k] || []; }); return r; }
   /** Nombres de quienes lo llevan ahora. Vacío: cualquiera. */
   function quienes(f, st) { return f.resp ? [f.resp] : area(f) ? repartoDe(st)[area(f)] : []; }
+  // El color de cada persona. El que no se elige se pone solo, por orden y sin repetir mientras queden.
+  var COLORES = ['rosa', 'azul', 'verde', 'naranja', 'morado', 'turquesa', 'amarillo', 'gris'];
+  function coloresDe(st, equipo) {
+    var g = (st.ajustes && st.ajustes.colores) || {}, r = {}, usados = {}, l = (equipo || []).slice();
+    l.forEach(function (n) { if (COLORES.indexOf(g[n]) >= 0) { r[n] = g[n]; usados[g[n]] = 1; } });
+    l.forEach(function (n, i) { if (!r[n]) { r[n] = COLORES.filter(function (c) { return !usados[c]; })[0] || COLORES[i % COLORES.length]; usados[r[n]] = 1; } });
+    return r;
+  }
+  // ---------- Tableros ----------
+  // Cada uno con sus columnas. Una ficha está en una sola; '' es que no va en el tablero y sale debajo, en la lista.
+  var TABLEROS = {
+    taller: [['ENTRADA', 'Entrada'], ['EN_MARCHA', 'En marcha'], ['ESPERA_PIEZA', 'Espera pieza'], ['LISTA', 'Lista']],
+    presu: [['HACER', 'Por hacer'], ['ENVIADO', 'Enviado'], ['PREGUNTAR', 'Toca preguntar'], ['CONTESTA', 'Ha contestado']],
+    pedidos: [['PEDIR', 'Por pedir o preparar'], ['ESPERA', 'Esperando al proveedor'], ['ENTREGAR', 'Para entregar o enviar'], ['PAPELES', 'Ticket o factura']],
+    cobros: [['D30', 'Menos de 30 días'], ['D90', 'De 30 a 90 días'], ['MAS', 'Más de 90 días'], ['FAVOR', 'A favor del cliente']],
+    mio: [['TIENDA', 'Por hacer'], ['ESPERA', 'Esperando a otros'], ['LUEGO', 'Más adelante']]
+  };
+  function columna(tab, f, hoy, aj) {
+    if (f.dudoso && tab !== 'mio') return '';
+    var t = toca(f, hoy, aj), d;
+    if (tab === 'taller') return f.tipo === 'TALLER' && ['ENTRADA', 'EN_MARCHA', 'ESPERA_PIEZA', 'LISTA'].indexOf(f.estado) >= 0 ? f.estado : '';
+    if (tab === 'presu') return f.acep && f.tipo === 'PRESUPUESTO' || f.duda ? 'CONTESTA' : f.tipo === 'PRESUPUESTO' && f.estado === 'POR_HACER' ? 'HACER' : presuVivo(f) ? (t.bloque === 'TIENDA' && t.accion === 'recordar' ? 'PREGUNTAR' : 'ENVIADO') : '';
+    if (tab === 'pedidos') {
+      if (f.espera) return f.espera.mano && !papeles(f) ? 'PEDIR' : 'ESPERA';
+      if (papeles(f)) return 'PAPELES';
+      return { 'PEDIDO.POR_PEDIR': 'PEDIR', 'ENVIO.POR_PREPARAR': 'PEDIR', 'VENTA.RESERVADA': 'PEDIR', 'PEDIDO.PEDIDO': 'ESPERA', 'PEDIDO.RECIBIDO': 'ENTREGAR', 'VENTA.LISTA': 'ENTREGAR', 'ENVIO.PREPARADO': 'ENTREGAR' }[f.tipo + '.' + f.estado] || '';
+    }
+    if (tab === 'cobros') { if (debe(f)) { d = dias(f.movido, hoy); return d >= 90 ? 'MAS' : d >= 30 ? 'D90' : 'D30'; } return favor(f) ? 'FAVOR' : ''; }
+    if (tab === 'mio') return f.dudoso || t.bloque === 'TIENDA' ? 'TIENDA' : t.bloque === 'LUEGO' ? 'LUEGO' : 'ESPERA';
+    return '';
+  }
+  /** Lo que suma una ficha en la cabecera de su columna, en céntimos. */
+  function sumaCol(tab, f) { return tab === 'cobros' ? debe(f) || favor(f) : tab === 'presu' ? (f.tipo === 'PRESUPUESTO' ? f.importe : (f.presu && f.presu.cent) || f.importe) || 0 : 0; }
   function interno(f) { return f.tipo === 'TAREA' && !!f.interno; }
   function deWeb(f) { return /^web:/.test(f.origen || ''); }
   function montaje(f) { return /^web:[^:]*:bici/.test(f.origen || ''); }
@@ -1266,7 +1299,11 @@ var TiendaReglas = (function () {
         apunta(o.quitar ? 'BLOQUEO_NO' : 'BLOQUEO', '', '', kd, hb.join(' '), limpio(o.motivo, 60)); tocados.push(['ajustes', 'bloqueos']); break;
       }
       case 'ajuste': {
-        if (o.clave === 'reparto') {
+        if (o.clave === 'colores') {
+          var vc = o.valor, kc = vc && typeof vc === 'object' && !Array.isArray(vc) ? Object.keys(vc) : null, nc = {};
+          if (!kc || kc.length > 60 || kc.some(function (k) { return !limpio(k, 80) || COLORES.indexOf(vc[k]) < 0; })) return fallo('Ese color no existe.');
+          kc.forEach(function (k) { nc[limpio(k, 80)] = vc[k]; }); st.ajustes.colores = nc;
+        } else if (o.clave === 'reparto') {
           var rp = o.valor || {}, ln = function (x) { return (Array.isArray(x) ? x : []).map(function (n) { return limpio(n, 40); }).filter(Boolean).slice(0, 6); };
           st.ajustes.reparto = {}; Object.keys(AREAS).forEach(function (k) { st.ajustes.reparto[k] = ln(rp[k]); });
         } else if (o.clave === 'agenda' && o.por === 'Web') {
@@ -1319,7 +1356,7 @@ var TiendaReglas = (function () {
         } else if (PLANTILLAS[o.clave] !== undefined) { if (o.clave === 'REV_AVISO' && String(o.valor || '').indexOf('{baja}') < 0) return fallo('El aviso de revisión tiene que llevar {baja}: es donde se le dice cómo pedir que no le aviséis más.'); if ((o.clave === 'RECEPCION' || o.clave === 'EXTRA' || o.clave === 'ESTADO') && String(o.valor || '').indexOf('{enlace}') < 0) return fallo(o.clave === 'EXTRA' ? 'El mensaje de lo añadido tiene que llevar {enlace}.' : o.clave === 'ESTADO' ? 'El mensaje de cómo va tiene que llevar {enlace}.' : 'El mensaje de la recepción tiene que llevar {enlace}.'); st.plantillas[o.clave] = limpio(o.valor, 600); }
         else if (Array.isArray(AJUSTES[o.clave]) && Array.isArray(o.valor) && o.valor.length === 2 && o.valor.every(function (n) { return n >= 1 && n <= 365 && Math.floor(n) === n; }) && o.valor[0] <= o.valor[1]) { st.ajustes[o.clave] = o.valor; }
         else return fallo('Ese ajuste no es válido.');
-        apunta('AJUSTE', '', '', o.clave, o.clave === 'tarifa' ? 'Tarifa del taller' : o.clave === 'resenas' ? 'Reseñas de Google: ' + o.valor.total : o.clave === 'pasos' ? 'Lo que lleva cada trabajo' : o.clave === 'revisiones' ? 'Aviso de la próxima revisión' : JSON.stringify(o.valor)); tocados.push(['ajustes', o.clave]); break;
+        apunta('AJUSTE', '', '', o.clave, o.clave === 'tarifa' ? 'Tarifa del taller' : o.clave === 'resenas' ? 'Reseñas de Google: ' + o.valor.total : o.clave === 'pasos' ? 'Lo que lleva cada trabajo' : o.clave === 'revisiones' ? 'Aviso de la próxima revisión' : o.clave === 'colores' ? 'Color de cada persona' : JSON.stringify(o.valor)); tocados.push(['ajustes', o.clave]); break;
       }
       default: return fallo('Cambio desconocido.');
     }
@@ -1461,5 +1498,5 @@ var TiendaReglas = (function () {
   function destino(st, id) { var n = 0; while (id && st.clientes[id] && st.clientes[id].unido && n++ < 10) id = st.clientes[id].unido; return id || ''; }
   function ajustesDe(st) { var r = {}; Object.keys(AJUSTES).forEach(function (k) { r[k] = (st.ajustes && st.ajustes[k]) || AJUSTES[k]; }); var ag = agendaDe(st); r.cierre = { dias: ag.dias, cerrado: ag.cerrado, bloqueos: (st.ajustes && st.ajustes.bloqueos) || {} }; return r; }
 
-  return { fotosPara: fotosPara, fotosCliente: fotosCliente, revisionDe: revisionDe, revisiones: revisiones, sumarMeses: sumarMeses, BAJA: BAJA, relojCorre: relojCorre, relojSeg: relojSeg, tiempos: tiempos, papeles: papeles, reto: reto, retoDe: retoDe, retoEn: retoEn, variaEn: variaEn, resenasEn: resenasEn, impagadoA: impagadoA, manoDe: manoDe, clientesVencidos: clientesVencidos, conSaldo: conSaldo, cuentan: cuentan, porAceptar: porAceptar, anadidos: anadidos, linea: linea, pideCliente: pideCliente, enlaceVivo: enlaceVivo, estadoCliente: estadoCliente, aceptoCliente: aceptoCliente, clienteHuella: clienteHuella, puedeExtra: puedeExtra, valeHasta: valeHasta, deMas: deMas, CON_ENLACE: CON_ENLACE, recepDatos: recepDatos, recepHuella: recepHuella, recepViva: recepViva, recepFalta: recepFalta, recepCambiada: recepCambiada, provinciaDe: provinciaDe, documento: documento, revisaCliente: revisaCliente, impideOlvidar: impideOlvidar, limpiaHist: limpiaHist, antiguosDe: antiguosDe, vistaOlvidar: vistaOlvidar, resumenAdmin: resumenAdmin, faltan: faltan, sinTaller: sinTaller, NOES: NOES, llena: llena, interno: interno, presuVivo: presuVivo, noSeArchiva: noSeArchiva, presuNo: presuNo, deTaller: deTaller, seguimiento: seguimiento, porArchivar: porArchivar, resultado: resultado, resumenPresus: resumenPresus, presuClave: presuClave, AREAS: AREAS, area: area, repartoDe: repartoDe, quienes: quienes, deWeb: deWeb, montaje: montaje, agendaDe: agendaDe, horasDia: horasDia, huecosDia: huecosDia, hayHueco: hayHueco, TBICI: TBICI, mecanicos: mecanicos, minutosLista: minutosLista, sumaLista: sumaLista, minutosDe: minutosDe, inicioDe: inicioDe, tramos: tramos, tramosDe: tramosDe, ocupacion: ocupacion, cabe: cabe, primerSitio: primerSitio, franjas: franjas, duracion: duracion, firmaTrabajos: firmaTrabajos, pisa: pisa, TIPOS: TIPOS, MEDIOS: MEDIOS, AJUSTES: AJUSTES, PLANTILLAS: PLANTILLAS, dia: dia, dias: dias, sumar: sumar, normal: normal, limpio: limpio, telefono: telefono, nombrePaso: nombrePaso, prometida: prometida, resto: resto, entregada: entregada, deudaViva: deudaViva, debe: debe, favor: favor, cerrada: cerrada, toca: toca, citaEve: citaEve, citaToca: citaToca, citaAvisada: citaAvisada, citaCuando: citaCuando, siguiente: siguiente, plantillaDe: plantillaDe, mensaje: mensaje, euros: euros, vacio: vacio, aplicar: aplicar, destino: destino, ajustesDe: ajustesDe };
+  return { COLORES: COLORES, coloresDe: coloresDe, TABLEROS: TABLEROS, columna: columna, sumaCol: sumaCol, fotosPara: fotosPara, fotosCliente: fotosCliente, revisionDe: revisionDe, revisiones: revisiones, sumarMeses: sumarMeses, BAJA: BAJA, relojCorre: relojCorre, relojSeg: relojSeg, tiempos: tiempos, papeles: papeles, reto: reto, retoDe: retoDe, retoEn: retoEn, variaEn: variaEn, resenasEn: resenasEn, impagadoA: impagadoA, manoDe: manoDe, clientesVencidos: clientesVencidos, conSaldo: conSaldo, cuentan: cuentan, porAceptar: porAceptar, anadidos: anadidos, linea: linea, pideCliente: pideCliente, enlaceVivo: enlaceVivo, estadoCliente: estadoCliente, aceptoCliente: aceptoCliente, clienteHuella: clienteHuella, puedeExtra: puedeExtra, valeHasta: valeHasta, deMas: deMas, CON_ENLACE: CON_ENLACE, recepDatos: recepDatos, recepHuella: recepHuella, recepViva: recepViva, recepFalta: recepFalta, recepCambiada: recepCambiada, provinciaDe: provinciaDe, documento: documento, revisaCliente: revisaCliente, impideOlvidar: impideOlvidar, limpiaHist: limpiaHist, antiguosDe: antiguosDe, vistaOlvidar: vistaOlvidar, resumenAdmin: resumenAdmin, faltan: faltan, sinTaller: sinTaller, NOES: NOES, llena: llena, interno: interno, presuVivo: presuVivo, noSeArchiva: noSeArchiva, presuNo: presuNo, deTaller: deTaller, seguimiento: seguimiento, porArchivar: porArchivar, resultado: resultado, resumenPresus: resumenPresus, presuClave: presuClave, AREAS: AREAS, area: area, repartoDe: repartoDe, quienes: quienes, deWeb: deWeb, montaje: montaje, agendaDe: agendaDe, horasDia: horasDia, huecosDia: huecosDia, hayHueco: hayHueco, TBICI: TBICI, mecanicos: mecanicos, minutosLista: minutosLista, sumaLista: sumaLista, minutosDe: minutosDe, inicioDe: inicioDe, tramos: tramos, tramosDe: tramosDe, ocupacion: ocupacion, cabe: cabe, primerSitio: primerSitio, franjas: franjas, duracion: duracion, firmaTrabajos: firmaTrabajos, pisa: pisa, TIPOS: TIPOS, MEDIOS: MEDIOS, AJUSTES: AJUSTES, PLANTILLAS: PLANTILLAS, dia: dia, dias: dias, sumar: sumar, normal: normal, limpio: limpio, telefono: telefono, nombrePaso: nombrePaso, prometida: prometida, resto: resto, entregada: entregada, deudaViva: deudaViva, debe: debe, favor: favor, cerrada: cerrada, toca: toca, citaEve: citaEve, citaToca: citaToca, citaAvisada: citaAvisada, citaCuando: citaCuando, siguiente: siguiente, plantillaDe: plantillaDe, mensaje: mensaje, euros: euros, vacio: vacio, aplicar: aplicar, destino: destino, ajustesDe: ajustesDe };
 })();

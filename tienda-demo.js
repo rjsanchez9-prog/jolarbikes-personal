@@ -11,7 +11,8 @@ window.TiendaDemo = function (R) {
   const C = G.map((g, i) => { const id = "cli-" + (100 + i); R.aplicar(st, { op: "cliente", id, opId: "d" + n++, por: "Andrés", hecho: hace(300 - i * 9), campos: { n: g[0], ap: g[1], tel: i === 12 ? "" : "600 000 " + (110 + i * 7), mail: i === 0 ? "marta@ejemplo.es" : "", dir: i === 0 ? "Calle Inventada 12" : "", cp: i === 0 ? "41530" : "", pob: i === 0 ? "Morón de la Frontera" : "", prov: i === 0 ? "Sevilla" : "", notas: i === 1 ? "Prefiere que se le escriba, no contesta llamadas." : "" } }); return id; });
   // [días desde que entró, por, datos, [ [días, por, cambio], ... ] ]
   const J = "Luis";
-  R.aplicar(st, { op: "ajuste", opId: "d" + n++, por: "Andrés", clave: "reparto", valor: { recepcion: [J], taller: ["Pablo"], proveedores: [J], atencion: [J, "Carmen"] } });
+  R.aplicar(st, { op: "ajuste", opId: "d" + n++, por: "Andrés", clave: "reparto", valor: { recepcion: [J], taller: ["Pablo"], proveedores: [J, "Carmen", "Andrés"], atencion: [J, "Carmen"] } });
+  R.aplicar(st, { op: "ajuste", opId: "d" + n++, por: "Andrés", clave: "colores", valor: { Carmen: "rosa", Pablo: "azul", [J]: "verde", "Andrés": "naranja" } });
   const a0 = +hoy.slice(0, 4), fiestas = ["01-01", "01-06", "02-28", "05-01", "08-15", "10-12", "11-01", "12-08", "12-25"];
   R.aplicar(st, { op: "ajuste", opId: "d" + n++, por: "Web", clave: "agenda", valor: Object.assign(R.agendaDe(st), { cerrado: [].concat(...[a0, a0 + 1].map(a => fiestas.map(x => a + "-" + x))) }) });
   const abre = (d, k) => { let v = R.sumar(hoy, d); for (let i = 0; i < 40; i++, v = R.sumar(v, 1)) if (R.horasDia(R.agendaDe(st), v).length && !k--) return v; return v; }, prox = abre(1, 0), prox2 = abre(1, 1);
@@ -26,15 +27,15 @@ window.TiendaDemo = function (R) {
     [3, "Carmen", { tipo: "TALLER", cliente: C[7], texto: "Puesta a punto", bici: "Cube Aim", importe: 4500 }, [[0, "Pablo", { op: "estado", estado: "LISTA" }]]],
     [15, "Pablo", { tipo: "TALLER", cliente: C[8], texto: "Cadena, cassette y pastillas", bici: "Scott Scale 970", importe: 11850 }, [[12, "Pablo", { op: "estado", estado: "LISTA" }], [12, "Carmen", { op: "aviso", clave: "LISTA" }]]],
     [6, "Carmen", { tipo: "TALLER", cliente: C[15], texto: "Centrar rueda delantera", importe: 1500 }, [[1, "Pablo", { op: "estado", estado: "LISTA" }], [1, "Carmen", { op: "aviso", clave: "LISTA" }]]],
-    [41, "Andrés", { tipo: "VENTA", estado: "ENTREGADA", cliente: C[4], texto: "Zapatillas y culotte", importe: 18900 }, [[41, "Andrés", { op: "dinero", cent: 6000, clase: "COBRO", medio: "EFECTIVO" }], [20, "Carmen", { op: "aviso", clave: "DEUDA" }]]],
-    [101, "Andrés", { tipo: "VENTA", estado: "ENTREGADA", cliente: C[12], texto: "Cubiertas y cámaras", importe: 7400 }],
+    [41, "Andrés", { tipo: "VENTA", estado: "ENTREGADA", cliente: C[4], texto: "Zapatillas y culotte", importe: 18900, resp: "Carmen" }, [[41, "Andrés", { op: "dinero", cent: 6000, clase: "COBRO", medio: "EFECTIVO" }], [20, "Carmen", { op: "aviso", clave: "DEUDA" }]]],
+    [101, "Andrés", { tipo: "VENTA", estado: "ENTREGADA", cliente: C[12], texto: "Cubiertas y cámaras", importe: 7400, resp: "Andrés" }],
     [3, "Pablo", { tipo: "TALLER", cliente: C[16], texto: "Pastillas de freno", importe: 2800 }, [[2, "Pablo", { op: "estado", estado: "ENTREGADA" }]]],
     [1, "Andrés", { tipo: "PEDIDO", cliente: C[9], texto: "Casco talla M blanco", importe: 8990, proveedor: "Scott" }],
     [23, "Andrés", { tipo: "PEDIDO", cliente: C[10], texto: "Ruedas de carbono 45 mm", importe: 89000, proveedor: "Syncros" }, [[23, "Andrés", { op: "dinero", cent: 20000, clase: "COBRO", medio: "TARJETA" }], [22, "Andrés", { op: "estado", estado: "PEDIDO" }]]],
     [6, "Carmen", { tipo: "PEDIDO", cliente: C[14], texto: "Maillot de equipo talla L", importe: 6500, proveedor: "Gobik" }, [[5, "Carmen", { op: "estado", estado: "PEDIDO" }]]],
     [9, "Carmen", { tipo: "PEDIDO", cliente: C[0], texto: "Potencia 90 mm", importe: 5400 }, [[8, "Carmen", { op: "estado", estado: "PEDIDO" }], [1, "Carmen", { op: "estado", estado: "RECIBIDO" }]]],
-    [11, "Andrés", { tipo: "PRESUPUESTO", estado: "ENVIADO", cliente: C[17], texto: "Scott Addict 30 talla 54", importe: 259900 }],
-    [2, "Andrés", { tipo: "PRESUPUESTO", estado: "ENVIADO", cliente: C[5], texto: "Eléctrica para ir a trabajar", importe: 189900 }],
+    [11, "Andrés", { tipo: "PRESUPUESTO", estado: "ENVIADO", cliente: C[17], texto: "Scott Addict 30 talla 54", importe: 259900, resp: "Andrés" }],
+    [2, "Andrés", { tipo: "PRESUPUESTO", estado: "ENVIADO", cliente: C[5], texto: "Eléctrica para ir a trabajar", importe: 189900, resp: "Andrés" }],
     [9, "Carmen", { tipo: "PRESUPUESTO", estado: "ENVIADO", cliente: C[13], texto: "Rodillo inteligente", importe: 54900 }, [[4, "Carmen", { op: "seguir", valor: "PIENSA" }]]],
     [24, "Andrés", { tipo: "PRESUPUESTO", estado: "ENVIADO", cliente: C[15], texto: "Cube Reaction talla M", importe: 109900 }],
     [30, "Andrés", { tipo: "PRESUPUESTO", estado: "ENVIADO", cliente: C[16], texto: "Ruedas de aluminio", importe: 38000 }, [[26, "Andrés", { op: "presu", valor: "RECHAZADO", no: "PRECIO" }]]],
