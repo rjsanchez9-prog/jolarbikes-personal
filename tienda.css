@@ -350,3 +350,7 @@ html .tienda .fila.q { padding-left: 20px; } .fila.q::before { left: 0; top: 6px
   html .tienda .fila.q { padding-left: 18px; }
   .cab-t { display: none; }
 }
+
+/* Piezas de la caja: cuántas quedan */
+.pz-l:not(:empty) { margin-top: 6px; } .pz-l .sub { margin: 6px 0 0; } .tj-l small.pz-si, .tj-l small.pz-poco, .tj-l small.pz-no, .tj-p small.pz-poco, .tj-p small.pz-no { font-weight: 600; white-space: normal; }
+.tj-l small.pz-poco, .tj-p small.pz-poco { color: #8a4b00; } .tj-l small.pz-no, .tj-p small.pz-no { color: #b3261e; }

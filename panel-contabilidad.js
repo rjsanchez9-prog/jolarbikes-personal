@@ -537,7 +537,46 @@
         return "Importadas " + tot.importadas + " facturas. Repetidas ignoradas: " + tot.duplicadas + "." + (tot.errores.length ? " Errores: " + tot.errores.join(" ") : "");
       } });
   }
-  function abrirImportarBanco() {
+  // Con el programa de tienda llevando el banco, aquí solo se sube el archivo: lo lee y lo cuadra él, y lo que falte se revisa allí.
+  const esDeCaja = m => /^C\d+$/.test(String(m.id || ""));
+  async function bancoCaja() { try { return await api("contaBancoEstado"); } catch (e) { if (/no conocida|desconocida|no existe|no está en la demostración/i.test(e.message)) return { caja: false }; throw e; } }
+  function enlaceCaja(url, texto) { return url ? el("a", { class: "btn medio secundario", href: url, target: "_blank", rel: "noopener", text: texto || "Abrir la caja" }) : null; }
+  async function abrirImportarBanco() {
+    let est; try { est = await bancoCaja(); } catch (e) { P.toast(e.message, 6000); return; }
+    if (est.caja) abrirSubirBanco(est); else abrirImportarAMano();
+  }
+  function abrirSubirBanco(est) {
+    cajon().abrir({ titulo: "Subir movimientos del banco", sub: "Excel (.xlsx), CSV o Norma 43", icono: "subir", claseIcono: "azul", pintar: cu => {
+      const NUEVA = "+", sel = selector((est.cuentas || []).map(c => [String(c.id), c.nombre]).concat([[NUEVA, "Otra cuenta (nueva)"]]), est.cuentas && est.cuentas.length === 1 ? String(est.cuentas[0].id) : est.cuentas && est.cuentas.length ? "" : NUEVA, est.cuentas && est.cuentas.length > 1 ? "Elige la cuenta" : null);
+      const nombre = entrada("text", "", { maxlength: 60, placeholder: "Por ejemplo, Cuenta principal" }), cn = campo("Nombre de la cuenta nueva", nombre), inp = el("input", { type: "file", accept: ".xlsx,.csv,.txt,.n43,.q43,.aeb,.xls" }), info = el("div", { class: "nota-cajon oculto", role: "status" });
+      const ver = () => cn.classList.toggle("oculto", sel.value !== NUEVA); sel.addEventListener("change", ver); ver();
+      const di = (clase, texto) => { info.className = "nota-cajon " + clase; info.textContent = texto; };
+      cu.appendChild(nota("Súbelo tal como lo descargas del banco, aquí o en la caja: solo una vez. La caja lo lee, lo cuadra y en unos minutos se ve en los dos sitios. Lo que ya estaba no se repite.", "info"));
+      cu.appendChild(campo("Cuenta del banco", sel)); cu.appendChild(cn);
+      const elegir = boton("Elegir el archivo", "medio", () => inp.click(), "archivo"), zona = el("div", { class: "zona-doc" }, [circulo("tabla", "neutro"), el("p", { text: "Archivo de movimientos" }), el("div", { class: "botones-doc" }, [elegir]), inp]); cu.appendChild(zona); cu.appendChild(info);
+      if ((est.archivos || []).length) cu.appendChild(el("div", {}, [el("h3", { text: "Últimos archivos subidos aquí" }), el("ul", { class: "lista-simple" }, est.archivos.map(a => el("li", {}, [el("span", { text: a.nombre + " · " + fecha(a.fecha) }), el("span", { class: "peq", text: a.estado === "PENDIENTE" ? "Esperando a la caja" : a.texto })])))]));
+      cajon().pie([boton("Cerrar", "secundario", () => cajon().cerrar())]);
+      const esperar = async id => {
+        const hasta = Date.now() + 5 * 60000;
+        while (Date.now() < hasta) {
+          await new Promise(x => setTimeout(x, 10000)); if (!info.isConnected) return;
+          let a; try { a = ((await bancoCaja()).archivos || []).find(x => x.id === id); } catch (e) { continue; }
+          if (a && a.estado !== "PENDIENTE") { di(a.estado === "LEIDO" ? "ok" : "error", a.texto); if (a.estado === "LEIDO") cajon().pie([boton("Ver los movimientos", "", async () => { cajon().cerrar(); await trasCambio(); })]); elegir.disabled = false; return; }
+        }
+        di("aviso", "La caja todavía no lo ha leído. El archivo queda guardado y se leerá solo en cuanto se conecte: no hace falta subirlo otra vez."); elegir.disabled = false;
+      };
+      const subir = async file => {
+        if (!file || elegir.disabled) return; if (!sel.value) { di("error", "Elige la cuenta del banco."); return; } if (sel.value === NUEVA && !nombre.value.trim()) { di("error", "Escribe un nombre para la cuenta."); nombre.focus(); return; }
+        if (file.size > 8 * 1024 * 1024) { di("error", "El archivo supera 8 MB. Descarga menos meses."); return; } elegir.disabled = true; di("info", "Subiendo " + file.name);
+        try { const a = await leerArchivo(file), r = await api("contaBancoSubir", { archivo: { nombre: file.name, base64: a.base64 }, cuenta: sel.value === NUEVA ? "" : Number(sel.value), cuentaNueva: sel.value === NUEVA ? nombre.value.trim() : "" }); di("info", "Subido. La caja lo lee en un par de minutos; puedes cerrar esta ventana."); esperar(r.id); }
+        catch (e) { di("error", e.message); elegir.disabled = false; }
+      };
+      inp.addEventListener("change", () => { subir(inp.files[0]); inp.value = ""; });
+      ["dragenter", "dragover"].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.add("sobre"); }));
+      ["dragleave", "drop"].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.remove("sobre"); if (ev === "drop") subir(e.dataTransfer.files[0]); }));
+    } });
+  }
+  function abrirImportarAMano() {
     abrirImportar({ titulo: "Importar extracto bancario", sub: "Movimientos en Excel o CSV", clave: "bbva", intro: "Descarga los movimientos de la cuenta en Excel o CSV y súbelos aquí. Los que ya estén se ignoran y los que encajen con una factura se concilian solos.",
       campos: [{ id: "fecha", etiqueta: "Fecha", requerido: true, pistas: ["fecha operac", "f. operac", "fecha", "date"] }, { id: "fechaValor", etiqueta: "Fecha valor", pistas: ["valor"] },
         { id: "concepto", etiqueta: "Concepto", requerido: true, pistas: ["concepto", "descripcion", "observaciones", "movimiento"] }, { id: "importe", etiqueta: "Importe", requerido: true, pistas: ["importe", "cantidad", "amount"] }, { id: "saldo", etiqueta: "Saldo", pistas: ["saldo", "disponible", "balance"] }],
@@ -565,14 +604,19 @@
     const tb = tabla(["Fecha", "Concepto", { text: "Importe", class: "num" }, { text: "Saldo", class: "num oc-m" }, "Estado", ""]);
     filas.forEach(m => {
       const estado = m.estado === "CASADO" ? chip("Conciliado", "ok", m.docIds ? "Facturas: " + m.docIds : null) : m.estado === "SIN_FACTURA" ? chip(m.categoria || "Sin factura", "neutro") : chip("Sin conciliar", "aviso");
-      const acc = m.estado === "SIN_CASAR" ? [boton("Conciliar", "mini", () => abrirConciliar(m), "check")] : [menuFila([{ texto: "Deshacer la conciliación", icono: "actualizar", fn: () => descasar(m) }], m.concepto)];
+      const acc = esDeCaja(m) ? (m.estado === "SIN_CASAR" ? [boton("Ver", "mini", () => abrirConciliar(m), "ver")] : []) : m.estado === "SIN_CASAR" ? [boton("Conciliar", "mini", () => abrirConciliar(m), "check")] : [menuFila([{ texto: "Deshacer la conciliación", icono: "actualizar", fn: () => descasar(m) }], m.concepto)];
       tb.tBodies[0].appendChild(fila([{ text: fecha(m.fecha), class: "peq" }, el("td", { class: "ajustable" }, [el("div", { text: m.concepto || "" }), m.nota ? el("div", { class: "nif", text: m.nota }) : null]), { text: eur(m.importe), class: "num " + (m.importe < 0 ? "neg" : "pos") }, { text: m.saldo === "" || m.saldo === undefined ? "" : eur(m.saldo), class: "num peq oc-m" }, el("td", {}, [estado]), el("td", { class: "acciones-fila" }, acc)]));
     });
     vacia(tb.tBodies[0], 6, f.estado === "SIN_CASAR" && !f.texto ? "No hay movimientos sin conciliar en este trimestre." : "No hay movimientos con ese filtro.");
     cuerpo.innerHTML = ""; cuerpo.appendChild(tb);
   }
   function resumenMovimiento(m) { return el("dl", { class: "mov-resumen" }, [el("dt", { text: "Importe" }), el("dd", { class: "importe " + (m.importe < 0 ? "num neg" : "num pos"), text: eur(m.importe) }), el("dt", { text: "Fecha" }), el("dd", { text: fecha(m.fecha) }), el("dt", { text: "Concepto" }), el("dd", { text: m.concepto || "" })]); }
-  function abrirConciliar(m) {
+  async function abrirConciliar(m) {
+    if (esDeCaja(m)) {
+      let url = ""; try { url = (await bancoCaja()).url || ""; } catch (e) {}
+      cajon().abrir({ titulo: "Movimiento por revisar", sub: eur(m.importe) + " · " + fecha(m.fecha), icono: "banco", claseIcono: "azul", pintar: cu => { cu.appendChild(resumenMovimiento(m)); if (m.nota) cu.appendChild(el("p", { class: "peq", text: m.nota })); cu.appendChild(nota("Se cuadra en la caja, en Compras › Banco, donde están las propuestas. Aquí se verá el resultado en unos minutos.", "info")); cajon().pie([boton("Cerrar", "secundario", () => cajon().cerrar()), enlaceCaja(url)].filter(Boolean)); } });
+      return;
+    }
     cajon().abrir({ titulo: "Conciliar movimiento", sub: eur(m.importe) + " · " + fecha(m.fecha), icono: "banco", claseIcono: "azul", pestanas: [
       { id: "casar", texto: m.importe < 0 ? "Casar con factura recibida" : "Casar con factura emitida", pintar: async (cu, pie) => {
         cu.appendChild(resumenMovimiento(m));
