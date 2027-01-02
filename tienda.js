@@ -932,7 +932,7 @@
     else fin();
   }
   function revision(f, luego) {
-    dialogo(`<h2>¿Le ofrecemos la primera revisión?</h2><p class="sub">Aparecerá en Hoy cuando llegue el día.</p><div class="medios">${[1, 2, 3, 6].map(n => `<button type="button" class="b s" data-r="${n}">En ${plural(n, "mes", "meses")}</button>`).join("")}<button type="button" class="b t ancho" data-r="0">No hace falta</button></div>`, n => { if (luego) luego(); if (+n && haz({ op: "crear", id: D.id("f"), datos: { tipo: "REVISION", texto: "Primera revisión de " + f.texto, cliente: f.cliente, bici: f.bici || f.texto, fecha: R.sumar(hoy(), n * 30) } })) di("Revisión apuntada"); });
+    dialogo(`<h2>¿Le ofrecemos la primera revisión?</h2><p class="sub">Aparecerá en Hoy cuando llegue el día.</p><div class="medios"><button type="button" class="b ancho" data-r="1" autofocus>En 1 mes</button>${[2, 3, 6].map(n => `<button type="button" class="b s" data-r="${n}">En ${plural(n, "mes", "meses")}</button>`).join("")}<button type="button" class="b t" data-r="0">No hace falta</button></div>`, n => { if (luego) luego(); if (+n && haz({ op: "crear", id: D.id("f"), datos: { tipo: "REVISION", texto: "Primera revisión de " + f.texto, cliente: f.cliente, bici: f.bici || f.texto, fecha: R.sumar(hoy(), n * 30) } })) di("Revisión apuntada"); });
   }
   function acepta(f) {
     // Con trabajos del taller no hay nada que preguntar: pasa a reparación y se le busca hora.
